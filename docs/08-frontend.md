@@ -27,7 +27,10 @@ Contenido de `front/partials/shared/`:
 |---|---|
 | `data.php` | **Proxy** de mismo origen hacia la API: valida los parámetros, adjunta el token y pide el token CSRF en los cambios (POST). |
 | `style.css` | Tarjetas y gráficas. |
-| `compare-side.php` y `js/compare-side.js` | Plantilla de una mitad del comparativo. Con la opción `onOpenProgram`, el nombre de cada programa es un botón (lo usa CORHUILA). |
+| `filters-panel.php` y `js/filters-panel.js` | **Componente de filtros** de ESE y CORHUILA: Año → Periodo → Momento y Asignatura, "Restablecer" y el resumen de lo elegido. |
+| `results-summary.php` y `js/results-summary.js` | **Componente de resumen** de ESE y CORHUILA: 4 indicadores y la gráfica "Promedio por competencia"; la asignatura elegida queda resaltada. |
+| `program-cards.php` y `js/program-cards.js` | **Componente de programas** de ESE y CORHUILA: tarjetas de 6 en 6 con el promedio general o el de la asignatura; al pulsarla se abre el detalle. |
+| `compare-side.php` y `js/compare-side.js` | Plantilla de una mitad del comparativo del Dashboard. |
 | `js/api.js` | `apiRequest` (consultas) y `apiPost` (cambios con CSRF). |
 | `js/dom.js` y `js/format.js` | Ayudas de pantalla y de formato de números. |
 | `js/periods.js` | Año y periodo del año para los filtros. |
@@ -40,8 +43,8 @@ Contenido de `front/partials/shared/`:
 |---|---|---|
 | `enrollment` | `enrollment/` | **Solo superadmin; primera opción de su menú.** Carga del archivo de matriculados por periodo (el actual o el anterior), tarjetas con las cargas y la lista completa con filtros (periodo, programa, semestre, tipo de documento, género y estrato) y búsqueda. |
 | `dashboard` | `dashboard/` | **Inicio.** ESE y CORHUILA lado a lado en un periodo. Filtros en cascada Año → Periodo → Momento (solo ESE) → Programa, que arrancan en el último periodo. Abajo, el programa y la competencia más bajos en común. "Ver módulo" abre ESE o CORHUILA con los mismos filtros. |
-| `ese` | `ese/` | **Histórico de ESE.** Filtros Año → Periodo (o "Todo el año") → Momento y Asignatura. Tarjetas de programas, vista de programa y vista de estudiante. |
-| `corhuila` | `corhuila/` | Resultados de CORHUILA por periodo. Filtros de periodo, programa y semestre, y búsqueda por nombre, documento, correo o programa. Pulsar un programa abre su detalle (indicadores, gráfica y estudiantes). Tabla de estudiantes de 25 en 25 con nivel y puntajes, y lista **"Sin programa"** con asignación manual y "Recalcular cruce". |
+| `ese` | `ese/` | **Histórico de ESE.** Los tres componentes compartidos: filtros (Año → Periodo o "Todo el año" → Momento y Asignatura), resumen con la gráfica por competencia, y TD PROGRAMAS con las tarjetas de programas. Vista de programa y vista de estudiante. |
+| `corhuila` | `corhuila/` | Resultados de CORHUILA por periodo, con los mismos tres componentes que ESE: filtros (solo periodos con archivo; Momento fijo en "Momento único"), resumen con la gráfica y tarjetas de programas. Pulsar una tarjeta abre el detalle del programa. Tabla de estudiantes de 25 en 25 con semestre y búsqueda en su cabecera, y lista **"Sin programa"** con asignación manual y "Recalcular cruce". |
 | `report` | `report/` | **Importar Excel:** prueba (ESE o CORHUILA), periodo (solo el actual o el anterior) y archivo. |
 | `students` | `students/` | **Estudiantes de los Excel** en 5 grupos: N1–N4 y Sin resultado. Filtro Año → Periodo (o "Todo el histórico"), búsqueda y programa. Elegir un nivel no cambia el periodo. El documento se muestra con su tipo (`C 1075…`) y quien tiene doble programa aparece una vez por programa. |
 | `courses` | `courses/` | **Cursos:** Nivel → Curso (materia, nombre, descripción y metodología) → Estudiantes. "Agregar estudiantes" inscribe en bloque por el nivel en la materia; también "Ver estudiantes" (con "Quitar") y "Eliminar" (lógico). |

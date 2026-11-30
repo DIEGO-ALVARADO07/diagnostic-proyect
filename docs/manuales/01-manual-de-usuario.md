@@ -110,12 +110,16 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 
 ## 6. Módulo ESE (histórico)
 
-- **Filtros:** Año, Periodo ("Todo el año" para ver el año completo), Momento y Asignatura (Global, todas o una competencia).
+ESE y CORHUILA se ven igual: **Filtros**, **Resumen** con la gráfica por competencia y **Programas**. Solo cambian los datos.
+
+- **Filtros:** Año, Periodo ("Todo el año" para ver el año completo), Momento y Asignatura (Global o una competencia).
   - Al entrar se ve el periodo más reciente.
   - Al cambiar de año se elige su periodo más reciente.
   - Al cambiar de año o de periodo, el momento vuelve a "Todos".
-  - **Restablecer** vuelve al último periodo.
-- **Vista global:** indicadores y tarjetas de los programas, seis por página. El selector **Programa** muestra el detalle de uno.
+  - **Asignatura** no vuelve a cargar los datos: resalta esa competencia en la gráfica y cambia el valor de las tarjetas.
+  - **Restablecer** vuelve al último periodo y a Global.
+- **Resumen:** promedio general, nivel promedio, estudiantes evaluados y presentaciones, y las barras de las 4 competencias con la más baja marcada.
+- **TD PROGRAMAS:** tarjetas de los programas, seis por página. Pulsa una para abrir su detalle.
 - **Abrir un programa:** muestra sus estudiantes, con búsqueda por nombre.
 - **Abrir un estudiante:** muestra su historial (último intento, evolución y puntaje por asignatura), con los filtros que estén activos.
 
@@ -123,24 +127,24 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 
 ### Filtros
 
+Son los mismos que en ESE:
+
 | Filtro | Qué hace |
 |---|---|
-| Periodo con archivo de CORHUILA | Solo ofrece los periodos que tienen archivo. Al entrar se ve el más reciente. |
-| Programa | Deja un programa. Cada opción dice cuántas filas tiene, por ejemplo "INGENIERIA DE SISTEMAS (45)". |
-| Semestre | El semestre en el que está el estudiante (sale de matriculados). "Sin semestre" son los que no están en matriculados. |
-| Buscar estudiante | Por **nombre**, **documento**, **correo** o **programa**. Cada palabra puede estar en un dato distinto: "ana sistemas" encuentra a Ana en Ingeniería de Sistemas. |
+| Año y Periodo | Solo ofrecen los periodos que tienen archivo de CORHUILA. Al entrar se ve el más reciente. No hay "Todo el año": cada archivo es de un periodo. |
+| Momento | Fijo en **Momento único (CORHUILA)**: la prueba se aplica una vez por periodo. |
+| Asignatura | Global o una competencia. Resalta esa competencia en la gráfica y cambia el valor de las tarjetas. |
 
-**Restablecer** quita el programa, el semestre y la búsqueda. Debajo de los filtros se ve un resumen de lo que está activo.
+**Restablecer** vuelve al periodo más reciente y quita la asignatura, el programa, el semestre y la búsqueda. Debajo de los filtros se ve un resumen de lo que está activo.
 
 ### Vista general
 
-- Los indicadores del periodo: promedio, nivel promedio, estudiantes evaluados y presentaciones.
-- Las barras de las 4 competencias, con la más baja marcada.
-- **Promedio por programa:** pulsa el nombre de un programa para entrar a su detalle.
+- **Resumen:** promedio general, nivel promedio, estudiantes evaluados y presentaciones, y las barras de las 4 competencias con la más baja marcada.
+- **Programas:** tarjetas de seis en seis. Pulsa una para entrar a su detalle.
 
 ### Detalle de un programa
 
-Se abre al pulsar un programa o al elegirlo en el filtro **Programa**. Muestra:
+Se abre al pulsar la tarjeta del programa. Muestra:
 - sus indicadores;
 - su gráfica por competencia;
 - la tabla con **solo sus estudiantes**.
@@ -148,6 +152,10 @@ Se abre al pulsar un programa o al elegirlo en el filtro **Programa**. Muestra:
 Para volver, pulsa **← Todos los programas** o el botón **Atrás** del navegador.
 
 ### Resultados por estudiante
+
+En la cabecera de la tabla:
+- **Semestre:** el semestre en el que está el estudiante (sale de matriculados). "Sin semestre" son los que no están en matriculados. También cambia el resumen y las tarjetas, y lo indica en la línea del resumen.
+- **Buscar estudiante:** por **nombre**, **documento**, **correo** o **programa**. Cada palabra puede estar en un dato distinto: "ana sistemas" encuentra a Ana en Ingeniería de Sistemas.
 
 Una fila por estudiante y programa, de 25 en 25, con **Anterior** y **Siguiente**:
 - nombre y correo;

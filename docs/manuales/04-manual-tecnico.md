@@ -215,7 +215,8 @@ Detalle en [Frontend PHP](../08-frontend.md).
   - Las consultas se hacen con `apiRequest`.
   - Los cambios con `apiPost`, que envía el encabezado `X-CSRF-Token`.
 - El proxy valida los formatos y los roles (por ejemplo, `courses_deleted`, `course_restore` y `enrollment` solo para superadmin) y reenvía a la API con el token.
-- El módulo CORHUILA usa el recurso `results` (`/excel/dashboard/{import_id}/results`, 25 filas por página) para los filtros, el detalle por programa y la tabla de estudiantes.
+- ESE y CORHUILA usan los mismos tres componentes de `partials/shared/`: filtros (`filters-panel`), resumen con la gráfica por competencia (`results-summary`) y tarjetas de programas (`program-cards`). Cada pantalla les pasa sus propios datos; la Asignatura se aplica en el navegador, sin pedir datos.
+- El módulo CORHUILA usa el recurso `results` (`/excel/dashboard/{import_id}/results`, 25 filas por página) para el resumen, las tarjetas, el detalle por programa y la tabla de estudiantes.
 - Los filtros se guardan en la URL (`history.replaceState`).
 - Las confirmaciones usan `window.appConfirm` (`dashboard.js`) o `confirmAction` (`shared/js/confirm.js`).
 

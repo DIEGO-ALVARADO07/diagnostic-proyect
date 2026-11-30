@@ -63,4 +63,5 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 034 | Interfaz | [Menú lateral con scroll y ventana de confirmación propia](034-menu-con-scroll-y-confirmacion-propia.md) |
 | 035 | 14 | [Matriculados como fuente principal de CORHUILA: programa, documento, semestre y doble programa](035-matriculados-como-fuente-principal.md) |
 | 036 | 15 | [Filtros, búsqueda y detalle por programa en CORHUILA](036-filtros-y-detalle-por-programa-en-corhuila.md) |
+| 037 | 16 | [ESE y CORHUILA con los mismos componentes: filtros, resumen con gráfica y programas](037-ese-y-corhuila-con-los-mismos-componentes.md) |
 
