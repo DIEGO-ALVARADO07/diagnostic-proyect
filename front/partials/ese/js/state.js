@@ -1,10 +1,18 @@
 // Estado del dashboard y su reflejo en la URL.
 
+import { GLOBAL_SUBJECT } from '../../shared/js/filters-panel.js';
 import { parsePositiveInteger } from '../../shared/js/format.js';
 
-export const PROGRAMS_PER_PAGE = 6;
-
 const LEVELS = ['global', 'program', 'student'];
+
+/**
+ * La asignatura es "global" o una competencia. Los enlaces viejos con
+ * `subject=all` ("Todas las asignaturas") mostraban lo mismo que Global, así
+ * que se leen como Global.
+ */
+function subjectOrGlobal(value) {
+    return value && value !== 'all' ? value : GLOBAL_SUBJECT;
+}
 
 /** Estado inicial, tomado de los data-* que pinta screen.php. */
 export function createState(root) {
@@ -16,7 +24,7 @@ export function createState(root) {
         year: root.dataset.year || '',
         period: root.dataset.period || '',
         moment: root.dataset.moment || '',
-        subject: root.dataset.subject || 'global',
+        subject: subjectOrGlobal(root.dataset.subject),
         page: parsePositiveInteger(root.dataset.page, 1),
         studentSearch: '',
         overview: null,
@@ -24,10 +32,7 @@ export function createState(root) {
         student: null,
         filters: null,
         competencyOptions: [],
-        selectedProgramId: '',
-        programFilterData: null,
         requestNumber: 0,
-        selectedProgramRequest: 0,
         searchTimer: null
     };
 }
@@ -41,10 +46,9 @@ export function readUrlState(state) {
     state.year = params.get('year') || '';
     state.period = params.get('period') || '';
     state.moment = params.get('moment') || '';
-    state.subject = params.get('subject') || 'global';
+    state.subject = subjectOrGlobal(params.get('subject'));
     state.page = parsePositiveInteger(params.get('page'), 1);
     state.studentSearch = params.get('search') || '';
-    state.selectedProgramId = params.get('program_filter') || '';
     if (!LEVELS.includes(state.level)) {
         state.level = 'global';
     }
@@ -74,20 +78,15 @@ export function dashboardUrl(state) {
     if (state.moment) {
         url.searchParams.set('moment', state.moment);
     }
-    if (state.subject && state.subject !== 'global') {
+    if (state.subject && state.subject !== GLOBAL_SUBJECT) {
         url.searchParams.set('subject', state.subject);
     }
 
     if (state.level === 'program' || state.level === 'student') {
         url.searchParams.set('program_id', state.programId);
         url.searchParams.set('page', String(state.page));
-    } else {
-        if (state.page > 1) {
-            url.searchParams.set('page', String(state.page));
-        }
-        if (state.selectedProgramId) {
-            url.searchParams.set('program_filter', state.selectedProgramId);
-        }
+    } else if (state.page > 1) {
+        url.searchParams.set('page', String(state.page));
     }
     if (state.studentSearch) {
         url.searchParams.set('search', state.studentSearch);
@@ -111,7 +110,6 @@ export function dashboardUrlForProgram(state, programId) {
     const url = dashboardUrl(state);
     url.searchParams.set('level', 'program');
     url.searchParams.set('program_id', programId);
-    url.searchParams.delete('program_filter');
     url.searchParams.delete('page');
     url.searchParams.delete('search');
     url.searchParams.delete('student_ref');

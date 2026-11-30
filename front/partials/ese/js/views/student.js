@@ -1,16 +1,11 @@
 // Vista de estudiante: último intento, evolución y puntajes por asignatura.
 
-import { drawBars } from '../../../shared/js/charts/bars.js';
 import { drawStudentTrend } from '../../../shared/js/charts/trend.js';
 import { setText } from '../../../shared/js/dom.js';
 import { updateFilterContext } from '../filters.js';
 import { formatNumber, numberOrNull } from '../../../shared/js/format.js';
-import { generalAverage, selectedMetricLabel } from '../metrics.js';
+import { generalAverage, isGeneralSubject, selectedMetricLabel } from '../metrics.js';
 import { dashboardUrlForProgram } from '../state.js';
-
-function isGeneralSubject(state) {
-    return state.subject === 'global' || state.subject === 'all';
-}
 
 /** Intentos del estudiante en el programa abierto, con los filtros de año, periodo y momento. */
 function filteredHistory(state, student) {
@@ -44,29 +39,13 @@ function renderScore(ctx, latest) {
         : 'No disponible');
 }
 
-function renderChart(ctx, student, history, latest) {
+function renderChart(ctx, student, history) {
     const { root, state } = ctx;
     const svg = root.querySelector('[data-student-history]');
     const empty = root.querySelector('[data-empty-history]');
 
-    if (state.subject === 'all' && latest && latest.scores) {
-        const metricEntries = state.competencyOptions.map((competency) => ({
-            label: competency.label,
-            value: numberOrNull(latest.scores[competency.key])
-        }));
-        setText(root, '[data-student-chart-title]', 'Resultados por asignatura · último intento');
-        drawBars(
-            svg,
-            metricEntries,
-            'Resultados por asignatura de ' + (student.name || 'estudiante'),
-            'Puntajes del último intento en las asignaturas disponibles.',
-            empty
-        );
-        return;
-    }
-
-    const subjectKey = state.subject === 'global' ? null : state.subject;
-    const subjectName = state.subject === 'global' ? 'Global' : selectedMetricLabel(state);
+    const subjectKey = isGeneralSubject(state) ? null : state.subject;
+    const subjectName = isGeneralSubject(state) ? 'Global' : selectedMetricLabel(state);
     setText(root, '[data-student-chart-title]', 'Evolución · ' + subjectName);
     const historyEntries = history.map((attempt) => ({
         label: String(attempt.year) + ' · ' + (attempt.simulation || 'Simulacro'),
@@ -130,7 +109,7 @@ export function renderStudent(ctx, student) {
     setText(root, '[data-student-attempts]', formatNumber(history.length));
 
     renderScore(ctx, latest);
-    renderChart(ctx, student, history, latest);
+    renderChart(ctx, student, history);
     renderScoreCards(ctx, latest);
 
     root.querySelector('[data-back-program]').href = dashboardUrlForProgram(state, state.programId);

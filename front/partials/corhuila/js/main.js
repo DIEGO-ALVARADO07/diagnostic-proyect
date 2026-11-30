@@ -1,33 +1,56 @@
-// Módulo CORHUILA: resultados del periodo con filtros, detalle por programa,
-// tabla de estudiantes y asignación manual de programa (fases 12b y 15).
+// Módulo CORHUILA: filtros, resumen con gráfica y programas (los mismos
+// componentes que ESE), detalle por programa, tabla de estudiantes y
+// asignación manual de programa.
 //
-// El periodo solo ofrece los que tienen archivo de CORHUILA (corhuila_periods);
-// al entrar se usa el más reciente. Programa, semestre y búsqueda van a
-// /excel/dashboard/{import_id}/results: con un programa elegido, la página
-// pasa a su detalle (KPIs, gráfica y estudiantes de ese programa). Todo queda
-// en la URL, así que atrás / adelante del navegador funcionan.
+// Año y Periodo solo ofrecen los periodos que tienen archivo de CORHUILA
+// (corhuila_periods); al entrar se usa el más reciente. CORHUILA tiene un solo
+// momento, así que ese filtro queda fijo. La Asignatura no pide datos: cambia
+// la barra resaltada y el valor de las tarjetas. Programa (clic en una
+// tarjeta), semestre, búsqueda y página van a /excel/dashboard/{import_id}/results.
+// Todo queda en la URL, así que atrás / adelante del navegador funcionan.
 
 import { apiPost, apiRequest, errorMessage } from '../../shared/js/api.js';
-import { renderSide } from '../../shared/js/compare-side.js';
 import { populateSelect, setText, showState } from '../../shared/js/dom.js';
+import {
+    GLOBAL_SUBJECT,
+    competencyOptions,
+    describeFilters,
+    fillMoments,
+    fillPeriods,
+    fillSubjects,
+    fillYears,
+    filterElements,
+    latestPeriodOf,
+    subjectLabel,
+    yearsOfPeriods
+} from '../../shared/js/filters-panel.js';
 import { formatNumber } from '../../shared/js/format.js';
+import {
+    bindProgramCardPaging,
+    metricForSubject,
+    metricLabelForSubject,
+    renderProgramCards,
+    totalProgramPages
+} from '../../shared/js/program-cards.js';
+import { renderResultsSummary } from '../../shared/js/results-summary.js';
 import { renderResults } from './results.js';
 import { renderWithoutProgram } from './without-program.js';
 
 const root = document.querySelector('[data-corhuila]');
 const SIN_PROGRAMA_ID = 'sin-programa';
+const MOMENT_LABEL = 'Momento único (CORHUILA)';
 
 if (root) {
+    const filters = filterElements(root);
     const elements = {
         loading: root.querySelector('[data-corhuila-loading]'),
         errorBox: root.querySelector('[data-corhuila-error]'),
         noImport: root.querySelector('[data-corhuila-empty]'),
         content: root.querySelector('[data-corhuila-content]'),
-        period: root.querySelector('[data-corhuila-period]'),
-        program: root.querySelector('[data-corhuila-program]'),
         semester: root.querySelector('[data-corhuila-semester]'),
         search: root.querySelector('[data-corhuila-search]'),
-        side: root.querySelector('[data-side="corhuila"]'),
+        summary: root.querySelector('[data-summary="corhuila"]'),
+        programCards: root.querySelector('[data-program-cards]'),
         programHeading: root.querySelector('[data-program-heading]'),
         resultsStatus: root.querySelector('[data-results-status]'),
         withoutPanel: root.querySelector('[data-without-panel]'),
@@ -40,12 +63,16 @@ if (root) {
     };
     const state = {
         period: root.dataset.period || '',
+        year: '',
+        subject: root.dataset.subject || GLOBAL_SUBJECT,
         programId: root.dataset.programId || '',
         semester: root.dataset.semester || '',
         search: root.dataset.search || '',
         page: positiveInt(root.dataset.page),
+        cardsPage: 1,
         csrfToken: root.dataset.csrfToken,
-        uploadPeriods: JSON.parse(root.dataset.uploadPeriods || '[]'),
+        periods: [],
+        competencies: [],
         catalog: null,
         side: null,
         results: null,
@@ -65,6 +92,7 @@ if (root) {
         url.searchParams.set('view', 'corhuila');
         const values = {
             period: state.period,
+            subject: state.subject !== GLOBAL_SUBJECT ? state.subject : '',
             program_id: state.programId,
             semester: state.semester,
             search: state.search,
@@ -89,6 +117,7 @@ if (root) {
     const readUrl = () => {
         const params = new URLSearchParams(window.location.search);
         state.period = params.get('period') || '';
+        state.subject = params.get('subject') || GLOBAL_SUBJECT;
         state.programId = params.get('program_id') || '';
         state.semester = params.get('semester') || '';
         state.search = params.get('search') || '';
@@ -126,6 +155,37 @@ if (root) {
         page: state.page
     });
 
+    // --- Filtros --------------------------------------------------------------
+
+    /** Año y Periodo con los periodos que tienen archivo; Momento fijo. */
+    const renderPeriodFilters = () => {
+        state.year = fillYears(filters.year, yearsOfPeriods(state.periods), state.period.slice(0, 4));
+        state.period = fillPeriods(filters.period, state.periods, state.year, state.period, null);
+        fillMoments(filters.moment, [], '', MOMENT_LABEL);
+    };
+
+    /**
+     * El semestre (en la tabla de estudiantes) también filtra el resumen y las
+     * tarjetas, porque la API calcula las métricas con él; por eso se nombra
+     * aquí y en el resumen. La búsqueda solo filtra la tabla.
+     */
+    const semesterText = () => {
+        if (!state.semester || !state.results) {
+            return '';
+        }
+        const option = (state.results.semester_options || []).find((item) => item.value === state.semester);
+        return option ? option.label : state.semester;
+    };
+
+    const renderFilterContext = () => {
+        describeFilters(filters, {
+            year: state.year,
+            period: state.period,
+            momentText: ['Momento único', semesterText()].filter(Boolean).join(' · '),
+            subjectText: subjectLabel(state.competencies, state.subject)
+        });
+    };
+
     /** El elegido siempre queda en la lista, aunque la búsqueda lo deje en 0. */
     const withSelected = (options, selected, fallbackLabel) => {
         if (selected && !options.some((option) => option.value === selected)) {
@@ -134,60 +194,37 @@ if (root) {
         return options;
     };
 
-    const renderFilters = (results) => {
-        const programs = withSelected(results.program_options || [], state.programId,
-            results.program ? results.program.name : state.programId);
-        populateSelect(elements.program, programs.map((option) => ({
-            value: option.value, label: option.label + ' (' + formatNumber(option.count) + ')'
-        })), state.programId, 'Todos los programas');
+    const renderSemesters = (results) => {
         const semesters = withSelected(results.semester_options || [], state.semester, state.semester);
         populateSelect(elements.semester, semesters.map((option) => ({
             value: option.value, label: option.label + ' (' + formatNumber(option.count) + ')'
         })), state.semester, 'Todos los semestres');
-
-        const parts = ['Periodo: ' + state.period];
-        parts.push(results.program ? 'Programa: ' + results.program.name : 'Todos los programas');
-        const semester = semesters.find((option) => option.value === state.semester);
-        parts.push(semester ? semester.label : 'Todos los semestres');
-        if (state.search) {
-            parts.push('Búsqueda: “' + state.search + '”');
-        }
-        setText(root, '[data-corhuila-context]', parts.join(' · '));
     };
 
-    /** La competencia más baja de las métricas (como en el dashboard). */
-    const weakest = (metrics) => {
-        const competencies = (metrics && metrics.competencies) || {};
-        return Object.keys(competencies).reduce((lowest, key) => {
-            const average = competencies[key].average;
-            if (average === null || average === undefined || (lowest && lowest.average <= average)) {
-                return lowest;
-            }
-            return { key: key, label: competencies[key].label || key, average: average };
-        }, null);
-    };
+    // --- Pintar ---------------------------------------------------------------
 
     const renderSummary = (results) => {
         const inProgram = Boolean(results.program);
+        const title = inProgram ? results.program.name : 'CORHUILA';
         elements.programHeading.hidden = !inProgram;
         setText(root, '[data-program-title]', inProgram ? results.program.name : '');
-        renderSide(elements.side, {
-            period: state.period,
-            filename: state.side.filename,
-            kpis: results.metrics,
-            programs: inProgram ? [] : results.programs,
-            weakest_competency: weakest(results.metrics)
-        }, {
-            label: inProgram ? results.program.name : 'CORHUILA',
-            source: 'CORHUILA',
-            period: state.period,
-            uploadPeriods: state.uploadPeriods,
-            onOpenProgram: (program) => openProgram(program.program_id)
+        renderResultsSummary(elements.summary, {
+            title: title,
+            file: ['Periodo ' + state.period, semesterText(), state.side.filename].filter(Boolean).join(' · '),
+            metrics: results.metrics,
+            subject: state.subject
         });
-        setText(elements.side, '[data-side-title]', inProgram ? results.program.name : 'CORHUILA');
-        elements.side.querySelector('[data-side-programs-block]').hidden = inProgram;
-        setText(elements.side, '[data-side-programs-hint]',
-            'Del mejor al más bajo; "Sin programa" va al final. Haz clic en un programa para ver sus estudiantes y su gráfica.');
+
+        // Dentro de un programa no hay más programas que comparar.
+        elements.programCards.hidden = inProgram;
+        if (!inProgram) {
+            state.cardsPage = renderProgramCards(elements.programCards, results.programs || [], {
+                page: state.cardsPage,
+                label: metricLabelForSubject(state.competencies, state.subject),
+                valueOf: (program) => metricForSubject(program.metrics, state.subject),
+                onOpen: (program) => openProgram(program.program_id)
+            });
+        }
         // "Sin programa" por revisar: en la vista general o en ese mismo programa.
         elements.withoutPanel.hidden = inProgram && state.programId !== SIN_PROGRAMA_ID;
     };
@@ -195,9 +232,10 @@ if (root) {
     const renderStudents = (results) => {
         renderResults(root.querySelector('[data-results-rows]'), results.students || []);
         setText(root, '[data-results-total]', formatNumber(results.total_records) + ' filas');
-        setText(root, '[data-results-copy]', results.program
+        const scope = results.program
             ? 'Estudiantes de ' + results.program.name + ' en ' + state.period + '.'
-            : 'Todos los estudiantes del periodo. Quien está en dos programas aparece una vez por programa.');
+            : 'Todos los estudiantes del periodo. Quien está en dos programas aparece una vez por programa.';
+        setText(root, '[data-results-copy]', scope + (state.search ? ' Búsqueda: “' + state.search + '”.' : ''));
         root.querySelector('[data-results-empty]').hidden = (results.students || []).length > 0;
         setText(root, '[data-results-page]', 'Página ' + results.page + ' de ' + results.total_pages +
             ' · ' + formatNumber(results.total_records) + ' filas');
@@ -208,10 +246,18 @@ if (root) {
 
     const render = (results) => {
         state.results = results;
-        renderFilters(results);
+        const competencies = competencyOptions(results.metrics);
+        if (competencies.length) {
+            state.competencies = competencies;
+        }
+        state.subject = fillSubjects(filters.subject, state.competencies, state.subject);
+        renderFilterContext();
+        renderSemesters(results);
         renderSummary(results);
         renderStudents(results);
     };
+
+    // --- Cargar ---------------------------------------------------------------
 
     /** Un programa que no está en la carga de este periodo vuelve a "Todos". */
     const resultsOrReset = () => fetchResults().catch((error) => {
@@ -241,20 +287,16 @@ if (root) {
             if (requestNumber !== state.requestNumber) {
                 return null;
             }
-            if (!periods.length) {
+            // Sin archivo en el periodo (no debería pasar: solo se ofrecen los
+            // que tienen) se muestra igual que si no hubiera ninguno.
+            if (!periods.length || !response.corhuila) {
                 showState(elements, 'empty');
                 return null;
             }
+            state.periods = periods;
             state.period = response.period;
             state.side = response.corhuila;
-            populateSelect(elements.period, periods.map((period) => ({ value: period, label: period })), state.period, null);
-            if (!state.side) {
-                renderSide(elements.side, null, {
-                    label: 'CORHUILA', source: 'CORHUILA', period: state.period, uploadPeriods: state.uploadPeriods
-                });
-                showState(elements, 'content');
-                return null;
-            }
+            renderPeriodFilters();
             return Promise.all([resultsOrReset(), loadWithoutProgram()]).then(([results]) => {
                 if (requestNumber !== state.requestNumber) {
                     return;
@@ -297,6 +339,16 @@ if (root) {
         });
     };
 
+    /** Otro periodo es otra carga: el programa se conserva si existe allí. */
+    const changePeriod = (period) => {
+        state.period = period;
+        state.semester = '';
+        state.page = 1;
+        state.cardsPage = 1;
+        setStatus('');
+        load();
+    };
+
     function openProgram(programId) {
         state.programId = String(programId || '');
         state.page = 1;
@@ -320,15 +372,34 @@ if (root) {
             });
     }
 
-    elements.period.addEventListener('change', () => {
-        // Otro periodo es otra carga: el programa se conserva si existe allí.
-        state.period = elements.period.value;
-        state.semester = '';
-        state.page = 1;
-        setStatus('');
-        load();
+    // --- Eventos --------------------------------------------------------------
+
+    filters.year.addEventListener('change', () => changePeriod(latestPeriodOf(state.periods, filters.year.value)));
+    filters.period.addEventListener('change', () => changePeriod(filters.period.value));
+    filters.subject.addEventListener('change', () => {
+        state.subject = filters.subject.value;
+        updateUrl(false);
+        if (state.results) {
+            renderFilterContext();
+            renderSummary(state.results);
+        }
     });
-    elements.program.addEventListener('change', () => openProgram(elements.program.value));
+    filters.reset.addEventListener('click', () => {
+        state.subject = GLOBAL_SUBJECT;
+        state.programId = '';
+        state.search = '';
+        elements.search.value = '';
+        changePeriod(state.periods[0] || '');
+    });
+    bindProgramCardPaging(elements.programCards, (delta) => {
+        const next = state.cardsPage + delta;
+        const programs = state.results ? state.results.programs : [];
+        if (next >= 1 && next <= totalProgramPages(programs)) {
+            state.cardsPage = next;
+            renderSummary(state.results);
+        }
+    });
+
     elements.semester.addEventListener('change', () => {
         state.semester = elements.semester.value;
         state.page = 1;
@@ -343,14 +414,6 @@ if (root) {
         }, 300);
     });
     root.querySelector('[data-back-all]').addEventListener('click', () => openProgram(''));
-    root.querySelector('[data-corhuila-reset]').addEventListener('click', () => {
-        state.programId = '';
-        state.semester = '';
-        state.search = '';
-        state.page = 1;
-        elements.search.value = '';
-        reloadResults(false);
-    });
     root.querySelector('[data-results-prev]').addEventListener('click', () => {
         if (state.page > 1) {
             state.page -= 1;

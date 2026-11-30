@@ -1,4 +1,10 @@
 <?php
+// Módulo ESE: filtros, resumen con gráfica y programas (componentes compartidos
+// con CORHUILA en shared/), más el detalle de programa y de estudiante.
+require __DIR__ . '/../shared/filters-panel.php';
+require __DIR__ . '/../shared/results-summary.php';
+require __DIR__ . '/../shared/program-cards.php';
+
 $dashboardLevel = $_GET['level'] ?? 'global';
 $dashboardLevel = is_string($dashboardLevel) && in_array($dashboardLevel, ['global', 'program', 'student'], true)
     ? $dashboardLevel
@@ -54,52 +60,17 @@ $dashboardPage = $_GET['page'] ?? '1';
     </section>
 
     <div class="dashboard-content" data-dashboard-content hidden>
-        <section class="dashboard-filters panel" aria-label="Filtros de resultados">
-            <div class="filter-heading">
-                <div><p class="eyebrow">CONSULTA HISTÓRICA</p><h2>Filtros</h2></div>
-                <button type="button" class="filter-reset" data-reset-filters>Restablecer</button>
-            </div>
-            <div class="filter-controls filter-controls-4">
-                <label class="filter-field"><span>Año</span><select data-filter-year aria-label="Filtrar por año"></select></label>
-                <label class="filter-field"><span>Periodo</span><select data-filter-period aria-label="Filtrar por periodo del año"><option value="">Todo el año</option></select></label>
-                <label class="filter-field"><span>Momento</span><select data-filter-moment aria-label="Filtrar por momento"><option value="">Todos</option></select></label>
-                <label class="filter-field"><span>Asignatura</span><select data-filter-subject aria-label="Filtrar por asignatura"><option value="global">Global</option></select></label>
-            </div>
-            <div class="applied-context" data-filter-context></div>
-        </section>
+        <?php renderFiltersPanel('CONSULTA HISTÓRICA', 'Filtros de ESE'); ?>
 
         <section class="dashboard-view" data-level-view="global" hidden>
+            <?php renderResultsSummary('ese', 'ESE'); ?>
+
             <div class="module-heading dashboard-title-row">
                 <div><p class="eyebrow">RESULTADOS HISTÓRICOS</p><h2>TD PROGRAMAS</h2><p>Compara el desempeño global y por asignatura de los programas.</p></div>
-                <label class="program-filter"><span>Programa</span><select data-program-filter aria-label="Seleccionar programa para analizar"><option value="">Todos los programas</option></select></label>
-            </div>
-
-            <div class="dashboard-kpis">
-                <article class="kpi-card"><span class="kpi-icon">▥</span><div><span>Promedio general</span><strong data-kpi-average>—</strong><small>Según filtros activos</small></div></article>
-                <article class="kpi-card"><span class="kpi-icon">▤</span><div><span>Programas</span><strong data-kpi-programs>—</strong><small>En la consulta</small></div></article>
-                <article class="kpi-card"><span class="kpi-icon">♧</span><div><span>Estudiantes evaluados</span><strong data-kpi-students>—</strong><small>Identificados en los datos</small></div></article>
-                <article class="kpi-card"><span class="kpi-icon">✓</span><div><span>Presentaciones</span><strong data-kpi-presentations>—</strong><small>Intentos presentados</small></div></article>
             </div>
             <p class="dashboard-note"><strong>Nota:</strong> los promedios usan solo las 4 competencias comunes a ESE y CORHUILA (sin Comunicación escrita). Por eso el promedio de ESE puede diferir del que aparece en su Excel.</p>
 
-            <section class="panel selected-program-panel" data-selected-program-panel hidden>
-                <div class="chart-card-heading">
-                    <div><p class="eyebrow">ANÁLISIS DEL PROGRAMA</p><h3 data-selected-program-name></h3><p>Promedio general y resultados por asignatura con los filtros activos.</p></div>
-                    <a class="button button-secondary" data-open-selected-program href="#">Abrir detalle <span>→</span></a>
-                </div>
-                <div class="selected-program-kpis"><span>Promedio general</span><strong data-selected-program-average>—</strong></div>
-                <div class="chart-scroll"><svg class="dashboard-chart competency-chart" data-selected-program-chart role="img"></svg></div>
-            </section>
-
-            <section class="panel chart-card program-list-card">
-                <div class="chart-card-heading">
-                    <div><p class="eyebrow">COMPARACIÓN</p><h3>Programas</h3><p>Selecciona un programa para consultar su detalle.</p></div>
-                    <span class="chart-badge" data-program-page-label></span>
-                </div>
-                <div class="program-card-grid" data-program-bubbles aria-label="Programas disponibles"></div>
-                <div class="empty-chart" data-empty-bubbles hidden>No hay programas con resultados para estos filtros.</div>
-                <div class="chart-pagination" data-program-pagination><button type="button" class="button button-secondary" data-program-prev>Anterior</button><span data-program-pages></span><button type="button" class="button button-secondary" data-program-next>Siguiente</button></div>
-            </section>
+            <?php renderProgramCards(); ?>
         </section>
 
         <section class="dashboard-view" data-level-view="program" hidden>

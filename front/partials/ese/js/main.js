@@ -8,7 +8,8 @@
 //   metrics.js    lectura de métricas según la asignatura elegida
 //   dom.js        ayudas de pantalla (textos, selects, celdas)
 //   filters.js    selects de filtros y su resumen
-//   charts/*      gráficas SVG y tarjetas de programa
+//   ../shared/js  componentes compartidos con CORHUILA (filtros, resumen, programas)
+//   charts/*      gráficas SVG
 //   views/*       vistas global, programa y estudiante
 //   controller.js carga de datos y navegación
 //   events.js     eventos de los controles

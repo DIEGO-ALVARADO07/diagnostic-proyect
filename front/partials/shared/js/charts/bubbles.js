@@ -20,7 +20,7 @@ export function drawBubbles(container, empty, programs, options) {
 
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = 'program-card';
+        card.className = program.program_id === 'sin-programa' ? 'program-card is-sin-programa' : 'program-card';
         card.setAttribute('aria-label', program.name + ', ' + options.label + ': ' + metric);
 
         const name = document.createElement('span');

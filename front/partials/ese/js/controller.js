@@ -5,9 +5,11 @@
 
 import { apiRequest, errorMessage, makeError } from '../../shared/js/api.js';
 import { setText, showState } from '../../shared/js/dom.js';
+import { GLOBAL_SUBJECT } from '../../shared/js/filters-panel.js';
+import { totalProgramPages } from '../../shared/js/program-cards.js';
 import { configureFilters, latestPeriodOf, latestYear, refreshPeriodOptions, updateFilterContext } from './filters.js';
-import { PROGRAMS_PER_PAGE, buildFilterParams, updateUrl } from './state.js';
-import { renderOverview, renderSelectedProgram } from './views/overview.js';
+import { buildFilterParams, updateUrl } from './state.js';
+import { renderOverview } from './views/overview.js';
 import { renderProgram, renderProgramStudents } from './views/program.js';
 import { renderStudent } from './views/student.js';
 
@@ -24,7 +26,7 @@ export function createController(ctx) {
             view.hidden = view.dataset.levelView !== state.level;
         });
         if (state.level === 'global' && state.overview) {
-            renderOverview(ctx, state.overview, false);
+            renderOverview(ctx, state.overview);
         } else if (state.level === 'program' && state.program) {
             renderProgram(ctx, state.program);
         } else if (state.level === 'student' && state.student) {
@@ -143,9 +145,6 @@ export function createController(ctx) {
             showState(elements, 'content');
             renderCurrentData();
             updateUrl(state, true);
-            if (state.level === 'global' && state.selectedProgramId) {
-                loadSelectedProgram();
-            }
         }).catch((error) => {
             if (requestNumber !== state.requestNumber) {
                 return;
@@ -155,36 +154,6 @@ export function createController(ctx) {
                 return;
             }
             showError(error);
-        });
-    }
-
-    function loadSelectedProgram() {
-        if (!state.selectedProgramId || !state.importId) {
-            state.selectedProgramRequest += 1;
-            renderSelectedProgram(ctx, null);
-            return;
-        }
-        const requestId = ++state.selectedProgramRequest;
-        renderSelectedProgram(ctx, null);
-        apiRequest(Object.assign({
-            resource: 'program',
-            import_id: state.importId,
-            program_id: state.selectedProgramId,
-            page: 1
-        }, buildFilterParams(state))).then((program) => {
-            if (requestId === state.selectedProgramRequest &&
-                state.level === 'global' &&
-                state.selectedProgramId === program.program.program_id) {
-                renderSelectedProgram(ctx, program);
-            }
-        }).catch((error) => {
-            if (requestId !== state.selectedProgramRequest) {
-                return;
-            }
-            if (error.status !== 404) {
-                setText(root, '[data-error-message]', errorMessage(error));
-            }
-            renderSelectedProgram(ctx, null);
         });
     }
 
@@ -287,48 +256,32 @@ export function createController(ctx) {
         updateFilterContext(ctx);
         updateUrl(state, true);
         renderCurrentData();
-        if (state.level === 'global' && state.selectedProgramId) {
-            loadSelectedProgram();
-        }
-    }
-
-    function changeSelectedProgram() {
-        state.selectedProgramId = elements.programFilter.value;
-        updateUrl(state, true);
-        if (state.selectedProgramId) {
-            loadSelectedProgram();
-        } else {
-            renderSelectedProgram(ctx, null);
-        }
     }
 
     function resetFilters() {
         state.year = latestYear(state.filters);
         state.period = latestPeriodOf(state.filters, state.year);
         state.moment = '';
-        state.subject = 'global';
+        state.subject = GLOBAL_SUBJECT;
         state.page = 1;
         state.studentSearch = '';
-        state.selectedProgramId = '';
         elements.yearFilter.value = state.year;
         refreshPeriodOptions(ctx);
-        elements.subjectFilter.value = 'global';
-        elements.programFilter.value = '';
+        elements.subjectFilter.value = GLOBAL_SUBJECT;
         elements.studentSearch.value = '';
         updateUrl(state, true);
         loadCurrentView();
     }
 
     function changeGlobalPage(delta) {
-        const programs = state.overview ? state.overview.programs || [] : [];
-        const totalPages = Math.max(1, Math.ceil(programs.length / PROGRAMS_PER_PAGE));
+        const totalPages = totalProgramPages(state.overview ? state.overview.programs : []);
         const nextPage = state.page + delta;
         if (nextPage < 1 || nextPage > totalPages) {
             return;
         }
         state.page = nextPage;
         updateUrl(state, true);
-        renderOverview(ctx, state.overview, false);
+        renderOverview(ctx, state.overview);
     }
 
     function changeStudentPage(delta) {
@@ -353,7 +306,6 @@ export function createController(ctx) {
 
     ctx.actions.openProgram = openProgram;
     ctx.actions.openStudent = openStudent;
-    ctx.actions.loadSelectedProgram = loadSelectedProgram;
 
     return {
         loadCurrentView,
@@ -361,7 +313,6 @@ export function createController(ctx) {
         changePeriod,
         changeMoment,
         changeSubject,
-        changeSelectedProgram,
         resetFilters,
         changeGlobalPage,
         changeStudentPage,

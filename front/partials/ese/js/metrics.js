@@ -1,9 +1,11 @@
 // Lectura de las métricas que devuelve la API según la asignatura elegida.
 
+import { GLOBAL_SUBJECT } from '../../shared/js/filters-panel.js';
 import { numberOrNull } from '../../shared/js/format.js';
+import { metricForSubject, metricLabelForSubject } from '../../shared/js/program-cards.js';
 
-function isGeneralSubject(state) {
-    return state.subject === 'global' || state.subject === 'all';
+export function isGeneralSubject(state) {
+    return state.subject === GLOBAL_SUBJECT;
 }
 
 export function generalAverage(metrics) {
@@ -27,22 +29,11 @@ export function competencyEntries(metrics) {
 }
 
 export function selectedMetric(state, metrics) {
-    if (!metrics) {
-        return null;
-    }
-    if (isGeneralSubject(state)) {
-        return generalAverage(metrics);
-    }
-    const competency = metrics.competencies && metrics.competencies[state.subject];
-    return competency ? numberOrNull(competency.average) : null;
+    return metricForSubject(metrics, state.subject);
 }
 
 export function selectedMetricLabel(state) {
-    if (isGeneralSubject(state)) {
-        return 'Promedio general';
-    }
-    const selected = state.competencyOptions.find((item) => item.key === state.subject);
-    return selected ? selected.label : 'Promedio general';
+    return metricLabelForSubject(state.competencyOptions, state.subject);
 }
 
 export function programCompetencyEntries(state, metrics) {

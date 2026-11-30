@@ -1,5 +1,6 @@
 // Conecta los controles de la pantalla con el controlador.
 
+import { bindProgramCardPaging } from '../../shared/js/program-cards.js';
 import { readUrlState } from './state.js';
 
 export function bindEvents(ctx, controller) {
@@ -10,12 +11,10 @@ export function bindEvents(ctx, controller) {
     elements.periodFilter.addEventListener('change', controller.changePeriod);
     elements.momentFilter.addEventListener('change', controller.changeMoment);
     elements.subjectFilter.addEventListener('change', controller.changeSubject);
-    elements.programFilter.addEventListener('change', controller.changeSelectedProgram);
 
-    on('[data-reset-filters]', controller.resetFilters);
+    ctx.filterPanel.reset.addEventListener('click', controller.resetFilters);
     on('[data-retry-dashboard]', controller.loadCurrentView);
-    on('[data-program-prev]', () => controller.changeGlobalPage(-1));
-    on('[data-program-next]', () => controller.changeGlobalPage(1));
+    bindProgramCardPaging(ctx.programCards, controller.changeGlobalPage);
     on('[data-student-prev]', () => controller.changeStudentPage(-1));
     on('[data-student-next]', () => controller.changeStudentPage(1));
 
