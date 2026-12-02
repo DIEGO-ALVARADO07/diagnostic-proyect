@@ -22,7 +22,9 @@ require __DIR__ . '/../shared/program-cards.php';
             <h1>Prueba CORHUILA <span class="welcome-spark">✦</span></h1>
             <p class="welcome-copy">Resultados por periodo y programa, búsqueda de estudiantes y estudiantes que quedaron sin programa.</p>
         </div>
-        <a class="button button-primary" href="index.php?view=report&amp;source=CORHUILA"><span>↑</span> Subir Excel de CORHUILA</a>
+        <?php if (tienePermiso('upload_excel')): ?>
+            <a class="button button-primary" href="index.php?view=report&amp;source=CORHUILA"><span>↑</span> Subir Excel de CORHUILA</a>
+        <?php endif; ?>
     </section>
 
     <section class="dashboard-status panel" data-corhuila-loading role="status">
@@ -41,8 +43,12 @@ require __DIR__ . '/../shared/program-cards.php';
     <section class="dashboard-status panel dashboard-no-import" data-corhuila-empty hidden>
         <span class="chart-icon" aria-hidden="true">◧</span>
         <h2>Aún no hay archivos de CORHUILA</h2>
-        <p>Sube el Excel de CORHUILA (hoja <strong>Calificaciones</strong> de Moodle) del periodo.</p>
-        <a class="button button-primary" href="index.php?view=report&amp;source=CORHUILA">Subir Excel de CORHUILA <span>→</span></a>
+        <?php if (tienePermiso('upload_excel')): ?>
+            <p>Sube el Excel de CORHUILA (hoja <strong>Calificaciones</strong> de Moodle) del periodo.</p>
+            <a class="button button-primary" href="index.php?view=report&amp;source=CORHUILA">Subir Excel de CORHUILA <span>→</span></a>
+        <?php else: ?>
+            <p>Estamos a la espera de que el director de currículo cargue el archivo de CORHUILA.</p>
+        <?php endif; ?>
     </section>
 
     <div class="dashboard-content" data-corhuila-content hidden>
@@ -106,9 +112,11 @@ require __DIR__ . '/../shared/program-cards.php';
                 <div>
                     <p class="eyebrow">POR REVISAR</p>
                     <h3>Sin programa <span class="chart-badge" data-without-total></span></h3>
-                    <p>Estudiantes de CORHUILA que no se encontraron en <strong>matriculados</strong> del periodo (por documento, o por nombre completo y uno de sus correos) ni en el histórico de ESE. Asígnales el programa a mano: la asignación manual manda sobre todo lo demás.</p>
+                    <p>Estudiantes de CORHUILA que no se encontraron en <strong>matriculados</strong> del periodo (por documento, o por nombre completo y uno de sus correos) ni en el histórico de ESE.<?php if (tienePermiso('manage_corhuila_programs')): ?> Asígnales el programa a mano: la asignación manual manda sobre todo lo demás.<?php endif; ?></p>
                 </div>
-                <button type="button" class="button button-secondary" data-resolve>Recalcular cruce</button>
+                <?php if (tienePermiso('manage_corhuila_programs')): ?>
+                    <button type="button" class="button button-secondary" data-resolve>Recalcular cruce</button>
+                <?php endif; ?>
             </div>
             <p class="without-program-status" data-without-status role="status" aria-live="polite"></p>
             <div class="table-wrap">

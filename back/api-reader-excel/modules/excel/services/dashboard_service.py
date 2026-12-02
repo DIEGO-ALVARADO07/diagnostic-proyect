@@ -101,8 +101,9 @@ class DashboardService:
         moment: int | None = None,
         program_id: str | None = None,
         period: str | None = None,
+        scope: frozenset[str] | None = None,
     ) -> DashboardCompareResponse:
-        return self.comparison.compare(db, moment, program_id, period)
+        return self.comparison.compare(db, moment, program_id, period, scope)
 
     def list_students(
         self,

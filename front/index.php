@@ -48,8 +48,10 @@ function periodosDeCarga(?DateTimeImmutable $hoy = null): array {
     return [$anio . '-2', $anio . '-1'];
 }
 
+/** Sin vista (''), lleva a la pantalla de inicio de la cuenta (la primera de su menú). */
 function redirigir(string $vista, array $parametros = []): void {
-    header('Location: index.php?' . http_build_query(['view' => $vista] + $parametros));
+    $consulta = http_build_query(($vista === '' ? [] : ['view' => $vista]) + $parametros);
+    header('Location: index.php' . ($consulta === '' ? '' : '?' . $consulta));
     exit;
 }
 
@@ -57,13 +59,11 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-$rolSesion = $_SESSION['user']['role'] ?? '';
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf_token'] ?? '';
     if (!is_string($csrf) || !hash_equals($_SESSION['csrf_token'], $csrf)) {
         $_SESSION['flash'] = ['type' => 'error', 'message' => 'La sesión del formulario venció. Intenta de nuevo.'];
-        redirigir('dashboard');
+        redirigir('');
     }
 
     $accion = $_POST['action'] ?? '';
@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirigir('profile');
     }
 
-    if ($accion === 'delete_excel_import' && $rolSesion === 'superadmin') {
+    if ($accion === 'delete_excel_import' && tienePermiso('manage_imports')) {
         $importId = $_POST['import_id'] ?? '';
         if (!is_string($importId) || preg_match('/^[a-f0-9-]{36}$/i', $importId) !== 1) {
             $_SESSION['flash'] = ['type' => 'error', 'message' => 'La importación seleccionada no es válida.'];
@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirigir('imports');
     }
 
-    if ($accion === 'restore_excel_import' && $rolSesion === 'superadmin') {
+    if ($accion === 'restore_excel_import' && esSuperadmin()) {
         $importId = $_POST['import_id'] ?? '';
         if (!is_string($importId) || preg_match('/^[a-f0-9-]{36}$/i', $importId) !== 1) {
             $_SESSION['flash'] = ['type' => 'error', 'message' => 'La importación seleccionada no es válida.'];
@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Matriculados (fase 14a): el archivo oficial de estudiantes del periodo.
     // Solo el administrador lo sube; de él salen el programa y el semestre de CORHUILA.
-    if ($accion === 'upload_enrollment' && $rolSesion === 'superadmin') {
+    if ($accion === 'upload_enrollment' && tienePermiso('manage_enrollment')) {
         $uploadedFile = $_FILES['file'] ?? null;
         $periodo = $_POST['period'] ?? '';
         if (!is_string($periodo) || !in_array($periodo, periodosDeCarga(), true)) {
@@ -167,7 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirigir('enrollment', is_string($periodo) && preg_match('/^\d{4}-[12]$/', $periodo) === 1 ? ['period' => $periodo] : []);
     }
 
-    if ($accion === 'upload_excel' && in_array($rolSesion, ['director_curriculo', 'superadmin'], true)) {
+    if ($accion === 'upload_excel' && tienePermiso('upload_excel')) {
         $uploadedFile = $_FILES['file'] ?? null;
         $fuente = $_POST['source'] ?? '';
         $periodo = $_POST['period'] ?? '';
@@ -211,7 +211,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $_SESSION['flash'] = ['type' => 'error', 'message' => 'No tienes permiso para realizar esa acción.'];
-    redirigir('dashboard');
+    redirigir('');
 }
 
 $respuestaPerfil = llamarBackend('GET', 'users/me');
@@ -225,15 +225,10 @@ if ($respuestaPerfil['status'] === 200 && is_array($respuestaPerfil['data'])) {
 }
 
 $rol = $usuario['role'] ?? '';
-$etiquetasRol = [
-    'superadmin' => 'Super administrador',
-    'directivo' => 'Directivo',
-    'director_curriculo' => 'Director de currículo',
-    'decano' => 'Decano',
-    'director_programa' => 'Director de programa',
-    'estudiante' => 'Estudiante',
-];
-$etiquetaRol = $etiquetasRol[$rol] ?? 'Cuenta';
+// El nombre del rol viene de la API: así también se ven bien los roles propios.
+$etiquetaRol = is_string($usuario['role_name'] ?? null) && $usuario['role_name'] !== ''
+    ? $usuario['role_name']
+    : 'Cuenta';
 
 $vistas = [
     'enrollment' => [
@@ -247,6 +242,12 @@ $vistas = [
         'screen' => 'dashboard/screen.php',
         'style' => ['shared/style.css', 'dashboard/style.css'],
         'script' => 'partials/dashboard/js/main.js',
+    ],
+    'programs' => [
+        'title' => 'Programas',
+        'screen' => 'programs/screen.php',
+        'style' => ['shared/style.css', 'programs/style.css'],
+        'script' => 'partials/programs/js/main.js',
     ],
     'ese' => [
         'title' => 'ESE',
@@ -328,59 +329,74 @@ $vistas = [
 
 // El menú se arma por módulos que se despliegan, para no ocupar toda la barra
 // lateral. Un elemento con 'group' es un módulo; uno con 'view', un enlace.
-$menuManejoEstudiantil = [
-    'group' => 'Manejo estudiantil',
-    'icon' => '◎',
-    'items' => [
-        ['view' => 'ese', 'label' => 'ESE', 'icon' => '▥'],
-        ['view' => 'corhuila', 'label' => 'CORHUILA', 'icon' => '◧'],
-        ['view' => 'report', 'label' => 'Importar Excel', 'icon' => '↑'],
-        ['view' => 'students', 'label' => 'Estudiantes', 'icon' => '♧'],
-        ['view' => 'courses', 'label' => 'Cursos', 'icon' => '◫'],
-    ],
-];
-$menuSuperadminEstudiantil = $menuManejoEstudiantil;
-// Primero: sin los matriculados del periodo no se pueden trabajar los otros Excel.
-array_unshift($menuSuperadminEstudiantil['items'], ['view' => 'enrollment', 'label' => 'Matriculados', 'icon' => '▦']);
-
-$menuPorRol = [
-    'superadmin' => [
-        ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
-        $menuSuperadminEstudiantil,
-        [
-            'group' => 'Histórico',
-            'icon' => '◷',
-            'items' => [
-                ['view' => 'imports', 'label' => 'Importaciones', 'icon' => '▤'],
-                ['view' => 'courses_deleted', 'label' => 'Cursos eliminados', 'icon' => '⟲'],
-            ],
+// Cada enlace dice qué permiso pide ('permission': basta con uno de la lista)
+// o si es solo del superadmin ('superadmin'). Así un rol nuevo, creado desde
+// Seguridad → Roles, ve lo que sus permisos le abren. Un módulo sin enlaces
+// visibles no aparece. Mi perfil lo ven todos.
+$menuCompleto = [
+    ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂', 'permission' => 'view_results'],
+    [
+        'group' => 'Manejo estudiantil',
+        'icon' => '◎',
+        'items' => [
+            // Primero: sin los matriculados del periodo no se pueden trabajar los otros Excel.
+            ['view' => 'enrollment', 'label' => 'Matriculados', 'icon' => '▦', 'permission' => 'manage_enrollment'],
+            ['view' => 'programs', 'label' => 'Programas', 'icon' => '▧', 'permission' => 'view_programs'],
+            ['view' => 'ese', 'label' => 'ESE', 'icon' => '▥', 'permission' => 'view_results'],
+            ['view' => 'corhuila', 'label' => 'CORHUILA', 'icon' => '◧', 'permission' => 'view_results'],
+            ['view' => 'report', 'label' => 'Importar Excel', 'icon' => '↑', 'permission' => 'upload_excel'],
+            ['view' => 'students', 'label' => 'Estudiantes', 'icon' => '♧', 'permission' => 'view_students'],
+            ['view' => 'courses', 'label' => 'Cursos', 'icon' => '◫', 'permission' => 'view_courses'],
         ],
-        [
-            'group' => 'Seguridad',
-            'icon' => '◈',
-            'items' => [
-                ['view' => 'users', 'label' => 'Usuarios', 'icon' => '♙'],
-                ['view' => 'create_user', 'label' => 'Crear cuenta', 'icon' => '＋'],
-                ['view' => 'roles', 'label' => 'Roles', 'icon' => '◇'],
-                ['view' => 'permissions', 'label' => 'Permisos', 'icon' => '✓'],
-                ['view' => 'faculties', 'label' => 'Facultades', 'icon' => '▣'],
-            ],
+    ],
+    [
+        'group' => 'Histórico',
+        'icon' => '◷',
+        'items' => [
+            ['view' => 'imports', 'label' => 'Importaciones', 'icon' => '▤', 'permission' => ['view_history', 'manage_imports']],
+            ['view' => 'courses_deleted', 'label' => 'Cursos eliminados', 'icon' => '⟲', 'superadmin' => true],
         ],
-        ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
     ],
-    'director_curriculo' => [
-        ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
-        $menuManejoEstudiantil,
-        ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
+    [
+        // Las pantallas de Seguridad usan partials/shared/admin.php, que es solo del superadmin.
+        'group' => 'Seguridad',
+        'icon' => '◈',
+        'items' => [
+            ['view' => 'users', 'label' => 'Usuarios', 'icon' => '♙', 'superadmin' => true],
+            ['view' => 'create_user', 'label' => 'Crear cuenta', 'icon' => '＋', 'superadmin' => true],
+            ['view' => 'roles', 'label' => 'Roles', 'icon' => '◇', 'superadmin' => true],
+            ['view' => 'permissions', 'label' => 'Permisos', 'icon' => '✓', 'superadmin' => true],
+            ['view' => 'faculties', 'label' => 'Facultades', 'icon' => '▣', 'superadmin' => true],
+        ],
     ],
-];
-// Directivo, decano y director de programa: su menú llega con el paso 2
-// (Programas, Estudiantes e Histórico). Mientras tanto solo ven su perfil.
-$menuSoloPerfil = [
     ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
 ];
 
-$menu = $menuPorRol[$rol] ?? $menuSoloPerfil;
+/** ¿La cuenta puede abrir este enlace del menú? */
+function enlaceVisible(array $enlace): bool {
+    if (!empty($enlace['superadmin'])) {
+        return esSuperadmin();
+    }
+    return !isset($enlace['permission']) || tienePermiso($enlace['permission']);
+}
+
+/** El menú con solo lo que la cuenta puede abrir; los módulos vacíos se quitan. */
+function menuDeLaCuenta(array $menu): array {
+    $visible = [];
+    foreach ($menu as $item) {
+        if (isset($item['group'])) {
+            $item['items'] = array_values(array_filter($item['items'], 'enlaceVisible'));
+            if ($item['items']) {
+                $visible[] = $item;
+            }
+        } elseif (enlaceVisible($item)) {
+            $visible[] = $item;
+        }
+    }
+    return $visible;
+}
+
+$menu = menuDeLaCuenta($menuCompleto);
 /** Las vistas del menú, incluidas las de cada módulo, en orden. */
 function vistasDelMenu(array $menu): array {
     $vistasMenu = [];
@@ -392,13 +408,16 @@ function vistasDelMenu(array $menu): array {
     return $vistasMenu;
 }
 $vistasPermitidas = vistasDelMenu($menu);
-$vistaSolicitada = $_GET['view'] ?? 'dashboard';
-$vistaSolicitada = is_string($vistaSolicitada) ? $vistaSolicitada : 'dashboard';
+// Sin vista en la URL se abre la primera del menú: el Dashboard, o Programas
+// para el decano y el director de programa.
+$vistaInicio = $vistasPermitidas[0] ?? 'profile';
+$vistaSolicitada = $_GET['view'] ?? $vistaInicio;
+$vistaSolicitada = is_string($vistaSolicitada) ? $vistaSolicitada : $vistaInicio;
 if (!in_array($vistaSolicitada, $vistasPermitidas, true)) {
     if (isset($vistas[$vistaSolicitada])) {
         $_SESSION['flash'] = ['type' => 'error', 'message' => 'No tienes permiso para abrir esa sección.'];
     }
-    $vistaSolicitada = $vistasPermitidas[0] ?? 'profile';
+    $vistaSolicitada = $vistaInicio;
 }
 
 $vistaActual = $vistas[$vistaSolicitada];
@@ -412,8 +431,13 @@ unset($_SESSION['flash']);
 
 $importaciones = [];
 $errorImportaciones = null;
-if ($vistaSolicitada === 'imports' && $rol === 'superadmin') {
-    $respuestaImportaciones = llamarBackend('GET', 'excel/dashboard/admin/imports', ['limit' => 100]);
+// Quien gestiona importaciones ve también las desactivadas y puede desactivar;
+// los demás (directivo, director de currículo) solo consultan las vigentes.
+$gestionaImportaciones = tienePermiso('manage_imports');
+if ($vistaSolicitada === 'imports') {
+    $respuestaImportaciones = $gestionaImportaciones
+        ? llamarBackend('GET', 'excel/dashboard/admin/imports', ['limit' => 100])
+        : llamarBackend('GET', 'excel/dashboard/imports', ['limit' => 100]);
     if (
         $respuestaImportaciones['status'] === 200
         && is_array($respuestaImportaciones['data']['imports'] ?? null)
@@ -443,10 +467,10 @@ if ($vistaSolicitada === 'imports' && $rol === 'superadmin') {
         <script type="module" src="<?= h($vistaActual['script']) ?>"></script>
     <?php endif; ?>
 </head>
-<body>
+<body data-permissions="<?= h(implode(' ', esSuperadmin() ? ['superadmin'] : permisosDeSesion())) ?>">
 <div class="app-shell">
     <aside class="sidebar">
-        <a class="brand" href="index.php?view=dashboard" aria-label="Diagnóstico académico, inicio">
+        <a class="brand" href="index.php" aria-label="Diagnóstico académico, inicio">
             <span class="brand-mark">D</span>
             <span><strong>Diagnóstico</strong><small>Panel académico</small></span>
         </a>

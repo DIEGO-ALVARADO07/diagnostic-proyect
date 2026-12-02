@@ -4,12 +4,15 @@
 // materia, descripción y metodología, y con "Agregar estudiantes" (los que
 // tienen ese nivel en esa materia, en el periodo elegido arriba), "Ver
 // estudiantes" y "Eliminar" (lógico; solo el administrador los habilita de
-// nuevo, desde "Cursos eliminados").
+// nuevo, desde "Cursos eliminados"). Sin manage_courses solo se ven.
 
 import { apiPost, apiRequest, errorMessage } from '../../shared/js/api.js';
 import { confirmAction } from '../../shared/js/confirm.js';
 import { addCell, populateSelect, setText } from '../../shared/js/dom.js';
 import { formatNumber } from '../../shared/js/format.js';
+import { can } from '../../shared/js/permissions.js';
+
+const CAN_MANAGE = can('manage_courses');
 
 const ALL_PERIODS = 'all';
 const root = document.querySelector('[data-courses]');
@@ -126,7 +129,9 @@ if (root) {
             row.appendChild(current);
 
             const actions = document.createElement('td');
-            actions.appendChild(button('Quitar', 'course-link-danger', () => removeStudent(course, student)));
+            if (CAN_MANAGE) {
+                actions.appendChild(button('Quitar', 'course-link-danger', () => removeStudent(course, student)));
+            }
             row.appendChild(actions);
             body.appendChild(row);
         });
@@ -161,14 +166,15 @@ if (root) {
             (course.created_by ? ' · creado por ' + course.created_by : '')));
 
         const actions = element('div', 'course-card-actions');
-        const enroll = button('＋ Agregar estudiantes', 'button button-primary', () => enrollCourse(course, enroll));
-        enroll.title = 'Inscribe a los ' + plural(available, 'estudiante', 'estudiantes') +
-            ' con Nivel ' + course.level + ' en ' + course.competency_label;
-        actions.append(
-            enroll,
-            button(open ? 'Ocultar estudiantes' : 'Ver estudiantes', 'button button-secondary', () => toggleCourse(course)),
-            button('Eliminar', 'course-link-danger', () => deleteCourse(course))
-        );
+        const toggle = button(open ? 'Ocultar estudiantes' : 'Ver estudiantes', 'button button-secondary', () => toggleCourse(course));
+        if (CAN_MANAGE) {
+            const enroll = button('＋ Agregar estudiantes', 'button button-primary', () => enrollCourse(course, enroll));
+            enroll.title = 'Inscribe a los ' + plural(available, 'estudiante', 'estudiantes') +
+                ' con Nivel ' + course.level + ' en ' + course.competency_label;
+            actions.append(enroll, toggle, button('Eliminar', 'course-link-danger', () => deleteCourse(course)));
+        } else {
+            actions.append(toggle);
+        }
         header.append(info, actions);
         card.appendChild(header);
 

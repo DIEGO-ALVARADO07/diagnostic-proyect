@@ -2,6 +2,9 @@
 // Módulo Cursos (fase 13b): Nivel → Curso (materia, nombre, descripción y
 // metodología) → Estudiantes. Los 4 niveles se pintan aquí; js/main.js los
 // llena con GET /courses. Los eliminados se ven en "Cursos eliminados" (superadmin).
+// Sin manage_courses (directivo) es solo de consulta: no se ofrece crear,
+// inscribir, quitar ni eliminar.
+$gestionaCursos = tienePermiso('manage_courses');
 $materias = [
     'lectura_critica' => 'Lectura crítica',
     'competencias_ciudadanas' => 'Competencias ciudadanas',
@@ -16,12 +19,16 @@ $materias = [
         <div>
             <p class="eyebrow">SEGUIMIENTO ACADÉMICO</p>
             <h1>Cursos</h1>
-            <p>Crea un curso por nivel y materia, y agrega de una vez a los estudiantes que tienen ese nivel en esa materia.</p>
+            <?php if ($gestionaCursos): ?>
+                <p>Crea un curso por nivel y materia, y agrega de una vez a los estudiantes que tienen ese nivel en esa materia.</p>
+            <?php else: ?>
+                <p>Los cursos de cada nivel y materia, con su descripción, su metodología y sus estudiantes inscritos.</p>
+            <?php endif; ?>
         </div>
         <span class="count-pill" data-courses-total>— cursos</span>
     </section>
 
-    <section class="panel courses-create" aria-label="Crear curso">
+    <section class="panel courses-create" aria-label="Crear curso"<?= $gestionaCursos ? '' : ' hidden' ?>>
         <div class="filter-heading">
             <div><p class="eyebrow">NUEVO CURSO</p><h2>Crear curso</h2></div>
         </div>
@@ -50,7 +57,7 @@ $materias = [
         <p class="courses-status" data-courses-status role="status" aria-live="polite"></p>
     </section>
 
-    <section class="panel courses-period" aria-label="Periodo para agregar estudiantes">
+    <section class="panel courses-period" aria-label="Periodo para agregar estudiantes"<?= $gestionaCursos ? '' : ' hidden' ?>>
         <label class="filter-field"><span>Agregar estudiantes según el nivel del periodo</span><select data-courses-period aria-label="Periodo del nivel"></select></label>
         <p>El botón <strong>Agregar estudiantes</strong> de cada curso inscribe a todos los que tienen el nivel del curso <strong>en su materia</strong> en este periodo. Ejemplo: Inglés de Nivel 1 recibe a los que tienen A1 en Inglés. Los que ya están inscritos no se repiten.</p>
     </section>
@@ -80,7 +87,7 @@ $materias = [
                 <div class="course-level-body" data-course-level-body hidden>
                     <div class="course-level-available" data-course-level-available></div>
                     <div class="course-list" data-course-list></div>
-                    <p class="course-empty" data-course-empty hidden>Aún no hay cursos de Nivel <?= $nivel ?>. Créalo arriba eligiendo este nivel y la materia.</p>
+                    <p class="course-empty" data-course-empty hidden>Aún no hay cursos de Nivel <?= $nivel ?>.<?= $gestionaCursos ? ' Créalo arriba eligiendo este nivel y la materia.' : '' ?></p>
                 </div>
             </section>
         <?php endforeach; ?>

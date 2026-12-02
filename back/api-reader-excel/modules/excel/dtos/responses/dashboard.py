@@ -449,6 +449,9 @@ class DashboardCompareResponse(BaseModel):
     worst_program: WorstProgramResponse | None
     lowest_common_competency: CommonCompetencyResponse | None
     note: str
+    scope_programs: list[ProgramOptionResponse] | None = None
+    """Programas que la cuenta puede ver (decano y director de programa), tengan
+    o no resultados en el periodo. ``None`` = ve todos."""
 
 
 # --- Revisión de CORHUILA -----------------------------------------------------

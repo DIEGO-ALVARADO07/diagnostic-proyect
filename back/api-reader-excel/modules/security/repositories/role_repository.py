@@ -39,6 +39,21 @@ class RoleRepository:
         )
         return self.db.scalar(statement) is not None
 
+    def permission_codes(self, role_code: str) -> list[str]:
+        """Códigos de los permisos activos del rol, si el rol está activo."""
+        statement = (
+            select(Permission.code)
+            .join(RolePermission, RolePermission.permission_id == Permission.id)
+            .join(Role, Role.id == RolePermission.role_id)
+            .where(
+                Role.code == role_code,
+                Role.is_active.is_(True),
+                Permission.is_active.is_(True),
+            )
+            .order_by(Permission.code)
+        )
+        return list(self.db.scalars(statement))
+
     def count_accounts(self, role_code: str) -> int:
         """Cuentas con este rol, activas o desactivadas."""
         return (

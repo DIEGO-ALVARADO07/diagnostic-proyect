@@ -7,7 +7,7 @@ require __DIR__ . '/../shared/compare-side.php';
      data-period="<?= h($_GET['period'] ?? '') ?>"
      data-moment="<?= h($_GET['moment'] ?? '') ?>"
      data-program-id="<?= h($_GET['program_id'] ?? '') ?>"
-     data-upload-periods="<?= h(json_encode(periodosDeCarga())) ?>">
+     data-upload-periods="<?= h(json_encode(tienePermiso('upload_excel') ? periodosDeCarga() : [])) ?>">
     <section class="dashboard-welcome">
         <div>
             <p class="eyebrow">TU ESPACIO DE TRABAJO</p>
@@ -47,8 +47,12 @@ require __DIR__ . '/../shared/compare-side.php';
     <section class="dashboard-status panel dashboard-no-import" data-compare-empty hidden>
         <span class="chart-icon" aria-hidden="true">▥</span>
         <h2>Aún no hay resultados importados</h2>
-        <p>Sube el archivo de ESE o el de CORHUILA del periodo para ver aquí el comparativo.</p>
-        <a class="button button-primary" href="index.php?view=report">Importar Excel <span>→</span></a>
+        <?php if (tienePermiso('upload_excel')): ?>
+            <p>Sube el archivo de ESE o el de CORHUILA del periodo para ver aquí el comparativo.</p>
+            <a class="button button-primary" href="index.php?view=report">Importar Excel <span>→</span></a>
+        <?php else: ?>
+            <p>Estamos a la espera de que el director de currículo cargue los archivos de ESE y CORHUILA.</p>
+        <?php endif; ?>
     </section>
 
     <div class="dashboard-content" data-compare-content hidden>

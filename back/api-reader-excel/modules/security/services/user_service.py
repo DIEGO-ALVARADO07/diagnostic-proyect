@@ -23,13 +23,13 @@ from core.exceptions import ConflictError, ForbiddenError, InvalidDataError, Not
 from core.orm import utcnow
 from modules.audit.repository import record_permanent_deletion
 from modules.faculties.repository import FacultyRepository, ProgramRepository
-from modules.security.access import has_permission, is_superadmin
+from modules.security.access import has_permission, is_superadmin, permission_codes
 from modules.security.dtos.requests.users import (
     ProfileUpdateRequest,
     UserCreateRequest,
     UserUpdateRequest,
 )
-from modules.security.dtos.responses.users import UserResponse
+from modules.security.dtos.responses.users import MyProfileResponse, UserResponse
 from modules.security.entities import Account
 from modules.security.entities.permission import PermissionCode
 from modules.security.entities.role import SCOPED_BY_FACULTY, SCOPED_BY_PROGRAM, RoleCode
@@ -62,9 +62,11 @@ class UserService:
         accounts = self.accounts.list(active=False, offset=offset, limit=limit)
         return [UserResponse.model_validate(account) for account in accounts]
 
-    @staticmethod
-    def read_my_profile(actor: Account) -> UserResponse:
-        return UserResponse.model_validate(actor)
+    def read_my_profile(self, actor: Account) -> MyProfileResponse:
+        return MyProfileResponse(
+            **UserResponse.model_validate(actor).model_dump(),
+            permissions=permission_codes(self.db, actor),
+        )
 
     def read_user(self, user_id: int, actor: Account) -> UserResponse:
         if user_id == actor.id:
@@ -91,12 +93,15 @@ class UserService:
         self.accounts.add(account)
         return self._commit(account)
 
-    def update_my_profile(self, payload: ProfileUpdateRequest, actor: Account) -> UserResponse:
+    def update_my_profile(
+        self, payload: ProfileUpdateRequest, actor: Account
+    ) -> MyProfileResponse:
         changes = self._changes(payload)
         if not changes:
             raise InvalidDataError("No se enviaron cambios.")
         self._apply_profile_changes(actor, changes)
-        return self._commit(actor)
+        self._commit(actor)
+        return self.read_my_profile(actor)
 
     def update_user(
         self, user_id: int, payload: UserUpdateRequest, actor: Account

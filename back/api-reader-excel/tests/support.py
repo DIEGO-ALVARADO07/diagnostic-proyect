@@ -22,14 +22,17 @@ def find_route(routes, method: str, path: str) -> APIRoute:
     )
 
 
-def required_access(route: APIRoute) -> PermissionCode | str | None:
-    """Qué pide la ruta: un permiso, ``"superadmin"`` o nada."""
+def required_access(
+    route: APIRoute,
+) -> PermissionCode | tuple[PermissionCode, ...] | str | None:
+    """Qué pide la ruta: un permiso, varios (basta uno), ``"superadmin"`` o nada."""
     for dependency in route.dependant.dependencies:
         if dependency.call is require_superadmin:
             return SUPERADMIN_ONLY
-        permission = getattr(dependency.call, "required_permission", None)
-        if permission is not None:
-            return permission
+        for attribute in ("required_permission", "required_permissions"):
+            permission = getattr(dependency.call, attribute, None)
+            if permission is not None:
+                return permission
     return None
 
 

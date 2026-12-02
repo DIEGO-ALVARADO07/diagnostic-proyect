@@ -35,6 +35,7 @@ import {
 import { renderResultsSummary } from '../../shared/js/results-summary.js';
 import { renderResults } from './results.js';
 import { renderWithoutProgram } from './without-program.js';
+import { can } from '../../shared/js/permissions.js';
 
 const root = document.querySelector('[data-corhuila]');
 const SIN_PROGRAMA_ID = 'sin-programa';
@@ -275,7 +276,10 @@ if (root) {
     ]).then(([result, programs]) => {
         setText(root, '[data-without-total]', formatNumber(result.total));
         root.querySelector('[data-without-empty]').hidden = result.students.length > 0;
-        renderWithoutProgram(root.querySelector('[data-without-rows]'), result.students, programs, saveProgram);
+        renderWithoutProgram(
+            root.querySelector('[data-without-rows]'), result.students, programs,
+            can('manage_corhuila_programs') ? saveProgram : null
+        );
     });
 
     const load = () => {
@@ -427,19 +431,22 @@ if (root) {
         }
     });
 
-    elements.resolve.addEventListener('click', () => {
-        elements.resolve.disabled = true;
-        setStatus('Recalculando el cruce con matriculados y el histórico de ESE…');
-        apiPost('resolve', {}, state.csrfToken).then((result) => {
-            setStatus('Cruce recalculado: cambiaron ' + formatNumber(result.changed_rows) +
-                ' filas y quedan ' + formatNumber(result.without_program) + ' estudiantes sin programa en total.');
-            load();
-        }).catch((error) => {
-            setStatus(errorMessage(error), true);
-        }).finally(() => {
-            elements.resolve.disabled = false;
+    // Sin permiso para asignar programas no está el botón (screen.php).
+    if (elements.resolve) {
+        elements.resolve.addEventListener('click', () => {
+            elements.resolve.disabled = true;
+            setStatus('Recalculando el cruce con matriculados y el histórico de ESE…');
+            apiPost('resolve', {}, state.csrfToken).then((result) => {
+                setStatus('Cruce recalculado: cambiaron ' + formatNumber(result.changed_rows) +
+                    ' filas y quedan ' + formatNumber(result.without_program) + ' estudiantes sin programa en total.');
+                load();
+            }).catch((error) => {
+                setStatus(errorMessage(error), true);
+            }).finally(() => {
+                elements.resolve.disabled = false;
+            });
         });
-    });
+    }
 
     root.querySelector('[data-corhuila-retry]').addEventListener('click', load);
 

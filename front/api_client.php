@@ -53,6 +53,28 @@ function verificarAutenticacion(): void {
 }
 
 /**
+ * Permisos de la sesión: los trae GET /users/me (index.php los guarda en cada
+ * carga). Sirven para armar el menú y ocultar botones; la API los vuelve a
+ * revisar en cada petición.
+ */
+function permisosDeSesion(): array {
+    $permisos = $_SESSION['user']['permissions'] ?? [];
+    return is_array($permisos) ? array_values(array_filter($permisos, 'is_string')) : [];
+}
+
+function esSuperadmin(): bool {
+    return ($_SESSION['user']['role'] ?? '') === 'superadmin';
+}
+
+/** Basta con uno de los permisos (uno solo también se puede pasar como texto). */
+function tienePermiso($codigos): bool {
+    if (esSuperadmin()) {
+        return true;
+    }
+    return count(array_intersect((array) $codigos, permisosDeSesion())) > 0;
+}
+
+/**
  * Realiza peticiones HTTP (GET, POST, PUT, DELETE) a tu API Backend
  */
 function llamarBackend(string $metodo, string $endpoint, array $datos = [], bool $requiereAuth = true): array {

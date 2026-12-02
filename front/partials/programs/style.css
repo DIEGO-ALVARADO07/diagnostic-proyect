@@ -1,0 +1,16 @@
+/* Programas: ESE y CORHUILA de cada programa en un periodo. */
+
+.programs-panel { padding: 18px 19px; }
+.programs-waiting { background: #fff8ec; border-radius: 8px; color: #8a5a1f; font-size: 11px; margin: 0 0 14px; padding: 10px 12px; }
+.programs-table th.programs-group { border-bottom: 1px solid #e4ebee; text-align: center; }
+.programs-table th.programs-group-ese { color: #2f6f9a; }
+.programs-table th.programs-group-corhuila { color: #2f7d5b; }
+.programs-table .programs-name { color: #25404f; font-weight: 600; }
+.programs-table .programs-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.programs-table .programs-muted, .programs-table .programs-waiting-cell { color: #9aa7b1; font-style: italic; white-space: nowrap; }
+.programs-empty-search { color: #81909c; font-size: 11px; margin: 14px 2px 0; }
+.programs-panel .dashboard-note { margin-top: 14px; }
+
+@media (max-width: 760px) {
+    .filter-controls.filter-controls-4 { grid-template-columns: 1fr 1fr; }
+}

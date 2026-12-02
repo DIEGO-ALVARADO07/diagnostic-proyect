@@ -1,12 +1,13 @@
 """Roles y permisos con los que arranca el sistema.
 
 La migración ``0014_roles_and_faculties`` crea estos mismos datos (con su
-propia copia, porque una migración no debe cambiar si este archivo cambia).
+propia copia, porque una migración no debe cambiar si este archivo cambia), y
+``0015_scoped_programs`` les da Programas al decano y al director de programa.
 Las pruebas usan ``seed_security_catalog`` para tener la misma base.
 
-Decano y director de programa arrancan solo con su perfil: verán Programas y
-Estudiantes cuando esas pantallas filtren por su facultad o programa (paso 4).
-Así nadie ve datos fuera de su alcance mientras tanto.
+Decano y director de programa ven Programas, limitado en la API a los
+programas de su facultad o los suyos. Estudiantes les llega cuando esa
+pantalla también filtre por alcance (paso 4).
 """
 
 from sqlalchemy import select
@@ -61,8 +62,14 @@ SYSTEM_ROLES: dict[R, tuple[str, str, bool, tuple[P, ...]]] = {
             P.VIEW_HISTORY, P.READ_USERS, P.UPDATE_USERS, *_PROFILE,
         ),
     ),
-    R.DECANO: ("Decano", "Solo lectura de los programas de sus facultades.", True, _PROFILE),
-    R.DIRECTOR_PROGRAMA: ("Director de programa", "Solo lectura de sus programas.", True, _PROFILE),
+    R.DECANO: (
+        "Decano", "Solo lectura de los programas de sus facultades.", True,
+        (P.VIEW_PROGRAMS, *_PROFILE),
+    ),
+    R.DIRECTOR_PROGRAMA: (
+        "Director de programa", "Solo lectura de sus programas.", True,
+        (P.VIEW_PROGRAMS, *_PROFILE),
+    ),
     R.ESTUDIANTE: ("Estudiante", "Invitado: no inicia sesión.", False, ()),
 }
 

@@ -17,12 +17,16 @@ Reglas (decisión del 26/11/2026; periodo elegible desde la fase 12b):
 - **"Sin programa"** es un subprograma más: entra en los promedios y su lista
   de estudiantes está en ``/excel/dashboard/review/without-program``.
 - Se usan las 4 competencias comunes (sin Comunicación escrita).
+- **Alcance** (roles 2): con ``scope``, solo entran las filas de esos
+  programas, también en los promedios generales y los hallazgos. "Sin
+  programa" queda fuera. Lo usan el decano y el director de programa.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import fmean
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from modules.excel.dtos.responses.dashboard import (
@@ -36,7 +40,7 @@ from modules.excel.dtos.responses.dashboard import (
     ProgramSummaryResponse,
     WorstProgramResponse,
 )
-from modules.excel.entities.academic import ExcelImport
+from modules.excel.entities.academic import AcademicProgram, ExcelImport
 from modules.excel.entities.assessment import SIN_PROGRAMA_ID, Source
 from modules.excel.entities.competency import COMPARABLE_COMPETENCIES
 from modules.excel.entities.dashboard import DashboardDataset, DashboardRecord
@@ -78,7 +82,9 @@ class DashboardCompareService:
         moment: int | None = None,
         program_id: str | None = None,
         period: str | None = None,
+        scope: frozenset[str] | None = None,
     ) -> DashboardCompareResponse:
+        """``scope``: ids de los programas que se pueden ver (``None`` = todos)."""
         ese_import = self._visible(
             self.persistence.get_active_import(db, Source.ESE.value)
         )
@@ -104,17 +110,25 @@ class DashboardCompareService:
             period = max(candidates, default=None)
 
         sides: dict[Source, _Side] = {}
+        def in_scope(records: list[DashboardRecord]) -> list[DashboardRecord]:
+            # Se recorta después de decidir si la prueba está cargada: si el
+            # archivo no trae los programas del decano, la prueba queda vacía,
+            # no "a la espera".
+            if scope is None:
+                return records
+            return [r for r in records if r.program_id in scope]
+
         if period is not None and ese_dataset is not None:
             records = [r for r in ese_dataset.records if r.period == period]
             if records:
                 sides[Source.ESE] = _Side(
-                    Source.ESE, ese_import, ese_dataset, records
+                    Source.ESE, ese_import, ese_dataset, in_scope(records)
                 )
         if period in corhuila_imports:
             row = corhuila_imports[period]
             dataset = self.loader.load(db, row)
             sides[Source.CORHUILA] = _Side(
-                Source.CORHUILA, row, dataset, list(dataset.records)
+                Source.CORHUILA, row, dataset, in_scope(list(dataset.records))
             )
 
         program_names: dict[str, str] = {}
@@ -168,6 +182,7 @@ class DashboardCompareService:
             worst_program=_worst_program(filtered, program_names),
             lowest_common_competency=_lowest_common_competency(side_responses),
             note=COMPETENCY_NOTE,
+            scope_programs=_scope_programs(db, scope),
         )
 
     @staticmethod
@@ -208,6 +223,26 @@ class DashboardCompareService:
             programs=programs,
             weakest_competency=_weakest(kpis.competencies),
         )
+
+
+def _scope_programs(
+    db: Session, scope: frozenset[str] | None
+) -> list[ProgramOptionResponse] | None:
+    """Los programas del alcance con su nombre del catálogo, en orden alfabético."""
+    if scope is None:
+        return None
+    ids = [int(program_id) for program_id in scope if program_id.isdigit()]
+    if not ids:
+        return []
+    programs = db.execute(
+        select(AcademicProgram.id, AcademicProgram.canonical_name).where(
+            AcademicProgram.id.in_(ids)
+        )
+    ).all()
+    return [
+        ProgramOptionResponse(program_id=str(program_id), name=name)
+        for program_id, name in sorted(programs, key=lambda row: normalized_key(row[1]))
+    ]
 
 
 def _weakest(competencies) -> CompetencyHighlightResponse | None:

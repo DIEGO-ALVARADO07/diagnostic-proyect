@@ -56,7 +56,11 @@ $dashboardPage = $_GET['page'] ?? '1';
         <span class="chart-icon" aria-hidden="true">▥</span>
         <h2>Aún no hay resultados importados</h2>
         <p>Sube una vez el libro que contiene las hojas <strong>BD GEN</strong> y <strong>TD PROGRAMAS</strong>. Después podrás consultar aquí los resultados guardados.</p>
-        <a class="button button-primary" href="index.php?view=report&amp;source=ESE">Importar primer Excel <span>→</span></a>
+        <?php if (tienePermiso('upload_excel')): ?>
+            <a class="button button-primary" href="index.php?view=report&amp;source=ESE">Importar primer Excel <span>→</span></a>
+        <?php else: ?>
+            <p>Estamos a la espera de que el director de currículo cargue el archivo de ESE.</p>
+        <?php endif; ?>
     </section>
 
     <div class="dashboard-content" data-dashboard-content hidden>

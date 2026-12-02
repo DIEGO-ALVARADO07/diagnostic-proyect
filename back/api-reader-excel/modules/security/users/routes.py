@@ -18,7 +18,7 @@ from modules.security.dtos.requests.users import (
     UserCreateRequest,
     UserUpdateRequest,
 )
-from modules.security.dtos.responses.users import UserResponse
+from modules.security.dtos.responses.users import MyProfileResponse, UserResponse
 from modules.security.entities.permission import PermissionCode
 from modules.security.services.user_service import UserService
 
@@ -64,17 +64,18 @@ def create_user(
     return UserService(db).create_user(payload, account)
 
 
-@router.get("/me", response_model=UserResponse)
-def read_my_profile(account: CurrentAccount) -> UserResponse:
-    return UserService.read_my_profile(account)
+@router.get("/me", response_model=MyProfileResponse)
+def read_my_profile(account: CurrentAccount, db: DbSession) -> MyProfileResponse:
+    """Mi cuenta y los permisos de mi rol."""
+    return UserService(db).read_my_profile(account)
 
 
-@router.patch("/me", response_model=UserResponse)
+@router.patch("/me", response_model=MyProfileResponse)
 def update_my_profile(
     payload: ProfileUpdateRequest,
     account: CurrentAccount,
     db: DbSession,
-) -> UserResponse:
+) -> MyProfileResponse:
     return UserService(db).update_my_profile(payload, account)
 
 

@@ -673,7 +673,11 @@ class DashboardTests(unittest.TestCase):
         expected = {
             ("DELETE", "/excel/dashboard/imports/{import_id}"): PermissionCode.MANAGE_IMPORTS,
             ("GET", "/excel/dashboard/admin/imports"): PermissionCode.MANAGE_IMPORTS,
-            ("GET", "/excel/dashboard/imports"): PermissionCode.MANAGE_IMPORTS,
+            # La lista sin desactivadas es el Histórico de solo lectura.
+            ("GET", "/excel/dashboard/imports"): PermissionCode.VIEW_HISTORY,
+            ("GET", "/excel/dashboard/compare"): (
+                PermissionCode.VIEW_RESULTS, PermissionCode.VIEW_PROGRAMS,
+            ),
             ("POST", "/excel/dashboard/imports/{import_id}/restore"): SUPERADMIN_ONLY,
         }
         for (method, path), access in expected.items():

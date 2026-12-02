@@ -80,14 +80,40 @@ function dashboardForward(array $respuesta): void {
 const DASHBOARD_PERIOD_PATTERN = '/^\d{4}-[12]$/';
 const DASHBOARD_COMPARE_PROGRAM_PATTERN = '/^([1-9][0-9]{0,9}|sin-programa)$/';
 
-$role = $_SESSION['user']['role'] ?? '';
-if (!in_array($role, ['director_curriculo', 'superadmin'], true)) {
-    dashboardJson(403, ['detail' => 'No tienes permiso para consultar el dashboard académico.']);
-}
-
 $resource = $_GET['resource'] ?? '';
 if (!is_string($resource)) {
     dashboardJson(400, ['detail' => 'La consulta del dashboard no es válida.']);
+}
+
+// Qué permiso pide cada consulta (basta con uno de la lista; 'superadmin' es
+// solo para él). Es lo mismo que exige la API, que lo vuelve a revisar: aquí
+// solo se evita la llamada. Así el directivo consulta y filtra todo, pero no
+// crea, inscribe, asigna ni elimina.
+const DASHBOARD_PERMISSIONS = [
+    'assign_program' => ['manage_corhuila_programs'],
+    'resolve' => ['manage_corhuila_programs'],
+    'course_create' => ['manage_courses'],
+    'course_enroll' => ['manage_courses'],
+    'course_delete' => ['manage_courses'],
+    'course_remove_student' => ['manage_courses'],
+    'course_restore' => 'superadmin',
+    'courses_deleted' => 'superadmin',
+    'courses' => ['view_courses'],
+    'course_students' => ['view_courses'],
+    'compare' => ['view_results', 'view_programs'],
+    'students' => ['view_students'],
+    'enrollment' => ['manage_enrollment'],
+    'catalog' => ['view_results'],
+    'active' => ['view_results'],
+    'without_program' => ['view_results'],
+    'results' => ['view_results'],
+    'overview' => ['view_results'],
+    'program' => ['view_results'],
+    'student' => ['view_results'],
+];
+$required = DASHBOARD_PERMISSIONS[$resource] ?? null;
+if ($required !== null && !($required === 'superadmin' ? esSuperadmin() : tienePermiso($required))) {
+    dashboardJson(403, ['detail' => 'No tienes permiso para realizar esta consulta.']);
 }
 
 // Asignar (o quitar con null) el programa de un estudiante de CORHUILA.
@@ -177,10 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($resource, ['course_create
         dashboardForward(llamarBackend('DELETE', 'courses/' . $courseId));
     }
     if ($resource === 'course_restore') {
-        // Solo el administrador habilita cursos eliminados (la API también lo exige).
-        if ($role !== 'superadmin') {
-            dashboardJson(403, ['detail' => 'Solo el administrador puede habilitar cursos eliminados.']);
-        }
+        // Solo el administrador habilita cursos eliminados (ver DASHBOARD_PERMISSIONS).
         dashboardForward(llamarBackend('POST', 'courses/' . $courseId . '/restore'));
     }
     $studentId = dashboardBodyId($payload, 'student_id', 'El estudiante seleccionado no es válido.');
@@ -296,10 +319,7 @@ if ($resource === 'active') {
     $params['page_size'] = 50;
     $endpoint = 'excel/dashboard/students';
 } elseif ($resource === 'enrollment') {
-    // Matriculados (fase 14a): datos personales, solo para el administrador.
-    if ($role !== 'superadmin') {
-        dashboardJson(403, ['detail' => 'Solo el administrador puede consultar los matriculados.']);
-    }
+    // Matriculados (fase 14a): datos personales, solo con manage_enrollment (el administrador).
     $params = [];
     $period = $_GET['period'] ?? '';
     if ($period !== '') {
@@ -343,9 +363,6 @@ if ($resource === 'active') {
     $endpoint = 'courses';
     $params = [];
 } elseif ($resource === 'courses_deleted') {
-    if ($role !== 'superadmin') {
-        dashboardJson(403, ['detail' => 'Solo el administrador puede ver los cursos eliminados.']);
-    }
     $endpoint = 'courses/deleted';
     $params = [];
 } elseif ($resource === 'course_students') {

@@ -8,7 +8,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
-from sqlalchemy import MetaData, create_engine, inspect
+from sqlalchemy import MetaData, create_engine, inspect, text as sa_text
 
 from modules.excel.entities.academic import (
     AcademicProgram,
@@ -120,6 +120,7 @@ class SecurityMigrationTests(unittest.TestCase):
         enrollment_migration = load_migration("0012_enrollment_records.py")
         matching_migration = load_migration("0013_enrollment_matching.py")
         roles_migration = load_migration("0014_roles_and_faculties.py")
+        scoped_migration = load_migration("0015_scoped_programs.py")
 
         engine = create_engine("sqlite://")
         try:
@@ -140,6 +141,15 @@ class SecurityMigrationTests(unittest.TestCase):
                     enrollment_migration.upgrade()
                     matching_migration.upgrade()
                     roles_migration.upgrade()
+                    scoped_migration.upgrade()
+
+                granted = set(connection.execute(sa_text(
+                    "SELECT r.code FROM role_permissions rp"
+                    " JOIN roles r ON r.id = rp.role_id"
+                    " JOIN permissions p ON p.id = rp.permission_id"
+                    " WHERE p.code = 'view_programs'"
+                )).scalars())
+                self.assertTrue({"decano", "director_programa"} <= granted)
 
                 self.assertEqual(
                     set(inspect(connection).get_table_names()),
@@ -150,6 +160,7 @@ class SecurityMigrationTests(unittest.TestCase):
                 )
 
                 with Operations.context(context):
+                    scoped_migration.downgrade()
                     roles_migration.downgrade()
                     matching_migration.downgrade()
                     enrollment_migration.downgrade()

@@ -9,6 +9,7 @@ from modules.audit.entities import DeletionRecord
 from modules.excel.entities.academic import AcademicProgram
 from modules.faculties.dtos import FacultyCreateRequest, FacultyUpdateRequest
 from modules.faculties.entities import Faculty, FacultyProgram
+from modules.faculties.scope import program_scope
 from modules.faculties.service import FacultyService
 from modules.security.entities.permission import PermissionCode
 from modules.security.entities.role import RoleCode
@@ -53,6 +54,32 @@ class FacultyServiceTests(unittest.TestCase):
         return self.service.create_faculty(
             FacultyCreateRequest(name=name, program_ids=program_ids), self.superadmin
         )
+
+    def test_program_scope_by_role(self) -> None:
+        ingenieria = self.create("Ingeniería", [self.sistemas, self.ambiental])
+        ciencias = self.create("Ciencias", [self.derecho])
+        decano = make_account(self.db, "decano", RoleCode.DECANO)
+        decano.set_scope([ingenieria.id, ciencias.id], [])
+        director = make_account(self.db, "director", RoleCode.DIRECTOR_PROGRAMA)
+        director.set_scope([], [self.derecho])
+        rector = make_account(self.db, "rector", RoleCode.DIRECTIVO)
+        self.db.commit()
+
+        self.assertEqual(
+            program_scope(self.db, decano),
+            {str(self.sistemas), str(self.ambiental), str(self.derecho)},
+        )
+        self.assertEqual(program_scope(self.db, director), {str(self.derecho)})
+        self.assertIsNone(program_scope(self.db, rector))
+        self.assertIsNone(program_scope(self.db, self.superadmin))
+
+        # Una facultad desactivada deja de contar; sin facultades, ningún programa.
+        self.service.deactivate_faculty(ciencias.id, self.superadmin)
+        self.assertEqual(
+            program_scope(self.db, decano), {str(self.sistemas), str(self.ambiental)}
+        )
+        sin_facultad = make_account(self.db, "otro", RoleCode.DECANO)
+        self.assertEqual(program_scope(self.db, sin_facultad), frozenset())
 
     def test_create_with_programs(self) -> None:
         faculty = self.create("Ingeniería", [self.sistemas, self.ambiental])

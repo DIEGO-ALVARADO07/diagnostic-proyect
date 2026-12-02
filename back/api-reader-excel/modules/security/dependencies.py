@@ -14,7 +14,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from core.db_session import DbSession
 from core.exceptions import AuthenticationError, ForbiddenError
 from core.orm import utcnow
-from modules.security.access import has_permission, is_superadmin
+from modules.security.access import has_any_permission, has_permission, is_superadmin
 from modules.security.entities import AccessToken, Account
 from modules.security.entities.permission import PermissionCode
 from modules.security.repositories.account_repository import AccountRepository
@@ -71,6 +71,18 @@ def require_permission(permission: PermissionCode) -> Callable[..., Account]:
 
     # Las pruebas leen qué permiso pide cada ruta.
     dependency.required_permission = permission
+    return dependency
+
+
+def require_any_permission(*permissions: PermissionCode) -> Callable[..., Account]:
+    """La cuenta necesita al menos uno de los permisos."""
+
+    def dependency(account: CurrentAccount, db: DbSession) -> Account:
+        if not has_any_permission(db, account, permissions):
+            raise ForbiddenError(FORBIDDEN)
+        return account
+
+    dependency.required_permissions = permissions
     return dependency
 
 

@@ -18,3 +18,9 @@ class UserResponse(BaseModel):
     faculty_ids: list[int]
     program_ids: list[int]
     deactivated_at: datetime | None = None
+
+
+class MyProfileResponse(UserResponse):
+    """El perfil propio, con los permisos de su rol (el frontend arma el menú con ellos)."""
+
+    permissions: list[str]

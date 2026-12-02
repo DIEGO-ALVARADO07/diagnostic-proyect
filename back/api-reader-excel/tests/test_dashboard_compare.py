@@ -218,6 +218,32 @@ class CompareDashboardTests(unittest.TestCase):
             [SIN_PROGRAMA_ID],
         )
 
+    def test_scope_keeps_only_the_programs_of_the_account(self) -> None:
+        self._import_ese("2026-1")
+        self._import_corhuila("2026-1")
+        program_b = str(self._program_id("programa b"))
+
+        scoped = self.service.compare(self.db, scope=frozenset({program_b}))
+        self.assertEqual({p.program_id for p in scoped.ese.programs}, {program_b})
+        self.assertEqual({p.program_id for p in scoped.corhuila.programs}, {program_b})
+        # "Sin programa" no es de nadie: no entra en el alcance.
+        self.assertEqual([p.program_id for p in scoped.filters.programs], [program_b])
+        self.assertEqual(
+            [(p.program_id, p.name.upper()) for p in scoped.scope_programs],
+            [(program_b, "PROGRAMA B")],
+        )
+        self.assertLess(
+            scoped.ese.kpis.presentations, self.service.compare(self.db).ese.kpis.presentations
+        )
+        self.assertIsNone(self.service.compare(self.db).scope_programs)
+
+        # Sin programas: las pruebas cargadas se muestran vacías, no "a la espera".
+        empty = self.service.compare(self.db, scope=frozenset())
+        self.assertEqual(empty.ese.kpis.presentations, 0)
+        self.assertEqual(empty.corhuila.programs, [])
+        self.assertEqual(empty.scope_programs, [])
+        self.assertIsNone(empty.worst_program)
+
     def test_without_program_card_lists_its_students(self) -> None:
         self._import_ese("2026-1")
         corhuila = self._import_corhuila("2026-1")

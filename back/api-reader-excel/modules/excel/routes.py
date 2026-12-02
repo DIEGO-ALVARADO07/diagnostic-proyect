@@ -39,8 +39,10 @@ from modules.excel.services.program_resolution import (
 )
 from core.db_session import DbSession
 from core.exceptions import ApplicationError
+from modules.faculties.scope import program_scope
 from modules.security.dependencies import (
     CurrentAccount,
+    require_any_permission,
     require_permission,
     require_superadmin,
 )
@@ -212,10 +214,17 @@ async def lookup_student_program(
 @router.get(
     "/dashboard/compare",
     response_model=DashboardCompareResponse,
-    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
+    dependencies=[
+        Depends(
+            require_any_permission(
+                PermissionCode.VIEW_RESULTS, PermissionCode.VIEW_PROGRAMS
+            )
+        )
+    ],
 )
 async def get_dashboard_compare(
     db: DbSession,
+    account: CurrentAccount,
     period: str | None = Query(default=None, pattern=PERIOD_PATTERN),
     moment: int | None = Query(default=None, ge=1, le=4),
     program_id: str | None = Query(default=None, max_length=40),
@@ -227,9 +236,14 @@ async def get_dashboard_compare(
     (CORHUILA tiene momento único); ``program_id`` filtra ambas
     (``sin-programa`` = estudiantes sin programa). El histórico de ESE está en
     ``GET /excel/dashboard/{import_id}``.
+
+    Lo usan el Dashboard (``view_results``) y Programas (``view_programs``).
+    El decano y el director de programa solo reciben sus programas
+    (``scope_programs`` los lista).
     """
+    scope = await run_in_threadpool(program_scope, db, account)
     return await run_in_threadpool(
-        dashboard_service.compare, db, moment, program_id, period
+        dashboard_service.compare, db, moment, program_id, period, scope
     )
 
 
@@ -347,7 +361,7 @@ async def list_students_without_program(
 @router.get(
     "/dashboard/imports",
     response_model=DashboardImportListResponse,
-    dependencies=[Depends(require_permission(PermissionCode.MANAGE_IMPORTS))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_HISTORY))],
 )
 async def list_dashboard_imports(
     db: DbSession,
