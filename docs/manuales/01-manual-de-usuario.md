@@ -65,9 +65,9 @@ La sesión dura 8 horas. Si vence, el sistema te devuelve a la pantalla de ingre
 
 Las pantallas están agrupadas en **módulos**. Pulsa **Manejo estudiantil** para desplegar sus opciones; el módulo de la pantalla abierta aparece desplegado.
 
-**Menú del directivo:** Dashboard; **Manejo estudiantil** (Programas, ESE, CORHUILA, Estudiantes y Cursos); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. Puede usar todos los filtros, pero no crea, sube, asigna ni elimina nada.
+**Menú del directivo:** Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. Puede usar todos los filtros, pero no crea, sube, asigna ni elimina nada.
 
-**Menú del decano y del director de programa:** **Manejo estudiantil** (Programas, con solo sus programas) y Mi perfil. Al entrar se abre Programas. Solo aparecen los programas de su facultad o los suyos.
+**Menú del decano y del director de programa:** **Trazabilidad** (Progreso por programa, con solo sus programas) y Mi perfil. Al entrar se abre Progreso por programa. Solo aparecen los programas de su facultad o los suyos.
 
 Con **Histórico → Importaciones** el director de currículo y el directivo consultan los archivos cargados y cuál está activo. Solo el administrador desactiva o restaura.
 
@@ -116,17 +116,26 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 
 **Ver módulo** abre ESE o CORHUILA con los mismos filtros que tenías. Ejemplo: si estabas en 2026 · Periodo 1 · Momento 2, ESE abre así.
 
-### Programas
+### Progreso por programa
 
-**Manejo estudiantil → Programas** muestra una fila por programa en el periodo:
+**Trazabilidad → Progreso por programa** muestra cada programa en las cuatro pruebas de la carrera, en el periodo elegido:
 
-| Columna | Qué es |
+| Columna | Quiénes deben presentarla |
 |---|---|
-| ESE y CORHUILA · Promedio | Promedio de las 4 competencias comunes. |
-| Nivel | Nivel promedio, de 1 a 4. |
-| Presentaron | Cuántos presentaron del total. Ejemplo: "8 de 11". |
+| M1 (ESE · Momento 1) | Semestre 1 |
+| M2 (ESE · Momento 2) | Semestre 4 |
+| CORHUILA | Semestres 5 y 6 |
+| M3 (ESE · Momento 3) | Semestre 7 |
 
-Filtra por Año, Periodo y Momento (solo ESE), y busca el programa por su nombre. Si una prueba no tiene archivo en el periodo, dice **"A la espera"**; si un programa no aparece en el archivo, **"Sin resultados"**.
+Cada celda trae:
+
+- **Promedio:** el del archivo, de los que presentaron (el mismo del Dashboard).
+- **Estricto:** los que debían presentar y no lo hicieron cuentan 0. Ejemplo: si 15 presentaron con 142,9 y faltó 1 de los que debían, el estricto es 142,9 × 15 / 16 = 134,0.
+- **Presentaron X de Y:** Y son los que debían presentar.
+
+Quién "debía presentar" sale del **archivo de matriculados de ese periodo**. Si el periodo no tiene matriculados, solo aparece el promedio del archivo. Si una prueba no tiene archivo en el periodo, dice **"A la espera"**; si el programa no aparece, **"Sin resultados"**.
+
+Filtra por Año y Periodo, y busca el programa por su nombre. **Pulsa el nombre de un programa** para ver su detalle: una gráfica con una línea por prueba y una tabla periodo a periodo. **Atrás** del navegador o **← Todos los programas** vuelve a la lista.
 
 El **decano** y el **director de programa** entran directo aquí y solo ven sus programas. Si aún no hay archivos, la pantalla avisa que se espera al director de currículo. Si la cuenta no tiene programas asignados, hay que pedírselos al administrador.
 

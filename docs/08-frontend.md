@@ -1,6 +1,6 @@
 # Frontend PHP
 
-> Actualizado el 2 de diciembre de 2026 (rama `dev`, roles 2).
+> Actualizado el 2 de diciembre de 2026 (rama `dev`, roles 3a).
 
 ## Propósito
 
@@ -48,7 +48,7 @@ Contenido de `front/partials/shared/`:
 | Vista (`?view=`) | Carpeta | Función |
 |---|---|---|
 | `enrollment` | `enrollment/` | **Solo superadmin; primera opción de su menú.** Carga del archivo de matriculados por periodo (el actual o el anterior), tarjetas con las cargas y la lista completa con filtros (periodo, programa, semestre, tipo de documento, género y estrato) y búsqueda. |
-| `programs` | `programs/` | **Programas** (`view_programs`): una fila por programa con ESE (promedio, nivel y "presentaron de total") y CORHUILA, en un periodo. Filtros Año → Periodo → Momento (solo ESE) y búsqueda por nombre. Usa `compare`. **Inicio del decano y del director de programa**, que solo ven los suyos, incluso los que no tienen resultados. Sin archivos, avisa que está a la espera de que el director de currículo los cargue; sin programas asignados, pide hablar con el administrador. |
+| `programs` | `programs/` | **Trazabilidad → Progreso por programa** (`view_programs`). Vista general: un periodo, una fila por programa y una columna por etapa (M1 · semestre 1, M2 · 4, CORHUILA · 5 y 6, M3 · 7), cada celda con el promedio, el **estricto** y "presentaron X de Y" ("A la espera" si la prueba no tiene archivo; "Sin resultados" si el programa no aparece). Filtros Año → Periodo y búsqueda por nombre. Pulsar un programa abre su **detalle** (`&program=ID`, con `pushState`): gráfica de líneas por etapa (`js/chart.js`) y tabla periodo a periodo. Usa `progress` y `progress_history`. **Inicio del decano y del director de programa**, que solo ven los suyos. Sin archivos, avisa que se espera al director de currículo; sin programas asignados, pide hablar con el administrador. |
 | `dashboard` | `dashboard/` | **Inicio.** ESE y CORHUILA lado a lado en un periodo. Filtros en cascada Año → Periodo → Momento (solo ESE) → Programa, que arrancan en el último periodo. Abajo, el programa y la competencia más bajos en común. "Ver módulo" abre ESE o CORHUILA con los mismos filtros. |
 | `ese` | `ese/` | **Histórico de ESE.** Los tres componentes compartidos: filtros (Año → Periodo o "Todo el año" → Momento y Asignatura), resumen con la gráfica por competencia, y TD PROGRAMAS con las tarjetas de programas. Vista de programa y vista de estudiante. |
 | `corhuila` | `corhuila/` | Resultados de CORHUILA por periodo, con los mismos tres componentes que ESE: filtros (solo periodos con archivo; Momento fijo en "Momento único"), resumen con la gráfica y tarjetas de programas. Pulsar una tarjeta abre el detalle del programa. Tabla de estudiantes de 25 en 25 con semestre y búsqueda en su cabecera, y lista **"Sin programa"** con asignación manual y "Recalcular cruce" (sin `manage_corhuila_programs`, la lista es de consulta y dice "Por asignar"). |
@@ -72,10 +72,10 @@ Dentro de las pantallas, los botones que cambian datos se muestran solo con su p
 
 | Rol | Menú |
 |---|---|
-| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, Programas, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil. |
-| `director_curriculo` | Dashboard; **Manejo estudiantil** (Programas, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Histórico** (Importaciones, solo consulta); y Mi perfil. |
-| `directivo` | Dashboard; **Manejo estudiantil** (Programas, ESE, CORHUILA, Estudiantes y Cursos); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. |
-| `decano` y `director_programa` | **Manejo estudiantil** (Programas, con solo sus programas) y Mi perfil. Al entrar se abre Programas. |
+| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil. |
+| `director_curriculo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones, solo consulta); y Mi perfil. |
+| `directivo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. |
+| `decano` y `director_programa` | **Trazabilidad** (Progreso por programa, con solo sus programas) y Mi perfil. Al entrar se abre Progreso por programa. |
 | `estudiante` | No inicia sesión. |
 
 **La API es la autoridad de los permisos:** ocultar una opción en PHP no reemplaza la autorización del backend. Por ejemplo, `data.php` rechaza `course_create` sin `manage_courses` y `course_restore` para quien no es superadmin, y la API también lo exige. El alcance del decano y del director de programa lo aplica solo la API.
@@ -84,7 +84,7 @@ Dentro de las pantallas, los botones que cambian datos se muestran solo con su p
 
 1. `login.php` envía las credenciales a `POST /auth/login`. PHP regenera la sesión y guarda el token y el usuario **en el servidor**, nunca en `localStorage`.
 2. Cada visita a `index.php` consulta `GET /users/me` y guarda en la sesión el usuario con sus `permissions`: con ellos se arman el menú y los botones, y `data.php` revisa cada consulta. Si el superadmin cambia los permisos de un rol, se notan al recargar.
-3. Las pantallas con datos (Matriculados, Dashboard, Programas, ESE, CORHUILA, Estudiantes, Cursos, Cursos eliminados y las cinco de Seguridad) cargan su `js/main.js`.
+3. Las pantallas con datos (Matriculados, Dashboard, Progreso por programa, ESE, CORHUILA, Estudiantes, Cursos, Cursos eliminados y las cinco de Seguridad) cargan su `js/main.js`.
    - Las de Seguridad llaman a `partials/shared/admin.php`, que solo atiende al superadmin.
    - Ese JS llama a `partials/shared/data.php?resource=…`, que valida y reenvía a la API con el token.
    - Si la API responde `401`, se cierra la sesión y se vuelve al login.

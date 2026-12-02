@@ -14,14 +14,14 @@ El uso diario (Dashboard, ESE, CORHUILA, Estudiantes, Cursos) está en el [Manua
 |---|---|
 | **superadmin** | Todo lo del director de currículo, y además: subir y consultar el archivo de **matriculados**, crear y desactivar cuentas, administrar **roles, permisos y facultades**, ver el historial de importaciones, desactivar y restaurar importaciones, ver los cursos eliminados y habilitarlos, y reactivar o eliminar para siempre lo desactivado. |
 | **director de currículo** (antes *instructor*) | Importar ESE y CORHUILA; consultar el Dashboard, ESE y CORHUILA; asignar el programa a los "Sin programa"; ver estudiantes por nivel; crear cursos, agregarles estudiantes y eliminarlos (de forma lógica). Solo cambió el nombre del rol. |
-| **directivo** (rector, vicerrector…) | Solo lectura de todo menos la administración: Dashboard, Programas, ESE, CORHUILA, Estudiantes, Cursos e Histórico. Usa los filtros, pero no ve botones para crear, subir, asignar ni eliminar. |
-| **decano** | Solo lectura de **Programas**, con los programas de **sus facultades** (puede tener varias). Al entrar se abre Programas. Estudiantes llega en la próxima versión. |
-| **director de programa** | Solo lectura de **Programas**, con **sus programas** (puede tener varios). Al entrar se abre Programas. Estudiantes llega en la próxima versión. |
+| **directivo** (rector, vicerrector…) | Solo lectura de todo menos la administración: Dashboard, Progreso por programa, ESE, CORHUILA, Estudiantes, Cursos e Histórico. Usa los filtros, pero no ve botones para crear, subir, asignar ni eliminar. |
+| **decano** | Solo lectura de **Progreso por programa**, con los programas de **sus facultades** (puede tener varias). Al entrar se abre esa pantalla. Estudiantes llega en la próxima versión. |
+| **director de programa** | Solo lectura de **Progreso por programa**, con **sus programas** (puede tener varios). Al entrar se abre esa pantalla. Estudiantes llega en la próxima versión. |
 | **estudiante** | Rol "invitado": no inicia sesión. Solo sirve para marcar los registros de estudiantes. |
 
 Los roles y sus permisos están guardados en la base. El superadmin tiene siempre todos los permisos; los demás, los que su rol tenga asignados. **El menú de cada cuenta sale de sus permisos:** si en Seguridad → Roles le quitas "Ver cursos" al directivo, Cursos desaparece de su menú al recargar. La lista completa de permisos está en [Seguridad y migraciones](../06-seguridad-y-migraciones.md#roles).
 
-**Menú del superadmin:** Dashboard; **Manejo estudiantil** (Matriculados, Programas, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil.
+**Menú del superadmin:** Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil.
 
 Los módulos se despliegan al pulsarlos; el que tiene la pantalla abierta aparece desplegado. Matriculados va primero en Manejo estudiantil porque sin ese archivo los resultados de CORHUILA no tienen programa. Al entrar se abre el Dashboard.
 

@@ -67,4 +67,5 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 038 | Roles 1a | [Roles y permisos en la base, facultades y eliminación en dos pasos](038-roles-permisos-y-facultades.md) |
 | 039 | Roles 1b | [Menú por módulos y pantallas de Seguridad](039-menu-por-modulos-y-pantallas-de-seguridad.md) |
 | 040 | Roles 2 | [Menú por permisos, solo lectura, Histórico y Programas](040-menu-por-permisos-historico-y-programas.md) |
+| 041 | Roles 3a | [Progreso por programa y promedio estricto](041-progreso-por-programa-y-promedio-estricto.md) |
 
