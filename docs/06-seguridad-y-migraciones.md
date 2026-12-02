@@ -10,19 +10,58 @@
 
 ## Roles
 
-| Acción | Superadmin | Instructor | Estudiante |
-|---|---:|---:|---:|
-| Consultar/editar perfil propio | Sí | Sí | Sí |
-| Consultar otros perfiles | Sí | Sí, excepto superadmins | No |
-| Editar otros perfiles | Sí | Sí con restricciones | No |
-| Crear instructor/estudiante | Sí | No | No |
-| Desactivar cuentas | Sí | No | No |
-| Leer Excel | Sí | Sí | No |
-| Importar snapshot académico | Sí | Sí | No |
-| Consultar historial o desactivar snapshots | Sí | No | No |
-| Subir y consultar matriculados (datos personales) | Sí | No | No |
+| Rol (`code`) | Nombre | Inicia sesión | Permisos |
+|---|---|:---:|---|
+| `superadmin` | Super administrador | Sí | **Todos**, siempre (no depende de la tabla). |
+| `directivo` | Directivo (rector, vicerrector…) | Sí | Solo lectura: `view_results`, `view_programs`, `view_students`, `view_courses` y `view_history`. |
+| `director_curriculo` | Director de currículo (**antes `instructor`**) | Sí | Los mismos que tenía el instructor: ver resultados, programas, estudiantes y cursos, `manage_courses`, `upload_excel`, `manage_corhuila_programs`, `view_history`, `read_users` y `update_users`. |
+| `decano` | Decano | Sí | Por ahora solo su perfil. Verá Programas y Estudiantes de los programas de **sus facultades** cuando esas pantallas filtren por alcance (paso 4). |
+| `director_programa` | Director de programa | Sí | Igual que el decano, limitado a **sus programas** (puede tener varios). |
+| `estudiante` | Estudiante | **No** | Ninguno. Es un rol "invitado" que solo sirve para marcar registros; no inicia sesión. |
 
-Un instructor no cambia usuario, rol ni contraseña de otras cuentas. Un estudiante solo administra su propio perfil y no cambia usuario ni rol. No se puede desactivar al último superadmin activo. No hay registro público ni endpoint público para crear o promover superadmins.
+Todos los roles que inician sesión tienen además `read_own_profile` y `update_own_profile`.
+
+Los roles y permisos viven en la base: `roles` — `role_permissions` — `permissions`. La migración `0014` crea los del sistema (marcados `is_system`), y el superadmin puede crear roles y permisos nuevos, cambiar los permisos de cada rol y desactivarlos. Cada ruta de la API exige un permiso (`require_permission`) o ser superadmin (`require_superadmin`), y lo revisa en la base en cada petición.
+
+**Para iniciar sesión** la cuenta debe estar activa, y su rol también, con `can_login`. Desactivar un rol corta el acceso de todas sus cuentas.
+
+### Permisos del sistema
+
+| Permiso | Permite |
+|---|---|
+| `view_results` | Dashboard, ESE y CORHUILA. |
+| `view_programs` | Módulo Programas (llega en el paso 3). |
+| `view_students` | Módulo Estudiantes. |
+| `view_courses` | Cursos por nivel y sus estudiantes. |
+| `manage_courses` | Crear cursos, inscribir estudiantes y eliminar cursos. |
+| `upload_excel` | Subir los archivos de ESE y CORHUILA. |
+| `manage_corhuila_programs` | Asignar a mano el programa de un estudiante de CORHUILA y recalcular el cruce. |
+| `view_history` | Excel cargados y cuál está activo (Histórico, paso 2). |
+| `manage_imports` | Ver todas las importaciones y desactivarlas. |
+| `manage_enrollment` | Subir y consultar el archivo de matriculados. |
+| `read_users`, `update_users`, `create_users`, `delete_users` | Ver, editar, crear y desactivar cuentas. Crear y desactivar son además solo del superadmin. |
+| `manage_roles` | Crear, editar y desactivar roles y permisos. |
+| `manage_faculties` | Crear facultades y asignarles programas. |
+| `read_own_profile`, `update_own_profile` | Consultar y editar los datos propios. |
+
+Los permisos del sistema no se desactivan ni se eliminan (las rutas los revisan), pero se les puede cambiar el nombre. Su código nunca cambia.
+
+### Cuentas y alcance
+
+- Solo el **superadmin** crea cuentas, con el respaldo y la autorización de la institución (ver los términos de uso en el [Manual de administrador](manuales/03-manual-de-administrador.md)). No hay registro público ni endpoint para crear o promover superadmins: el primero se crea con `tasks.ps1 bootstrap`.
+- Con `update_users` se cambian el nombre y el correo de otras cuentas, nunca de un superadmin. Usuario, rol, contraseña y alcance solo los cambia el superadmin.
+- **Facultades:** el superadmin las crea (`faculties`) y les asigna programas (`faculty_programs`; un programa pertenece a una sola facultad). Un decano se vincula a una o más facultades (`account_faculties`); un director de programa, a uno o más programas (`account_programs`). Los demás roles no llevan alcance.
+- Nadie se desactiva ni se elimina a sí mismo. No se puede desactivar al último superadmin activo.
+
+### Eliminar en dos pasos
+
+| Paso | Quién | Efecto |
+|---|---|---|
+| Desactivar (`DELETE /{id}`) | Quien tenga el permiso de gestión (en usuarios, el superadmin) | Marca `is_active = false`, `deactivated_at` y `deactivated_by_user_id`. El registro sigue en la base. |
+| Reactivar (`POST /{id}/reactivate`) | Superadmin | Lo vuelve a activar. |
+| Eliminar permanentemente (`DELETE /{id}/permanent`) | Superadmin | Borra la fila. Solo sobre algo ya desactivado y sin uso: un rol sin cuentas, un permiso que ningún rol tiene, una facultad sin decanos. Los roles y permisos del sistema nunca se eliminan. Queda constancia en `deletion_log` (tipo, id, nombre, quién y cuándo). |
+
+Aplica a usuarios, roles, permisos y facultades. El frontend pide confirmación antes de cada paso.
 
 ## Configuración secreta
 
@@ -46,6 +85,7 @@ Las variables `BOOTSTRAP_SUPERADMIN_*` se usan solo durante el aprovisionamiento
 | `0005`–`0011` | Prueba, periodo y momento; identidad por correo y luego por documento; programa manual; cursos y auditoría de eliminar y restaurar. Detalle en [Instalación y operación](03-instalacion-y-operacion.md). |
 | `0012_enrollment_records` | Tablas de matriculados: `enrollment_uploads` (una carga activa por periodo) y `enrollment_records` (una fila por estudiante y programa, con todas las columnas del archivo). |
 | `0013_enrollment_matching` | `academic_students.document_type` y la tabla `academic_result_programs` (los programas extra de un resultado, para el doble programa). |
+| `0014_roles_and_faculties` | Tablas `permissions`, `roles` y `role_permissions` con los datos del sistema; `instructor` pasa a `director_curriculo` (aborta si encuentra un rol desconocido); `api_users.role` pasa a ser llave foránea de `roles.code` y gana `deactivated_at` y `deactivated_by_user_id`; tablas `faculties`, `faculty_programs`, `account_faculties`, `account_programs` y `deletion_log`. |
 
 ### Base nueva
 
@@ -72,6 +112,7 @@ La importación registra contenido personal de estudiantes (documento, nombre, c
 
 | Revisión | Efecto del `downgrade` |
 |---|---|
+| `0014_roles_and_faculties` | Borra roles, permisos, facultades, vínculos y `deletion_log`. `director_curriculo` vuelve a `instructor`; directivos, decanos, directores de programa y los roles creados a mano pasan a `estudiante`. Se pierden los permisos personalizados y quién desactivó cada cuenta. |
 | `0013_enrollment_matching` | Quita el tipo de documento y los programas extra: el doble programa deja de contar en el segundo programa. |
 | `0012_enrollment_records` | Elimina las tablas de matriculados y sus cargas. |
 | `0004_unify_programs` | Solo vuelve al índice no único. **No separa** los programas fusionados (cada resultado conserva su `program_name_raw`). |

@@ -4,7 +4,7 @@
 
 ## Propósito
 
-Interfaz web para que el instructor y el superadmin carguen los Excel de ESE y CORHUILA, comparen resultados, revisen a los estudiantes por nivel y armen cursos por nivel y materia. El superadmin sube además el archivo de matriculados de cada periodo.
+Interfaz web para que el director de currículo (antes instructor) y el superadmin carguen los Excel de ESE y CORHUILA, comparen resultados, revisen a los estudiantes por nivel y armen cursos por nivel y materia. El superadmin sube además el archivo de matriculados de cada periodo.
 
 - Está hecha en **PHP**, que pinta cada pantalla en el servidor, y en **JavaScript con módulos ES nativos** (`type="module"`), que pide los datos a la API.
 - **No necesita** Node.js, npm ni compilación.
@@ -50,8 +50,8 @@ Contenido de `front/partials/shared/`:
 | `courses` | `courses/` | **Cursos:** Nivel → Curso (materia, nombre, descripción y metodología) → Estudiantes. "Agregar estudiantes" inscribe en bloque por el nivel en la materia; también "Ver estudiantes" (con "Quitar") y "Eliminar" (lógico). |
 | `courses_deleted` | `courses_deleted/` | **Solo superadmin.** Tabla de cursos eliminados con toda su información y el botón "Habilitar". |
 | `imports` | `imports/` | **Solo superadmin.** Historial de importaciones con su auditoría. Permite desactivar y restaurar. |
-| `users` | `users/` | **Solo superadmin.** Cuentas activas, con búsqueda, filtro por rol y desactivación. |
-| `create_user` | `create_user/` | **Solo superadmin.** Crear cuentas de instructor o estudiante. |
+| `users` | `users/` | **Solo superadmin.** Cuentas activas, con búsqueda, filtro por rol (todos los roles, con su nombre) y desactivación. |
+| `create_user` | `create_user/` | **Solo superadmin.** Crear cuentas de directivo o director de currículo. Decano y director de programa se crean cuando lleguen las pantallas de facultades (paso 1b). |
 | `profile` | `profile/` | Perfil propio y cambio de contraseña. |
 
 ## Navegación y permisos
@@ -61,8 +61,9 @@ El menú y la lista de vistas permitidas se arman en `index.php` según el rol. 
 | Rol | Menú |
 |---|---|
 | `superadmin` | Matriculados, Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos, Cursos eliminados, Importaciones, Usuarios, Crear cuenta y Mi perfil. |
-| `instructor` | Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos y Mi perfil. |
-| `estudiante` | Mi perfil. |
+| `director_curriculo` | Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos y Mi perfil (el menú que tenía el instructor). |
+| `directivo`, `decano` y `director_programa` | Por ahora, Mi perfil. Su menú llega en el paso 2 (Programas, Estudiantes e Histórico). |
+| `estudiante` | No inicia sesión. |
 
 **La API es la autoridad de los permisos:** ocultar una opción en PHP no reemplaza la autorización del backend. Por ejemplo, `course_restore`, `courses_deleted` y `enrollment` se rechazan en el proxy para quien no es superadmin, y la API también lo exige.
 

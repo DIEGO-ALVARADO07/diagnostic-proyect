@@ -1,8 +1,8 @@
 # Manual de usuario
 
 **Sistema:** Diagnóstico académico — comparación ESE + CORHUILA
-**Para:** instructores (y superadmin en su uso diario)
-**Versión:** 27 de noviembre de 2026
+**Para:** directores de currículo, antes instructores (y superadmin en su uso diario)
+**Versión:** 2 de diciembre de 2026
 
 ---
 
@@ -61,7 +61,9 @@ CORHUILA tiene un único momento (semestres 5 y 6).
 
 La sesión dura 8 horas. Si vence, el sistema te devuelve a la pantalla de ingreso.
 
-**Menú del instructor:** Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos y Mi perfil.
+**Menú del director de currículo:** Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos y Mi perfil. Es el mismo que tenía el instructor: el rol solo cambió de nombre.
+
+Directivos, decanos y directores de programa ven por ahora solo **Mi perfil**; sus pantallas de consulta llegan en las próximas versiones.
 
 En el celular o en una ventana angosta, el menú se abre con el botón **☰** de arriba.
 

@@ -130,7 +130,7 @@ El Excel de CORHUILA no trae el programa. Desde la fase 14 (27/11/2026), la fuen
 
 **(Pendiente: decisión del superior.)** Mientras tanto, la comparación usa el **promedio por competencia** y la **distribución por nivel** de las 4 competencias comunes. No se usa el GLOBAL de ESE para comparar, porque incluye Comunicación escrita.
 
-## 5. Pantallas (rol instructor y superadmin)
+## 5. Pantallas (rol director de currículo, antes instructor, y superadmin)
 
 ### 5.1 Carga de archivos
 

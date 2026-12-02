@@ -11,7 +11,7 @@ El planteamiento inicial, recogido en [`documentation.md`](../documentation.md),
 La implementación actual consta de la API REST **Diagnostic API** (versión declarada `1.0.0`) y una interfaz web PHP. La API proporciona:
 
 - Inicio y cierre de sesión mediante tokens Bearer.
-- Administración de cuentas con roles `superadmin`, `instructor` y `estudiante`.
+- Administración de cuentas con roles y permisos guardados en la base: `superadmin`, `directivo`, `director_curriculo` (antes `instructor`), `decano`, `director_programa` y `estudiante` (invitado, sin inicio de sesión). Facultades con sus programas para limitar lo que ve cada decano o director de programa.
 - Lectura de archivos Excel y entrega de las filas de una hoja como JSON.
 - Importación persistente de resultados históricos para el dashboard académico.
 - Documentación interactiva de endpoints mediante OpenAPI en `/docs`.
@@ -22,9 +22,10 @@ El frontend ofrece una pantalla de inicio con un espacio reservado para gráfico
 
 ## A quién sirve
 
-- El superadmin dispone de vistas para listar, crear y desactivar cuentas.
-- El instructor dispone de vistas para consultar estudiantes y procesar archivos Excel.
-- El estudiante dispone de vistas para consultar y actualizar su propio perfil.
+- El superadmin dispone de vistas para listar, crear y desactivar cuentas, y administra roles, permisos y facultades.
+- El director de currículo (antes instructor) dispone de vistas para consultar estudiantes y procesar archivos Excel.
+- Directivos, decanos y directores de programa consultan en solo lectura; decanos y directores, limitados a sus facultades o programas.
+- El estudiante es un rol invitado: no inicia sesión.
 
 ## Objetivo arquitectónico
 

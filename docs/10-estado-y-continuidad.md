@@ -1,12 +1,12 @@
 # Estado de entrega y continuidad entre sesiones
 
-> Actualizado el 30 de noviembre de 2026. Permite retomar el desarrollo en otra sesión o equipo sin depender del historial de chat. No contiene credenciales ni valores de `.env`.
+> Actualizado el 2 de diciembre de 2026. Permite retomar el desarrollo en otra sesión o equipo sin depender del historial de chat. No contiene credenciales ni valores de `.env`.
 
 ## Ramas del repositorio
 
 | Rama | Contenido |
 |---|---|
-| `dev` | Código: backend en `back/api-reader-excel/` y frontend en `front/`. HEAD: `_(hash)_` (fase 16: ESE y CORHUILA con los mismos componentes). |
+| `dev` | Código: backend en `back/api-reader-excel/` y frontend en `front/`. HEAD: `1ca91ee` (roles 1a: roles y permisos en la base, facultades y eliminación en dos pasos). |
 | `docs` | Esta documentación (`docs/`) y la [bitácora de cambios](bitacora/README.md). |
 | `main` | Rama principal; aún no recibe los cambios de las fases 1–5. |
 
@@ -39,9 +39,24 @@ Cada cambio está explicado en orden (qué, dónde y por qué) en la [bitácora]
 | Interfaz | Menú lateral con scroll (siempre se ve "Cerrar sesión") y ventana de confirmación propia en lugar de las alertas del navegador | Completada | `a914c58` |
 | 14 | Matriculados (solo superadmin): carga por periodo con todas las columnas y listado con filtros; fuente principal de CORHUILA (programa, documento y semestre por documento, o por nombre completo y uno de los dos correos); doble programa en los dos programas; migraciones `0012`–`0013` | Completada | `ac61c9b` |
 | 15 | Módulo CORHUILA con filtros de programa y semestre, búsqueda por nombre, documento, correo o programa, detalle por programa (indicadores, gráfica y estudiantes) y tabla de estudiantes | Completada | `543d7fb` |
-| 16 | ESE y CORHUILA con los mismos tres componentes (filtros, resumen con gráfica por competencia y tarjetas de programas); en CORHUILA, Momento fijo y semestre y búsqueda en la tabla de estudiantes; sin "Todas las asignaturas" ni selector de programa en ESE | Completada | `_(hash)_` |
+| 16 | ESE y CORHUILA con los mismos tres componentes (filtros, resumen con gráfica por competencia y tarjetas de programas); en CORHUILA, Momento fijo y semestre y búsqueda en la tabla de estudiantes; sin "Todas las asignaturas" ni selector de programa en ESE | Completada | `a68de1a` |
+| Roles 1a | Roles y permisos en la base (`roles` — `role_permissions` — `permissions`), cinco roles (superadmin, directivo, director de currículo = antes instructor, decano, director de programa) y estudiante como invitado; facultades con programas y alcance de cada cuenta; eliminar en dos pasos con reactivar y eliminar para siempre solo del superadmin; errores del dominio sin HTTP; migración `0014` | Completada (migración **sin aplicar** en MySQL) | `1ca91ee` |
+| Roles 1b | Pantallas del superadmin: Roles y permisos, Facultades y Usuarios, cada una con su sección de desactivados (reactivar o eliminar para siempre, con confirmación) | **Pendiente** — siguiente | — |
+| Roles 2 | Menú por rol e Histórico (Excel cargados y cursos; el superadmin restaura, los demás solo consultan) | **Pendiente** | — |
+| Roles 3 | Módulo Programas: trazabilidad M1 → M2 → CORHUILA → M3, promedio del archivo y promedio estricto (los que no presentaron cuentan 0) | **Pendiente** — falta definir quién "debía presentar" | — |
+| Roles 4 | Filtro por alcance para decano y director de programa | **Pendiente** | — |
+| Roles 5 | Módulos técnicos del superadmin (carga y consumo del servicio) | **Pendiente** | — |
 | 14c | Crear cuentas de estudiantes a partir de matriculados; más roles que puedan subir matriculados | **Pendiente** — más adelante | — |
 | 13c | Exportar los estudiantes (por curso o por nivel) a Excel, o una carga masiva, para crearlos en la plataforma oficial de CORHUILA | **Pendiente** — por definir con el usuario | — |
+Decisiones de negocio tomadas para los roles (02/12/2026):
+
+- Cinco roles: **superadmin** (todo), **directivo** (solo lectura de todo menos administración), **director de currículo** (el instructor con otro nombre), **decano** (solo lectura de Programas y Estudiantes de sus facultades) y **director de programa** (lo mismo, de sus programas; puede tener varios). **Estudiante** queda como invitado sin inicio de sesión.
+- Roles y permisos en tablas (`roles` — `role_permissions` — `permissions`). La migración crea los del sistema y el superadmin crea, edita, desactiva o elimina cualquier registro desde la interfaz.
+- Las facultades no vienen en los datos: el superadmin las crea, les asigna programas y vincula a cada decano o director con sus facultades o programas.
+- Eliminar en dos pasos en todo: desactivar primero; en una sección solo del superadmin, reactivar o eliminar para siempre, con confirmación en el frontend.
+- Solo el superadmin crea cuentas, con respaldo y autorización; queda en los términos de uso.
+- Histórico: el superadmin ve y restaura todo; los demás roles ven qué Excel se subieron y cuál está activo, sin cambiar nada.
+
 Decisiones de negocio tomadas en la fase 14 (27/11/2026):
 
 - El archivo de **matriculados** de cada periodo es la fuente principal de CORHUILA. Se guardan todas sus columnas, pero solo se muestran en el módulo del administrador.

@@ -2,7 +2,7 @@
 
 **Sistema:** Diagnóstico académico — comparación ESE + CORHUILA
 **Para:** el superadmin (administración funcional) y quien opera el servidor
-**Versión:** 27 de noviembre de 2026
+**Versión:** 2 de diciembre de 2026
 
 El uso diario (Dashboard, ESE, CORHUILA, Estudiantes, Cursos) está en el [Manual de usuario](01-manual-de-usuario.md). Este manual cubre lo que **solo el administrador** hace.
 
@@ -12,24 +12,43 @@ El uso diario (Dashboard, ESE, CORHUILA, Estudiantes, Cursos) está en el [Manua
 
 | Rol | Puede |
 |---|---|
-| **superadmin** | Todo lo del instructor, y además: subir y consultar el archivo de **matriculados**, crear y desactivar cuentas, ver el historial de importaciones, desactivar y restaurar importaciones, ver los cursos eliminados y habilitarlos. |
-| **instructor** | Importar ESE y CORHUILA; consultar el Dashboard, ESE y CORHUILA; asignar el programa a los "Sin programa"; ver estudiantes por nivel; crear cursos, agregarles estudiantes y eliminarlos (de forma lógica). |
-| **estudiante** | Solo su perfil. El inicio de sesión de estudiantes todavía no forma parte del uso del sistema. |
+| **superadmin** | Todo lo del director de currículo, y además: subir y consultar el archivo de **matriculados**, crear y desactivar cuentas, administrar **roles, permisos y facultades**, ver el historial de importaciones, desactivar y restaurar importaciones, ver los cursos eliminados y habilitarlos, y reactivar o eliminar para siempre lo desactivado. |
+| **director de currículo** (antes *instructor*) | Importar ESE y CORHUILA; consultar el Dashboard, ESE y CORHUILA; asignar el programa a los "Sin programa"; ver estudiantes por nivel; crear cursos, agregarles estudiantes y eliminarlos (de forma lógica). Solo cambió el nombre del rol. |
+| **directivo** (rector, vicerrector…) | Solo lectura de todos los módulos menos los de administración. Su menú llega en la próxima versión; por ahora ve su perfil. |
+| **decano** | Solo lectura de Programas y Estudiantes de los programas de **sus facultades** (puede tener varias). Por ahora ve su perfil. |
+| **director de programa** | Solo lectura de Programas y Estudiantes de **sus programas** (puede tener varios). Por ahora ve su perfil. |
+| **estudiante** | Rol "invitado": no inicia sesión. Solo sirve para marcar los registros de estudiantes. |
+
+Los roles y sus permisos están guardados en la base. El superadmin tiene siempre todos los permisos; los demás, los que su rol tenga asignados. La lista completa de permisos está en [Seguridad y migraciones](../06-seguridad-y-migraciones.md#roles).
 
 **Menú del superadmin:** **Matriculados**, Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos, **Cursos eliminados**, **Importaciones**, **Usuarios**, **Crear cuenta** y Mi perfil.
 
 Matriculados va primero en el menú porque sin ese archivo los resultados de CORHUILA no tienen programa. Al entrar se abre el Dashboard.
 
-**Principio de auditoría:** en este sistema **nada se borra**. Eliminar o desactivar deja el registro con **quién y cuándo**, y solo el superadmin lo recupera.
+**Principio de auditoría:** eliminar es **en dos pasos**.
+
+1. **Desactivar:** el registro deja de usarse, pero se conserva con **quién y cuándo**.
+2. En la lista de desactivados, solo el superadmin puede **reactivarlo** o **eliminarlo para siempre**. La eliminación permanente pide confirmación y deja constancia en el registro de eliminaciones (qué, quién y cuándo).
+
+Vale para cuentas, roles, permisos y facultades. Importaciones y cursos siguen con desactivar y restaurar.
 
 ## 2. Cuentas de usuario
 
 ### Crear una cuenta
 
-**Crear cuenta** → nombre completo, nombre de usuario, correo, **rol** (Instructor o Estudiante) y **contraseña inicial** (al menos 12 caracteres) → **Crear cuenta**.
+**Crear cuenta** → nombre completo, nombre de usuario, correo, **rol** (Directivo o Director de currículo) y **contraseña inicial** (al menos 12 caracteres) → **Crear cuenta**.
+
+Las cuentas de **decano** y **director de programa** necesitan sus facultades o programas; la pantalla para vincularlos llega con la administración de facultades. Mientras tanto se crean con `POST /users` (`faculty_ids` para el decano, `program_ids` para el director).
 
 - Entrega la contraseña inicial a la persona por un canal privado y pídele que la cambie en **Mi perfil**.
 - No se pueden crear otros superadmin desde la pantalla. El primero se crea al instalar, con `tasks.ps1 bootstrap`.
+
+### Términos de uso: quién crea las cuentas
+
+- Solo el **superadmin** crea cuentas. No hay registro público.
+- Cada cuenta se crea con el **respaldo y la autorización** de la institución (por ejemplo, la solicitud de la dependencia o el nombramiento de la persona). El superadmin conserva ese soporte.
+- El rol y el alcance (facultades o programas) deben ser los que la autorización indica. Si la persona cambia de cargo, se ajustan; si deja la institución, se desactiva la cuenta.
+- La contraseña es personal. Quien recibe la cuenta acepta usarla solo para sus funciones y no compartir los datos de estudiantes que consulte.
 
 ### Ver y desactivar cuentas
 
@@ -66,7 +85,7 @@ Si alguien intenta subir de nuevo un archivo desactivado, el sistema no lo permi
 
 ## 4. Cursos eliminados
 
-Los instructores pueden **eliminar** cursos, pero no recuperarlos. **Cursos eliminados** muestra una tabla con cada curso eliminado:
+Los directores de currículo pueden **eliminar** cursos, pero no recuperarlos. **Cursos eliminados** muestra una tabla con cada curso eliminado:
 
 | Columna | Contenido |
 |---|---|

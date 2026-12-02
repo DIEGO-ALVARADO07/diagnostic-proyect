@@ -2,7 +2,7 @@
 
 ## En una frase
 
-El instructor sube el Excel una vez; la API lee `BD GEN` y la vista guardada de `TD PROGRAMAS`, valida y conserva los intentos en MySQL, activa el snapshot solo cuando la carga termina bien y luego permite consultar primero el resumen global, después cada programa y finalmente el historial de un estudiante.
+El director de currículo sube el Excel una vez; la API lee `BD GEN` y la vista guardada de `TD PROGRAMAS`, valida y conserva los intentos en MySQL, activa el snapshot solo cuando la carga termina bien y luego permite consultar primero el resumen global, después cada programa y finalmente el historial de un estudiante.
 
 El frontend PHP importa el libro y consume estos endpoints para representar el dashboard. En el módulo independiente **Importaciones**, solo el superadmin puede revisar todos los estados y desactivar snapshots activos, históricos o fallidos. Al desactivar el activo, el dashboard queda sin datos hasta la siguiente importación.
 
@@ -33,7 +33,7 @@ En el detalle de programa, la búsqueda por nombre o documento consulta el sigui
    ```
 
 4. Inicia la API con `.\tasks.ps1 run` y abre `http://127.0.0.1:8000/docs` para inspeccionar la API.
-5. Inicia sesión con un usuario `instructor` o `superadmin` para obtener un token Bearer.
+5. Inicia sesión con un usuario `director_curriculo` o `superadmin` para obtener un token Bearer.
 
 La migración `0002_academic_dashboard` crea el esquema académico, `0003_soft_delete_excel_imports` añade la marca de desactivación lógica y `0004_unify_programs` unifica los programas por nombre normalizado. El servidor no crea ni actualiza estas tablas automáticamente.
 
@@ -52,7 +52,7 @@ Usuario autenticado
 
 ### 1. Se autentica y valida la solicitud
 
-La carga requiere `Authorization: Bearer <token>` y rol `instructor` o `superadmin`. El archivo no puede superar 30 MB y debe tener una extensión admitida por el servicio Excel.
+La carga requiere `Authorization: Bearer <token>` y el permiso `upload_excel` (director de currículo o superadmin). El archivo no puede superar 30 MB y debe tener una extensión admitida por el servicio Excel.
 
 ### 2. Se identifica el contenido
 
@@ -123,7 +123,7 @@ Los ejemplos suponen que la API corre en `http://127.0.0.1:8000`. Sustituye las 
 
 ```powershell
 $loginBody = @{
-    username = "<usuario-instructor>"
+    username = "<usuario-director-curriculo>"
     password = "<contraseña>"
 } | ConvertTo-Json
 
@@ -156,7 +156,7 @@ Guarda `import_id` para consultar esa misma versión. La importación también d
 
 ### 3. Consultar el snapshot activo y listar el historial (solo superadmin)
 
-Para consultar únicamente el snapshot activo se puede usar un instructor o superadmin. La consulta del historial y el paso de desactivación requieren que `$headers` contenga el token de un superadmin.
+Para consultar únicamente el snapshot activo se puede usar un director de currículo o un superadmin. La consulta del historial y el paso de desactivación requieren que `$headers` contenga el token de un superadmin.
 
 ```powershell
 $active = Invoke-RestMethod `
@@ -171,7 +171,7 @@ $imports.active_import_id
 $imports.imports | Select-Object import_id, status, filename, bd_gen_row_count
 ```
 
-El instructor consulta el snapshot activo. Para ejecutar la consulta de historial, inicia sesión con un superadmin: el instructor no puede listar ni abrir snapshots históricos. El endpoint administrativo muestra todos los estados, incluidos los desactivados.
+El director de currículo consulta el snapshot activo. Para ejecutar la consulta de historial, inicia sesión con un superadmin: el director de currículo no puede listar ni abrir snapshots históricos. El endpoint administrativo muestra todos los estados, incluidos los desactivados.
 
 ### 4. Desactivar una importación (solo superadmin)
 

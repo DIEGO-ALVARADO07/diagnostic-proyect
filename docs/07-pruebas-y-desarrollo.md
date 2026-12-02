@@ -73,9 +73,11 @@ back/api-reader-excel/
 ├── app/            crea la app FastAPI y configura logging y errores
 ├── api/            ensambla los routers
 ├── core/           config, engine, sesión por petición, Base ORM, errores, logging
-├── migrations/     Alembic (env, runner y versiones 0001–0013)
+├── migrations/     Alembic (env, runner y versiones 0001–0014)
 ├── modules/
 │   ├── security/   autenticación, usuarios, roles y permisos
+│   ├── faculties/  facultades y sus programas
+│   ├── audit/      registro de eliminaciones permanentes
 │   ├── excel/      lectura de Excel y dashboard académico
 |   └── courses/ cursos por nivel y materia e inscripciones
 ├── scripts/        utilidades: backup_db (copias), reset_db (vaciar la base), benchmark
@@ -90,7 +92,7 @@ back/api-reader-excel/
 3. Implementar las reglas en `services/` (un servicio por caso de uso; funciones puras cuando no hay estado).
 4. Implementar acceso a datos o adaptadores en `repositories/`.
 5. Mantener las rutas delgadas, recibir la sesión con `db: DbSession` (`core/db_session.py`) y registrar el router en `api/__init__.py`.
-6. Lanzar errores de negocio con `core.exceptions.ApplicationError` y un `HTTPStatus`.
+6. Lanzar errores de negocio del dominio (`NotFoundError`, `ConflictError`, `ForbiddenError`, `InvalidDataError`), sin códigos HTTP en el servicio. Proteger cada ruta con `require_permission(PermissionCode.X)` o `require_superadmin`; un permiso nuevo va en `PermissionCode`, en `modules/security/catalog.py` y en una migración. Las pruebas de rutas revisan el acceso con `tests.support.required_access`.
 7. Si se agrega persistencia: modelos sobre `core.orm.Base` y una migración nueva en `migrations/versions/`; nunca crear tablas al iniciar la API. Añadir la migración a `test_security_migrations.py`.
 8. Añadir pruebas y registrar el cambio en la [bitácora](bitacora/README.md).
 

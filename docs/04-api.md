@@ -1,13 +1,14 @@
 # API y contratos HTTP
 
-> Actualizado el 27 de noviembre de 2026 (rama `dev`, commit `543d7fb`).
+> Actualizado el 2 de diciembre de 2026 (rama `dev`, commit `1ca91ee`).
 
 La especificación OpenAPI está en `/openapi.json` y Swagger UI en `/docs` mientras la API esté en ejecución. Ahí están todos los campos de cada respuesta; este documento resume qué hace cada ruta y quién puede usarla.
 
 ## Convenciones
 
 - Todas las rutas, excepto `POST /auth/login` y `GET /health`, requieren `Authorization: Bearer <access_token>`.
-- **Roles:** `superadmin`, `instructor` y `estudiante`. Si el rol no alcanza, la respuesta es `403`; sin sesión o con el token vencido, `401`.
+- **Roles y permisos:** cada ruta exige un **permiso** (por ejemplo `view_results` o `upload_excel`), y cada rol tiene los suyos en la base. El superadmin los tiene todos siempre. Reactivar y eliminar permanentemente son **solo del superadmin**, aunque otro rol tenga el permiso de gestión. Sin el permiso la respuesta es `403`; sin sesión o con el token vencido, `401`. Los roles y permisos del sistema están en [Seguridad y migraciones](06-seguridad-y-migraciones.md#roles).
+- **Eliminar en dos pasos:** `DELETE /{id}` solo desactiva. Lo desactivado se lista en `/inactive`, y el superadmin lo reactiva (`POST /{id}/reactivate`) o lo elimina para siempre (`DELETE /{id}/permanent`). Vale para usuarios, roles, permisos y facultades.
 - **Errores:** JSON con `detail` (texto o un objeto con `message`). Los más comunes:
 
   | Código | Cuándo |
@@ -35,17 +36,59 @@ La especificación OpenAPI está en `/openapi.json` y Swagger UI en `/docs` mien
 |---|---|---|
 | `GET /users/me` | Perfil propio. | Cualquier usuario. |
 | `PATCH /users/me` | Cambiar el correo, el nombre o la contraseña propia. | Cualquier usuario. |
-| `GET /users` | Cuentas activas (`offset`, `limit` ≤ 100). | Instructor y superadmin. |
-| `POST /users` | Crear instructor o estudiante. | Superadmin. |
-| `GET /users/{user_id}` | Consultar un perfil. | Según rol; el estudiante solo ve el propio. |
-| `PATCH /users/{user_id}` | Actualizar un perfil. | Según rol y cuenta objetivo. |
-| `DELETE /users/{user_id}` | Desactivar la cuenta y revocar sus tokens. | Superadmin. |
+| `GET /users` | Cuentas activas (`offset`, `limit` ≤ 100). Los superadmins solo aparecen para otro superadmin. | `read_users`. |
+| `GET /users/inactive` | Cuentas desactivadas. | Superadmin. |
+| `POST /users` | Crear una cuenta de cualquier rol activo menos superadmin. Body: `username`, `email`, `full_name`, `password`, `role` y, según el rol, `faculty_ids` o `program_ids`. | Superadmin. |
+| `GET /users/{user_id}` | Consultar un perfil. | El propio, o `read_users`. |
+| `PATCH /users/{user_id}` | Actualizar un perfil. Con `update_users` se cambian el nombre y el correo de otras cuentas (no de superadmins); usuario, rol, contraseña y alcance solo los cambia el superadmin. | Según permiso y cuenta objetivo. |
+| `DELETE /users/{user_id}` | Desactivar la cuenta y revocar sus tokens (primer paso). | Superadmin. |
+| `POST /users/{user_id}/reactivate` | Reactivar una cuenta desactivada. | Superadmin. |
+| `DELETE /users/{user_id}/permanent` | Eliminar para siempre una cuenta ya desactivada. Queda constancia en `deletion_log`. | Superadmin. |
 
-Las contraseñas requieren al menos 12 caracteres. Las respuestas nunca incluyen `password` ni `password_hash`. No hay registro público, y el superadmin solo se crea con `tasks.ps1 bootstrap`.
+Las respuestas traen `role` (código), `role_name`, `faculty_ids`, `program_ids` y `deactivated_at`, y nunca `password` ni `password_hash`.
+
+- **Alcance:** un `decano` lleva al menos una facultad y ningún programa; un `director_programa`, al menos un programa y ninguna facultad; los demás roles, ninguno (`422` si no se cumple). Al cambiar de rol, el alcance anterior se borra.
+- Nadie se desactiva ni se elimina a sí mismo, ni cambia su propio usuario, rol o alcance. No se desactiva al último superadmin activo.
+- Las contraseñas requieren al menos 12 caracteres. No hay registro público: las cuentas las crea **solo el superadmin**, con el respaldo y la autorización de la institución. El primer superadmin solo se crea con `tasks.ps1 bootstrap`.
+
+## Roles y permisos
+
+Permiso `manage_roles` (por defecto, solo el superadmin). Las rutas `/inactive`, `/reactivate` y `/permanent` son solo del superadmin.
+
+| Método y ruta | Función |
+|---|---|
+| `GET /roles` | Roles activos con `code`, `name`, `description`, `can_login`, `is_system`, `permission_ids` y `account_count` (cuentas con ese rol, activas o no). |
+| `GET /roles/inactive` | Roles desactivados. |
+| `POST /roles` | Body `name` (2–80), `description`, `can_login` (por defecto `true`) y `permission_ids`. El `code` sale del nombre (`Coordinador de bienestar` → `coordinador_de_bienestar`) y no se repite (`409`). Responde `201`. |
+| `PATCH /roles/{role_id}` | Cambia nombre, descripción, `can_login` o permisos. El código no cambia. Al superadmin solo se le cambian nombre y descripción. |
+| `DELETE /roles/{role_id}` | Desactiva el rol: sus cuentas dejan de iniciar sesión. El rol superadmin no se desactiva. |
+| `POST /roles/{role_id}/reactivate` | Reactiva el rol. |
+| `DELETE /roles/{role_id}/permanent` | Elimina un rol desactivado, que no sea del sistema y sin cuentas. |
+| `GET /permissions` | Permisos activos (`code`, `name`, `description`, `is_system`). |
+| `GET /permissions/inactive` | Permisos desactivados. |
+| `POST /permissions` | Body `name` (2–120) y `description`. El código sale del nombre. Responde `201`. |
+| `PATCH /permissions/{permission_id}` | Cambia nombre y descripción; el código no cambia. |
+| `DELETE /permissions/{permission_id}` | Desactiva un permiso propio. Los del sistema no se desactivan porque las rutas los revisan. Un permiso desactivado no se puede asignar. |
+| `POST /permissions/{permission_id}/reactivate` | Reactiva el permiso. |
+| `DELETE /permissions/{permission_id}/permanent` | Elimina un permiso desactivado, que no sea del sistema y que ningún rol tenga. |
+
+## Facultades
+
+Permiso `manage_faculties` (por defecto, solo el superadmin). Las rutas `/inactive`, `/reactivate` y `/permanent` son solo del superadmin.
+
+| Método y ruta | Función |
+|---|---|
+| `GET /faculties` | Facultades activas con `programs` (`id`, `name`) y `account_count` (decanos vinculados). |
+| `GET /faculties/inactive` | Facultades desactivadas. |
+| `POST /faculties` | Body `name` (2–150) y `program_ids`. El nombre no se repite sin importar tildes ni mayúsculas (`409`). Un programa pertenece a **una sola** facultad (`409` si ya tiene otra). Responde `201`. |
+| `PATCH /faculties/{faculty_id}` | Cambia el nombre o la lista completa de programas. |
+| `DELETE /faculties/{faculty_id}` | Desactiva la facultad. |
+| `POST /faculties/{faculty_id}/reactivate` | Reactiva la facultad. |
+| `DELETE /faculties/{faculty_id}/permanent` | Elimina una facultad desactivada y sin decanos vinculados; sus programas quedan sin facultad. |
 
 ## Lectura simple de Excel
 
-`POST /excel/read` (instructor y superadmin) recibe `multipart/form-data` con:
+`POST /excel/read` (permiso `upload_excel`) recibe `multipart/form-data` con:
 - `file`: `.xlsx`, `.xlsm`, `.xls` u `.ods`, de hasta 30 MB;
 - `sheet_name`, opcional: si falta, lee la primera hoja.
 
@@ -53,7 +96,7 @@ Devuelve las filas como JSON **sin guardar nada**.
 
 ## Importación y consulta de resultados
 
-Rutas de instructor y superadmin, salvo donde se indica.
+Importar pide `upload_excel`; consultar, `view_results` (los estudiantes por nivel, `view_students`), salvo donde se indica.
 
 | Método y ruta | Función |
 |---|---|
@@ -81,7 +124,7 @@ La respuesta de importación y de `active` incluye `source_audit` con la auditor
 
 ## Revisión de programas (CORHUILA)
 
-Instructor y superadmin.
+Ver la lista pide `view_results`; asignar el programa y recalcular el cruce, `manage_corhuila_programs`.
 
 | Método y ruta | Función |
 |---|---|
@@ -99,7 +142,7 @@ Instructor y superadmin.
 
 ## Matriculados (solo superadmin)
 
-El archivo oficial de matriculados de cada periodo. Instructor y estudiante reciben `403`.
+El archivo oficial de matriculados de cada periodo. Pide `manage_enrollment`, que solo tiene el superadmin; los demás roles reciben `403`.
 
 | Método y ruta | Función |
 |---|---|
@@ -107,6 +150,8 @@ El archivo oficial de matriculados de cada periodo. Instructor y estudiante reci
 | `GET /enrollment/records` | Filas de un periodo (por defecto, el más reciente) con todas sus columnas. Filtros: `period`, `program` (la clave de `filters.programs`), `semester`, `document_type`, `gender`, `stratum` y `search` (nombre, documento, código o correo); `page` y `page_size` (≤ 200). Devuelve `uploads` (la carga activa de cada periodo), `filters` con conteos, `items`, `filtered_total` y `filtered_students`. |
 
 ## Administración de importaciones (solo superadmin)
+
+Permiso `manage_imports` (solo lo tiene el superadmin); restaurar es solo del superadmin.
 
 | Método y ruta | Función |
 |---|---|
@@ -117,7 +162,7 @@ El archivo oficial de matriculados de cada periodo. Instructor y estudiante reci
 
 ## Cursos
 
-Instructor y superadmin, salvo donde se indica.
+Consultar pide `view_courses`; crear, inscribir, quitar y eliminar, `manage_courses`. Ver y habilitar los eliminados es solo del superadmin.
 
 | Método y ruta | Función |
 |---|---|

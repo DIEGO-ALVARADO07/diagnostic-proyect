@@ -116,7 +116,7 @@ Qué hace:
 1. Aplica todas las migraciones (`0001` a `0013`).
 2. Crea la cuenta `superadmin`.
 
-Continúa solo si imprime `Cuenta superadmin inicial creada.`. Es un paso **de una sola vez**: si ya existe un superadmin, se cancela sin cambiar nada. Las demás cuentas (instructores y estudiantes) se crean después desde el frontend o con `POST /users`.
+Continúa solo si imprime `Cuenta superadmin inicial creada.`. Es un paso **de una sola vez**: si ya existe un superadmin, se cancela sin cambiar nada. Las demás cuentas (directivos, directores de currículo, decanos y directores de programa) las crea después el superadmin desde el frontend o con `POST /users`.
 
 ## Paso 5. Arrancar la API
 
@@ -145,9 +145,13 @@ Abre `http://127.0.0.1:8081/front/login.php` e inicia sesión con el superadmin.
 
 | Rol | Puede |
 |---|---|
-| `superadmin` | Todo: cuentas, importar, consultar, estudiantes, cursos; además subir y consultar matriculados, ver y habilitar cursos eliminados, y desactivar o restaurar importaciones. |
-| `instructor` | Importar ESE y CORHUILA, consultar el dashboard, ESE y CORHUILA, asignar el programa a los "Sin programa", ver estudiantes por nivel, y crear, llenar y eliminar cursos. |
-| `estudiante` | Ver y editar su perfil. |
+| `superadmin` | Todo: cuentas, roles y permisos, facultades, importar, consultar, estudiantes, cursos; además subir y consultar matriculados, ver y habilitar cursos eliminados, desactivar o restaurar importaciones, y reactivar o eliminar para siempre lo desactivado. |
+| `director_curriculo` (antes `instructor`) | Importar ESE y CORHUILA, consultar el dashboard, ESE y CORHUILA, asignar el programa a los "Sin programa", ver estudiantes por nivel, y crear, llenar y eliminar cursos. |
+| `directivo` | Solo lectura de resultados, programas, estudiantes, cursos e histórico. Su menú llega en el paso 2; por ahora ve su perfil. |
+| `decano` y `director_programa` | Solo lectura de Programas y Estudiantes de sus facultades o programas, cuando esas pantallas filtren por alcance (paso 4). Por ahora, su perfil. |
+| `estudiante` | Rol "invitado": no inicia sesión. |
+
+Detalle de los permisos en [Seguridad y migraciones](06-seguridad-y-migraciones.md#roles).
 
 ### Subir matriculados (superadmin)
 
@@ -218,6 +222,7 @@ El servidor nunca crea ni modifica tablas por sí solo. Usa siempre `.\tasks.ps1
 | `0011_course_details` | Materia, descripción y metodología de los cursos. | — |
 | `0012_enrollment_records` | Tablas de matriculados (cargas por periodo y filas). | — |
 | `0013_enrollment_matching` | Tipo de documento del estudiante y programas extra de un resultado (doble programa). | Recomendado |
+| `0014_roles_and_faculties` | Roles y permisos en tablas, facultades, alcance de las cuentas y registro de eliminaciones. `instructor` pasa a `director_curriculo`. | **Obligatorio** |
 
 
 > **Pendiente en las bases existentes:** la migración `0004` se publicó el 22/11/2026. Hasta aplicarla, los programas de las importaciones anteriores siguen separados por escritura y la base no impide duplicados nuevos.

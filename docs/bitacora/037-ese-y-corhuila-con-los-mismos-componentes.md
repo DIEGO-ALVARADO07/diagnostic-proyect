@@ -2,7 +2,7 @@
 
 **Fecha:** 30 de noviembre de 2026
 **Fase:** 16 (interfaz)
-**Rama de código:** `dev` (commit `_(hash)_`)
+**Rama de código:** `dev` (commit `a68de1a`)
 
 ## Por qué
 

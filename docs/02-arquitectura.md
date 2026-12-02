@@ -28,12 +28,14 @@ Uvicorn
 
 Las migraciones de todos los módulos están en `back/api-reader-excel/migrations/`. Los antiguos módulos de compatibilidad (`models.py`, `role.py`, `permission.py`, `user.py`, `excel/service.py`) se eliminaron: se importa siempre desde `entities/` o `dtos/`.
 
-Módulos actuales: `modules/security` (autenticación, usuarios y roles), `modules/excel` (lectura e importación de Excel, dashboard, comparación ESE–CORHUILA, estudiantes por nivel y revisión de programas) y `modules/courses` (cursos por nivel y materia, e inscripciones). La arquitectura completa está en el [Manual técnico](manuales/04-manual-tecnico.md).
+Módulos actuales: `modules/security` (autenticación, usuarios, roles y permisos), `modules/faculties` (facultades y sus programas), `modules/audit` (registro de eliminaciones permanentes), `modules/excel` (lectura e importación de Excel, dashboard, comparación ESE–CORHUILA, estudiantes por nivel y revisión de programas) y `modules/courses` (cursos por nivel y materia, e inscripciones). La arquitectura completa está en el [Manual técnico](manuales/04-manual-tecnico.md).
 
 
 ## Componentes compartidos
 
-- `app/`: construye la aplicación FastAPI, configura el logging y convierte los errores esperados `ApplicationError` en respuestas HTTP `{"detail": ...}`. Las dependencias de seguridad también usan `ApplicationError` (`401` con `WWW-Authenticate: Bearer`, `403`).
+- `app/`: construye la aplicación FastAPI, configura el logging y convierte los errores esperados en respuestas HTTP `{"detail": ...}`. Hay dos familias en `core/exceptions.py`:
+  - **Errores del dominio, sin HTTP:** `NotFoundError` (404), `ConflictError` (409), `ForbiddenError` (403), `InvalidDataError` (422) y `AuthenticationError` (401, con `WWW-Authenticate: Bearer`), todos hijos de `DomainError`. El manejador elige el código. Los usan seguridad, roles y facultades.
+  - `ApplicationError` con un `HTTPStatus`: lo siguen usando los módulos de Excel, cursos y matriculados, hasta pasarlos a errores del dominio.
 - `api/`: registra los routers disponibles.
 - `core/config.py`: carga `DB_*` desde `core/.env` y descifra usuario/contraseña cuando están cifrados con Fernet.
 - `core/database.py`: crea el engine SQLAlchemy y la fábrica de sesiones.
@@ -97,7 +99,7 @@ Ambos validan el rol y tamaño máximo de 30 MB y ejecutan el parseo fuera del e
 ## Flujo de importación persistente
 
 ```text
-Instructor/superadmin
+Director de currículo/superadmin (permiso upload_excel)
   → POST /excel/dashboard/import (Bearer + archivo)
   → validación de archivo y hojas requeridas
   → SHA-256 e idempotencia
@@ -114,7 +116,7 @@ Instructor/superadmin
 4. `excel_dashboard_state` es una fila de coordinación bloqueada al activar: el snapshot anterior pasa a `HISTORICAL` y el nuevo a `ACTIVE` en el mismo commit. Si falla el procesamiento, el lote de resultados se revierte y la importación queda `FAILED`.
 5. Las consultas validan en cada petición, contra MySQL, que la importación sea visible (estado, `deleted_at` y rol). Los datos de la importación salen de una caché en memoria del proceso, porque una importación activa o histórica no cambia; la primera consulta tras arrancar la carga desde MySQL. Como la visibilidad se comprueba siempre en la base, varios procesos con cachés independientes siguen siendo correctos.
 
-El superadmin puede desactivar snapshots `ACTIVE`, `HISTORICAL` o `FAILED` mediante una marca `deleted_at`; no se borran sus filas. Al desactivar el activo, se limpia `active_import_id` y el dashboard queda sin snapshot activo hasta la siguiente importación. Las consultas normales ocultan los desactivados y el endpoint administrativo los presenta como `DELETED`. El instructor solo consulta el snapshot activo; el historial y la desactivación son exclusivos del superadmin.
+El superadmin puede desactivar snapshots `ACTIVE`, `HISTORICAL` o `FAILED` mediante una marca `deleted_at`; no se borran sus filas. Al desactivar el activo, se limpia `active_import_id` y el dashboard queda sin snapshot activo hasta la siguiente importación. Las consultas normales ocultan los desactivados y el endpoint administrativo los presenta como `DELETED`. El director de currículo solo consulta el snapshot activo; el historial y la desactivación son exclusivos del superadmin.
 
 El GLOBAL principal procede de la columna J original. El valor bruto y su versión numérica se conservan; valores no numéricos quedan nulos. E:I alimenta solo un cálculo alternativo (regla del Excel: suma / 5, vacías = 0) y Q:U conserva los niveles fuente. Los programas se identifican por nombre normalizado (sin tildes, mayúsculas ni espacios extra); cada escritura original queda como alias.
 

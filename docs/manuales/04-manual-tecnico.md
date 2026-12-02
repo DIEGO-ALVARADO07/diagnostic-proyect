@@ -55,11 +55,13 @@ Navegador ──► front/ (PHP + JS ES) ──► partials/shared/data.php (pro
 diagnostic-proyect/
 ├── back/api-reader-excel/
 │   ├── app/            crea la app FastAPI (logging, errores)
-│   ├── api/            ensambla los routers (security, users, excel, courses, enrollment)
+│   ├── api/            ensambla los routers (security, users, roles, permissions, faculties, excel, courses, enrollment)
 │   ├── core/           config (.env + Fernet), engine, sesión por petición, Base ORM, errores
-│   ├── migrations/     Alembic: runner.py y versiones 0001–0013
+│   ├── migrations/     Alembic: runner.py y versiones 0001–0014
 │   ├── modules/
-│   │   ├── security/   login, tokens, usuarios, roles y permisos, bootstrap
+│   │   ├── security/   login, tokens, usuarios, roles y permisos (en la base), bootstrap
+│   │   ├── faculties/  facultades y sus programas
+│   │   ├── audit/      registro de eliminaciones permanentes
 │   │   ├── excel/      importación, dashboard, comparación, estudiantes por nivel, revisión
 │   │   ├── courses/    cursos por nivel y materia e inscripciones
 │   │   └── enrollment/ archivo de matriculados por periodo (solo superadmin)
@@ -131,7 +133,14 @@ Las rutas (`routes.py`, prefijo `/enrollment`) exigen `Role.SUPERADMIN`.
 
 | Tabla | Contenido |
 |---|---|
-| `api_users` | Cuentas: rol, hash de la contraseña y estado. |
+| `api_users` | Cuentas: rol (llave foránea a `roles.code`), hash de la contraseña, estado y quién y cuándo se desactivó. |
+| `permissions` | Permisos: `code` único, nombre, descripción, `is_system` y estado. |
+| `roles` | Roles: `code` único, nombre, descripción, `can_login`, `is_system` y estado. |
+| `role_permissions` | Qué permisos tiene cada rol. |
+| `faculties` | Facultades: nombre único, quién la creó y estado. |
+| `faculty_programs` | Programa → facultad (un programa, una sola facultad). |
+| `account_faculties` y `account_programs` | Alcance de cada cuenta: facultades del decano y programas del director de programa. |
+| `deletion_log` | Eliminaciones permanentes: tipo, id, nombre, quién y cuándo. |
 | `api_access_tokens` | Sesiones: hash del token y vencimiento. |
 | `excel_imports` | Cada carga: `source`, `period`, `file_sha256`, estado, conteos, `validation_summary` y auditoría (`deleted_at`, `deleted_by_user_id`, `restored_at`, `restored_by_user_id`). |
 | `excel_active_imports` | La activa de cada espacio (`slot`): `ESE` o `CORHUILA:<periodo>`. |
@@ -227,9 +236,9 @@ Detalle en [Frontend PHP](../08-frontend.md).
 | Credenciales | `core/.env` no se versiona. `DB_USER` y `DB_PASSWORD` pueden ir cifrados con Fernet y se descifran con `APP_MASTER_KEY`. |
 | Contraseñas | PBKDF2-SHA256 con sal; al menos 12 caracteres. |
 | Tokens | Opacos, de 8 horas. En la base solo se guarda su hash. Se revocan al cerrar sesión por la API y al desactivar la cuenta. |
-| Autorización | Siempre en la API (`require_roles`); el menú PHP solo ayuda a la navegación. |
+| Autorización | Siempre en la API: cada ruta exige un permiso (`require_permission`) o ser superadmin (`require_superadmin`), y se revisa en la base. El menú PHP solo ayuda a la navegación. |
 | Frontend | Token en la sesión del servidor, cookie `HttpOnly` y `SameSite=Lax`, y CSRF en los formularios y POST. |
-| Auditoría | Eliminación lógica con quién y cuándo en cursos e importaciones; restauración solo del superadmin. |
+| Auditoría | Eliminación lógica con quién y cuándo en cursos e importaciones; restauración solo del superadmin. Cuentas, roles, permisos y facultades se eliminan en dos pasos (desactivar, y luego reactivar o eliminar para siempre, solo el superadmin), y cada eliminación permanente queda en `deletion_log`. |
 
 **Pendiente (fase 6):**
 - límite de intentos de login;
@@ -241,7 +250,7 @@ Detalle en [Frontend PHP](../08-frontend.md).
 
 ## 11. Migraciones
 
-`.\tasks.ps1 migrate` (equivale a `python -m migrations`) valida las bases antiguas sin historial y aplica la cadena `0001`–`0013`. La aplicación **nunca** crea tablas por su cuenta.
+`.\tasks.ps1 migrate` (equivale a `python -m migrations`) valida las bases antiguas sin historial y aplica la cadena `0001`–`0014`. La aplicación **nunca** crea tablas por su cuenta.
 
 | Migración | Qué hace |
 |---|---|
@@ -257,6 +266,7 @@ Detalle en [Frontend PHP](../08-frontend.md).
 | `0011` | Materia, descripción y metodología de los cursos. |
 | `0012` | Tablas de matriculados (`enrollment_uploads` y `enrollment_records`). |
 | `0013` | `academic_students.document_type` y `academic_result_programs` (doble programa). |
+| `0014` | Roles y permisos en tablas, facultades, alcance de las cuentas y `deletion_log`; `instructor` → `director_curriculo`. **Cambia los roles de las cuentas.** |
 
 Antes de cada migración: `.\tasks.ps1 backup -Label antes-<id>`. La prueba `test_security_migrations` aplica y revierte toda la cadena y la compara con los modelos.
 
@@ -266,7 +276,7 @@ Antes de cada migración: `.\tasks.ps1 backup -Label antes-<id>`. La prueba `tes
 .\tasks.ps1 test
 ```
 
-167 pruebas en SQLite en memoria; no tocan la base real. Las principales por archivo:
+197 pruebas en SQLite en memoria; no tocan la base real. Las principales por archivo:
 
 | Archivo | Cubre |
 |---|---|
@@ -279,7 +289,9 @@ Antes de cada migración: `.\tasks.ps1 backup -Label antes-<id>`. La prueba `tes
 | `test_courses.py` | Cursos, inscripción por materia, eliminar y restaurar, y roles. |
 | `test_security_migrations.py` | Cadena de migraciones. |
 | `test_backup_db.py`, `test_reset_db.py` | Respaldos y vaciado. |
-| `test_auth.py`, `test_config.py`, `test_error_handling.py`, `test_excel.py` | Seguridad, configuración, errores y lectura. |
+| `test_auth.py`, `test_config.py`, `test_error_handling.py`, `test_excel.py` | Seguridad (permisos por rol, inicio de sesión, alcance y eliminación en dos pasos de cuentas), configuración, errores del dominio y lectura. |
+| `test_roles.py`, `test_faculties.py` | Catálogo igual al de la migración, roles y permisos propios, facultades, y que reactivar y eliminar para siempre sean solo del superadmin. |
+| `tests/support.py` | Ayudas: base con el catálogo, `make_account` y `required_access` (qué permiso exige una ruta). |
 
 **Frontend:** `php -l` en las plantillas y `node --check front/dashboard.js`. Para los módulos ES, se comprueba que todos los imports resuelvan.
 
