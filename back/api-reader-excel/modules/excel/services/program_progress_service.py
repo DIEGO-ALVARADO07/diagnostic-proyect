@@ -154,7 +154,7 @@ class ProgramProgressService:
         period: str | None = None,
         scope: frozenset[str] | None = None,
     ) -> ProgramProgressResponse:
-        ese, corhuila = self._sources(db)
+        ese, corhuila = self.sources(db)
         periods = _periods(ese, corhuila)
         enrollment_periods = self._enrollment_periods(db)
         if period is None or period not in periods:
@@ -197,7 +197,7 @@ class ProgramProgressService:
         """Un programa periodo a periodo (del más antiguo al más reciente)."""
         if scope is not None and program_id not in scope:
             raise NotFoundError("El programa no existe o no está en tu alcance.")
-        ese, corhuila = self._sources(db)
+        ese, corhuila = self.sources(db)
         rows = []
         name: str | None = None
         for period in reversed(_periods(ese, corhuila)):
@@ -223,7 +223,7 @@ class ProgramProgressService:
 
     # --- Apoyo ------------------------------------------------------------
 
-    def _sources(self, db: Session):
+    def sources(self, db: Session):
         """Dataset de ESE activo y, por periodo, el de CORHUILA activo."""
         ese_row = self.persistence.get_active_import(db, Source.ESE.value)
         ese = (

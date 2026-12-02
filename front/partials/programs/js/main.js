@@ -243,6 +243,8 @@ if (root) {
 
     const renderDetail = (history) => {
         setText(root, '[data-programs-title]', history.program.name);
+        root.querySelector('[data-program-students]').href =
+            'index.php?view=student_trace&program=' + encodeURIComponent(history.program.program_id);
         setText(root, '[data-programs-intro]', 'Periodo a periodo en M1 → M2 → CORHUILA → M3. El estricto solo aparece en los periodos con matriculados.');
         setText(root, '[data-programs-total]', formatNumber(history.periods.length) + (history.periods.length === 1 ? ' periodo' : ' periodos'));
         drawProgressChart(

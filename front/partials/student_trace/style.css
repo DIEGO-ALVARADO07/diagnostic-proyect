@@ -1,0 +1,32 @@
+/* Trazabilidad por estudiante. Usa también programs/style.css (tablas y etiquetas). */
+
+.trace-search { max-width: 520px; }
+.trace-hint { color: #81909c; font-size: 10.5px; margin: 8px 2px 0; }
+
+.trace-card { margin-bottom: 18px; padding: 18px 19px; }
+.trace-card-top { margin-bottom: 14px; }
+.trace-facts { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 16px; }
+.trace-facts dt { color: #81909c; font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+.trace-facts dd { color: #25404f; font-size: 12px; font-weight: 600; margin: 3px 0 0; }
+
+.trace-stages { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.trace-stage { border: 1px solid #e4ebee; border-radius: 10px; display: flex; flex-direction: column; gap: 2px; padding: 11px 12px; }
+.trace-stage-key { color: #25404f; font-size: 12px; font-weight: 800; }
+.trace-stage small { color: #93a1ac; font-size: 9px; }
+.trace-stage strong { color: #25404f; font-size: 16px; margin-top: 4px; }
+.trace-stage em { font-size: 10px; font-style: normal; font-weight: 700; }
+.trace-stage-ok { background: #f3faf6; border-color: #cfe9db; }
+.trace-stage-ok em { color: #2f7d5b; }
+.trace-stage-bad { background: #fdf4f2; border-color: #f2d6cf; }
+.trace-stage-bad em, .trace-stage-bad strong { color: #a8472c; }
+.trace-stage-now { background: #fff8ec; border-color: #f1dfbd; }
+.trace-stage-now em, .trace-stage-now strong { color: #a8662a; }
+.trace-stage-later em, .trace-stage-later strong { color: #8b99a4; }
+
+.trace-panel { padding: 18px 19px; }
+.trace-evaluations td small.trace-level { color: #8b99a4; display: block; font-size: 9px; margin-top: 2px; }
+.trace-results .programs-name { min-width: 200px; }
+
+@media (max-width: 760px) {
+    .trace-facts, .trace-stages { grid-template-columns: 1fr 1fr; }
+}

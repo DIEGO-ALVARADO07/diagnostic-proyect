@@ -85,7 +85,7 @@ class _Service(ProgramProgressService):
         super().__init__(persistence=None, loader=None)
         self._data = (ese, corhuila)
 
-    def _sources(self, db):
+    def sources(self, db):
         return self._data
 
 

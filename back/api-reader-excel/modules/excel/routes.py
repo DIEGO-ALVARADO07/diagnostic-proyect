@@ -26,6 +26,8 @@ from modules.excel.dtos.responses.dashboard import (
     DashboardStudentResponse,
     ProgramProgressHistoryResponse,
     ProgramProgressResponse,
+    StudentTraceResponse,
+    StudentTraceSearchResponse,
     ProgramCatalogResponse,
     ProgramLookupResponse,
     ReviewStudentResponse,
@@ -281,6 +283,46 @@ async def get_program_progress_history(
     scope = await run_in_threadpool(program_scope, db, account)
     return await run_in_threadpool(
         dashboard_service.progress.history, db, program_id, scope
+    )
+
+
+@router.get(
+    "/dashboard/trace/students",
+    response_model=StudentTraceSearchResponse,
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_PROGRAMS))],
+)
+async def search_student_trace(
+    db: DbSession,
+    account: CurrentAccount,
+    search: str | None = Query(default=None, max_length=120),
+    program_id: str | None = Query(default=None, max_length=40),
+) -> StudentTraceSearchResponse:
+    """Buscar estudiantes por nombre, documento o correo (3 letras o más) o por programa.
+
+    Devuelve hasta 50. El decano y el director de programa solo encuentran
+    estudiantes de sus programas.
+    """
+    scope = await run_in_threadpool(program_scope, db, account)
+    return await run_in_threadpool(
+        dashboard_service.student_trace.search, db, search, program_id, scope
+    )
+
+
+@router.get(
+    "/dashboard/trace/students/{student_id}",
+    response_model=StudentTraceResponse,
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_PROGRAMS))],
+)
+async def get_student_trace(
+    db: DbSession, account: CurrentAccount, student_id: int
+) -> StudentTraceResponse:
+    """Un estudiante: semestre actual, etapas M1 → M2 → CORHUILA → M3 y sus pruebas.
+
+    ``404`` si no existe o no está en el alcance de la cuenta.
+    """
+    scope = await run_in_threadpool(program_scope, db, account)
+    return await run_in_threadpool(
+        dashboard_service.student_trace.student, db, student_id, scope
     )
 
 

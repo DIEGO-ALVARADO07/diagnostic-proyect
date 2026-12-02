@@ -35,6 +35,8 @@
 .students-table td { font-size: 10px; padding: 9px; vertical-align: middle; }
 .students-person strong { color: #31495b; display: block; font-weight: 600; }
 .students-person small { color: #8a98a3; display: block; font-size: 9px; margin-top: 2px; }
+.students-person .students-trace-link { color: #1f5f86; text-decoration: none; }
+.students-person .students-trace-link:hover { text-decoration: underline; }
 .students-table .students-competency { color: #445a6b; font-weight: 600; text-align: center; }
 .students-table .students-source { color: #81909b; white-space: nowrap; }
 .students-table .is-sin-programa { color: #b4572f; font-style: italic; }

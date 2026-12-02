@@ -521,6 +521,87 @@ class ProgramProgressHistoryResponse(BaseModel):
     note: str
 
 
+# --- Trazabilidad por estudiante -----------------------------------------------
+
+
+class StudentTraceItemResponse(BaseModel):
+    student_id: int
+    name: str
+    document: str | None
+    document_type: str | None
+    programs: list[str]
+    tests: int
+    """Evaluaciones registradas (ESE y CORHUILA)."""
+    last_test: str | None
+    """La más reciente: ``"ESE · Momento 1 · 2026-2"``."""
+
+
+class StudentTraceSearchResponse(BaseModel):
+    items: list[StudentTraceItemResponse]
+    total: int
+    truncated: bool
+    """Hay más coincidencias que las devueltas (50): hay que afinar la búsqueda."""
+
+
+class StudentTraceCompetencyResponse(BaseModel):
+    key: str
+    label: str
+    score: float | None
+    level: str | None
+
+
+class StudentTraceEvaluationResponse(BaseModel):
+    period: str | None
+    stage: str
+    """``M1``, ``M2``, ``CORHUILA`` o ``M3``."""
+    label: str
+    source: str
+    moment: int | None
+    semester: int | None
+    semester_source: str | None
+    """``archivo`` (lo trae la prueba), ``matriculados`` (de ese periodo) o ``None``."""
+    program_id: str
+    program: str
+    presented: bool
+    average: float | None
+    level: float | None
+    competencies: list[StudentTraceCompetencyResponse]
+
+
+class StudentTraceStageResponse(BaseModel):
+    key: str
+    label: str
+    semesters: str
+    status: str
+    """``presented``, ``not_presented``, ``missing`` (ya le tocaba y no hay
+    registro), ``current`` (le toca en su semestre actual) o ``upcoming``."""
+    period: str | None
+    average: float | None
+    level: float | None
+
+
+class StudentTraceCurrentResponse(BaseModel):
+    period: str
+    semester: int | None
+    program_id: str | None
+    program: str
+
+
+class StudentTraceResponse(BaseModel):
+    student_id: int
+    name: str
+    document: str | None
+    document_type: str | None
+    emails: list[str]
+    programs: list[ProgramOptionResponse]
+    current: StudentTraceCurrentResponse | None
+    """Del archivo de matriculados más reciente donde está."""
+    next_stage: str | None
+    stages: list[StudentTraceStageResponse]
+    evaluations: list[StudentTraceEvaluationResponse]
+    """De la más antigua a la más reciente."""
+
+
 # --- Revisión de CORHUILA -----------------------------------------------------
 
 

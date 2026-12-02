@@ -12,6 +12,9 @@ import { apiRequest, errorMessage } from '../../shared/js/api.js';
 import { addCell, populateSelect, setText } from '../../shared/js/dom.js';
 import { formatNumber, parsePositiveInteger } from '../../shared/js/format.js';
 import { semestersOf, splitPeriod, yearsOf } from '../../shared/js/periods.js';
+import { can } from '../../shared/js/permissions.js';
+
+const CAN_TRACE = can('view_programs');
 
 const COMPETENCIES = ['lectura_critica', 'competencias_ciudadanas', 'razonamiento_cuantitativo', 'ingles'];
 const LEVEL_KEYS = ['1', '2', '3', '4', 'sin-resultado'];
@@ -134,7 +137,17 @@ if (root) {
 
             const person = document.createElement('td');
             const name = document.createElement('strong');
-            name.textContent = student.name || 'Nombre no disponible';
+            if (CAN_TRACE && student.student_id) {
+                // Abre Trazabilidad → Por estudiante con sus pruebas una por una.
+                const link = document.createElement('a');
+                link.href = 'index.php?view=student_trace&student=' + encodeURIComponent(student.student_id);
+                link.className = 'students-trace-link';
+                link.title = 'Ver sus pruebas una por una';
+                link.textContent = student.name || 'Nombre no disponible';
+                name.appendChild(link);
+            } else {
+                name.textContent = student.name || 'Nombre no disponible';
+            }
             const email = document.createElement('small');
             email.textContent = student.email || 'Sin correo';
             person.append(name, email);

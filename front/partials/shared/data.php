@@ -103,6 +103,8 @@ const DASHBOARD_PERMISSIONS = [
     'compare' => ['view_results', 'view_programs'],
     'progress' => ['view_programs'],
     'progress_history' => ['view_programs'],
+    'trace_search' => ['view_programs'],
+    'trace_student' => ['view_programs'],
     'students' => ['view_students'],
     'enrollment' => ['manage_enrollment'],
     'catalog' => ['view_results'],
@@ -299,6 +301,31 @@ if ($resource === 'active') {
         dashboardJson(422, ['detail' => 'El programa seleccionado no es válido.']);
     }
     $endpoint = 'excel/dashboard/progress/' . rawurlencode($programId);
+    $params = [];
+} elseif ($resource === 'trace_search') {
+    // Trazabilidad por estudiante: buscar por nombre, documento o correo, o por programa.
+    $params = [];
+    $search = $_GET['search'] ?? '';
+    if (!is_string($search) || mb_strlen($search) > 120) {
+        dashboardJson(422, ['detail' => 'El texto de búsqueda es demasiado largo.']);
+    }
+    if (trim($search) !== '') {
+        $params['search'] = trim($search);
+    }
+    $programId = $_GET['program_id'] ?? '';
+    if ($programId !== '') {
+        if (!dashboardIdentifier($programId, '/^[1-9][0-9]{0,9}$/')) {
+            dashboardJson(422, ['detail' => 'El programa seleccionado no es válido.']);
+        }
+        $params['program_id'] = $programId;
+    }
+    $endpoint = 'excel/dashboard/trace/students';
+} elseif ($resource === 'trace_student') {
+    $studentId = $_GET['student_id'] ?? '';
+    if (!dashboardIdentifier($studentId, '/^[1-9][0-9]{0,9}$/')) {
+        dashboardJson(422, ['detail' => 'El estudiante seleccionado no es válido.']);
+    }
+    $endpoint = 'excel/dashboard/trace/students/' . $studentId;
     $params = [];
 } elseif ($resource === 'students') {
     // Módulo Estudiantes: estudiantes de los Excel por nivel, en un periodo

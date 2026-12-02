@@ -249,6 +249,12 @@ $vistas = [
         'style' => ['shared/style.css', 'programs/style.css'],
         'script' => 'partials/programs/js/main.js',
     ],
+    'student_trace' => [
+        'title' => 'Por estudiante',
+        'screen' => 'student_trace/screen.php',
+        'style' => ['shared/style.css', 'programs/style.css', 'student_trace/style.css'],
+        'script' => 'partials/student_trace/js/main.js',
+    ],
     'ese' => [
         'title' => 'ESE',
         'screen' => 'ese/screen.php',
@@ -355,6 +361,7 @@ $menuCompleto = [
         'icon' => '⇢',
         'items' => [
             ['view' => 'programs', 'label' => 'Progreso por programa', 'icon' => '▧', 'permission' => 'view_programs'],
+            ['view' => 'student_trace', 'label' => 'Por estudiante', 'icon' => '◉', 'permission' => 'view_programs'],
         ],
     ],
     [

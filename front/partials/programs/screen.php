@@ -72,6 +72,7 @@
     <section class="panel module-panel programs-panel" data-program-detail hidden>
         <div class="program-detail-heading">
             <button type="button" class="button button-secondary" data-program-back>← Todos los programas</button>
+            <a class="button button-primary" data-program-students href="index.php?view=student_trace">Ver sus estudiantes <span>→</span></a>
         </div>
         <div class="program-chart-wrap">
             <svg class="program-chart" data-program-chart role="img"></svg>

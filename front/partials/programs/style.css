@@ -18,7 +18,7 @@
 .programs-empty-search { color: #81909c; font-size: 11px; margin: 14px 2px 0; }
 .programs-panel .dashboard-note { margin-top: 14px; }
 
-.program-detail-heading { margin-bottom: 12px; }
+.program-detail-heading { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 12px; }
 .program-chart-wrap { margin-bottom: 16px; overflow-x: auto; }
 .program-chart { display: block; min-width: 560px; width: 100%; }
 .program-line { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5; }
