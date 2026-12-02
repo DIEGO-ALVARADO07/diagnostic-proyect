@@ -1,16 +1,36 @@
-/* Programas: ESE y CORHUILA de cada programa en un periodo. */
+/* Progreso por programa: M1 → M2 → CORHUILA → M3. */
 
 .programs-panel { padding: 18px 19px; }
-.programs-waiting { background: #fff8ec; border-radius: 8px; color: #8a5a1f; font-size: 11px; margin: 0 0 14px; padding: 10px 12px; }
-.programs-table th.programs-group { border-bottom: 1px solid #e4ebee; text-align: center; }
-.programs-table th.programs-group-ese { color: #2f6f9a; }
-.programs-table th.programs-group-corhuila { color: #2f7d5b; }
-.programs-table .programs-name { color: #25404f; font-weight: 600; }
-.programs-table .programs-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.programs-table .programs-muted, .programs-table .programs-waiting-cell { color: #9aa7b1; font-style: italic; white-space: nowrap; }
+.programs-info { background: #f3f8f6; border-radius: 8px; color: #3f5f52; font-size: 11px; margin: 0 0 14px; padding: 10px 12px; }
+.programs-table .programs-stage-head { text-align: left; }
+.programs-stage-head .programs-stage-name { color: #25404f; display: block; font-size: 10px; }
+.programs-stage-head small { color: #93a1ac; display: block; font-size: 8.5px; font-weight: 600; letter-spacing: 0; margin-top: 2px; }
+.programs-table td { vertical-align: top; }
+.programs-table .programs-name { color: #25404f; font-weight: 600; min-width: 180px; }
+.programs-name small.programs-tag { background: #eaf5ef; border-radius: 10px; color: #2f7d5b; display: inline-block; font-size: 8.5px; font-weight: 700; margin-left: 6px; padding: 2px 6px; }
+.programs-open { background: none; border: 0; color: #1f5f86; cursor: pointer; font: inherit; font-weight: 700; padding: 0; text-align: left; }
+.programs-open:hover { text-decoration: underline; }
+.programs-cell { min-width: 112px; }
+.programs-cell .programs-average { color: #25404f; display: block; font-size: 13px; font-variant-numeric: tabular-nums; }
+.programs-cell .programs-strict { color: #a8662a; display: block; font-size: 10px; font-weight: 700; margin-top: 2px; }
+.programs-cell .programs-count { color: #81909c; display: block; font-size: 9.5px; margin-top: 2px; }
+.programs-muted, .programs-waiting-cell { color: #9aa7b1; font-style: italic; white-space: nowrap; }
 .programs-empty-search { color: #81909c; font-size: 11px; margin: 14px 2px 0; }
 .programs-panel .dashboard-note { margin-top: 14px; }
 
-@media (max-width: 760px) {
-    .filter-controls.filter-controls-4 { grid-template-columns: 1fr 1fr; }
-}
+.program-detail-heading { margin-bottom: 12px; }
+.program-chart-wrap { margin-bottom: 16px; overflow-x: auto; }
+.program-chart { display: block; min-width: 560px; width: 100%; }
+.program-line { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5; }
+.program-point { fill: #fff; stroke-width: 2.5; }
+.program-line-0 { stroke: #2f6f9a; }
+.program-line-1 { stroke: #7a5ab8; }
+.program-line-2 { stroke: #14996a; }
+.program-line-3 { stroke: #c2702b; }
+.program-chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; }
+.program-legend-item { align-items: center; color: #4c6070; display: inline-flex; font-size: 10px; font-weight: 600; gap: 6px; }
+.program-legend-item i { border-radius: 2px; display: inline-block; height: 4px; width: 16px; }
+.program-legend-item i.program-line-0 { background: #2f6f9a; }
+.program-legend-item i.program-line-1 { background: #7a5ab8; }
+.program-legend-item i.program-line-2 { background: #14996a; }
+.program-legend-item i.program-line-3 { background: #c2702b; }

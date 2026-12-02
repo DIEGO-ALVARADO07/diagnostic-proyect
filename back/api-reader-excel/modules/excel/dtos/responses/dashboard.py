@@ -454,6 +454,73 @@ class DashboardCompareResponse(BaseModel):
     o no resultados en el periodo. ``None`` = ve todos."""
 
 
+# --- Progreso por programa (M1 → M2 → CORHUILA → M3) ---------------------------
+
+
+class ProgressStageResponse(BaseModel):
+    key: str
+    """``M1``, ``M2``, ``CORHUILA`` o ``M3``."""
+    label: str
+    source: str
+    moment: int | None
+    semesters: str
+    """Semestre(s) en que se debe presentar (``"1"``, ``"5 y 6"``)."""
+    loaded: bool
+    """Hay archivo de esa prueba en el periodo; si no, está "a la espera"."""
+
+
+class ProgressCellResponse(BaseModel):
+    """Una etapa de un programa en un periodo."""
+
+    presented: int
+    not_presented: int
+    """Filas del archivo marcadas como "no presentó"."""
+    expected: int | None
+    """Debían presentar según matriculados del periodo; ``None`` sin matriculados."""
+    absent: int | None
+    """No presentaron (cuentan 0 en el estricto); ``None`` sin matriculados."""
+    average: float | None
+    """Promedio del archivo (el mismo del Dashboard)."""
+    level: float | None
+    strict_average: float | None
+
+
+class ProgramProgressRowResponse(BaseModel):
+    program_id: str
+    name: str
+    stages: dict[str, ProgressCellResponse | None]
+    """Etapa → celda. Sin la llave: prueba a la espera. ``null``: sin resultados."""
+
+
+class ProgramProgressResponse(BaseModel):
+    period: str | None
+    periods: list[str]
+    enrollment_periods: list[str]
+    """Periodos con archivo de matriculados (los únicos con promedio estricto)."""
+    has_enrollment: bool
+    stages: list[ProgressStageResponse]
+    programs: list[ProgramProgressRowResponse]
+    scope_programs: list[ProgramOptionResponse] | None = None
+    unmatched_enrollment: int
+    """Matriculados en programas que aún no están en el catálogo (no se cuentan)."""
+    note: str
+
+
+class ProgramProgressPeriodResponse(BaseModel):
+    period: str
+    has_enrollment: bool
+    loaded: list[str]
+    stages: dict[str, ProgressCellResponse | None]
+
+
+class ProgramProgressHistoryResponse(BaseModel):
+    program: ProgramOptionResponse
+    stages: list[ProgressStageResponse]
+    periods: list[ProgramProgressPeriodResponse]
+    """Del más antiguo al más reciente."""
+    note: str
+
+
 # --- Revisión de CORHUILA -----------------------------------------------------
 
 

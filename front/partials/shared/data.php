@@ -101,6 +101,8 @@ const DASHBOARD_PERMISSIONS = [
     'courses' => ['view_courses'],
     'course_students' => ['view_courses'],
     'compare' => ['view_results', 'view_programs'],
+    'progress' => ['view_programs'],
+    'progress_history' => ['view_programs'],
     'students' => ['view_students'],
     'enrollment' => ['manage_enrollment'],
     'catalog' => ['view_results'],
@@ -279,6 +281,25 @@ if ($resource === 'active') {
         $params['program_id'] = $programId;
     }
     $endpoint = 'excel/dashboard/compare';
+} elseif ($resource === 'progress') {
+    // Progreso por programa (M1 → M2 → CORHUILA → M3) en un periodo.
+    $params = [];
+    $period = $_GET['period'] ?? '';
+    if ($period !== '') {
+        if (!dashboardIdentifier($period, DASHBOARD_PERIOD_PATTERN)) {
+            dashboardJson(422, ['detail' => 'El periodo seleccionado no es válido.']);
+        }
+        $params['period'] = $period;
+    }
+    $endpoint = 'excel/dashboard/progress';
+} elseif ($resource === 'progress_history') {
+    // Un programa periodo a periodo.
+    $programId = $_GET['program_id'] ?? '';
+    if (!dashboardIdentifier($programId, DASHBOARD_COMPARE_PROGRAM_PATTERN)) {
+        dashboardJson(422, ['detail' => 'El programa seleccionado no es válido.']);
+    }
+    $endpoint = 'excel/dashboard/progress/' . rawurlencode($programId);
+    $params = [];
 } elseif ($resource === 'students') {
     // Módulo Estudiantes: estudiantes de los Excel por nivel, en un periodo
     // (por defecto el último) o en todo el histórico (period=all).

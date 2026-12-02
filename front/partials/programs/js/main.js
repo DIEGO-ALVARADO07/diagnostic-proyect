@@ -1,22 +1,85 @@
-// Programas (roles, paso 2): ESE y CORHUILA de cada programa en un periodo.
+// Progreso por programa (roles, paso 3a): M1 → M2 → CORHUILA → M3.
 //
-// Usa GET /compare, el mismo cálculo del Dashboard. Para el decano y el
-// director de programa la API ya devuelve solo sus programas y, en
-// `scope_programs`, la lista completa de los suyos: así también aparecen los
-// que no tienen resultados en el periodo.
+// Vista general (GET /progress): un periodo, una fila por programa y una
+// columna por etapa. Cada celda trae el promedio del archivo, el estricto (los
+// que debían presentar según matriculados y no lo hicieron cuentan 0) y
+// "presentaron X de Y". Una etapa sin archivo en el periodo no viene en
+// `stages` ("A la espera"); una con archivo pero sin datos del programa viene
+// en null ("Sin resultados").
 //
-// Filtros: Año → Periodo → Momento (solo ESE), y búsqueda por nombre (en la
-// pantalla, sin volver a consultar).
+// Detalle (GET /progress/{id}): el programa periodo a periodo, con la gráfica.
+// Para el decano y el director de programa la API ya filtra sus programas.
 
 import { apiRequest, errorMessage } from '../../shared/js/api.js';
-import { addCell, populateSelect, setText, showState } from '../../shared/js/dom.js';
+import { populateSelect, setText, showState } from '../../shared/js/dom.js';
 import { formatNumber, numberOrNull } from '../../shared/js/format.js';
 import { semestersOf, splitPeriod, yearsOf } from '../../shared/js/periods.js';
+import { drawProgressChart } from './chart.js';
 
 const WITHOUT_PROGRAM = 'sin-programa';
 
 /** Texto sin tildes ni mayúsculas, para buscar. */
 const plain = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+const decimal = (value) => {
+    const number = numberOrNull(value);
+    return number === null ? '—' : number.toLocaleString('es-CO', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+};
+
+const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) {
+        node.className = className;
+    }
+    if (text !== undefined) {
+        node.textContent = text;
+    }
+    return node;
+};
+
+/** Encabezado: la primera columna y una por etapa, con su semestre. */
+const renderHead = (row, firstLabel, stages) => {
+    row.replaceChildren(element('th', '', firstLabel));
+    stages.forEach((stage) => {
+        const th = element('th', 'programs-stage-head');
+        th.append(
+            element('span', 'programs-stage-name', stage.key === 'CORHUILA' ? 'CORHUILA' : stage.key),
+            element('small', '', 'Semestre ' + stage.semesters)
+        );
+        th.title = stage.label + ': deben presentarla los de semestre ' + stage.semesters + '.';
+        row.appendChild(th);
+    });
+};
+
+/** Una celda de etapa: promedio, estricto y presentaron de los que debían. */
+const stageCell = (cell, loaded) => {
+    const td = element('td', 'programs-cell');
+    if (!loaded) {
+        td.appendChild(element('span', 'programs-waiting-cell', 'A la espera'));
+        return td;
+    }
+    if (!cell) {
+        td.appendChild(element('span', 'programs-muted', 'Sin resultados'));
+        return td;
+    }
+    td.appendChild(element('strong', 'programs-average', decimal(cell.average)));
+    if (cell.strict_average !== null && cell.strict_average !== undefined) {
+        const strict = element('span', 'programs-strict', 'Estricto ' + decimal(cell.strict_average));
+        strict.title = 'Los que debían presentar y no lo hicieron cuentan 0.';
+        td.appendChild(strict);
+    }
+    const total = cell.absent === null || cell.absent === undefined
+        ? cell.presented + cell.not_presented
+        : cell.presented + cell.absent;
+    const count = element('small', 'programs-count',
+        formatNumber(cell.presented) + ' de ' + formatNumber(total) + ' presentaron');
+    count.title = cell.absent === null || cell.absent === undefined
+        ? 'Sin matriculados del periodo: el total es el del archivo.'
+        : 'Debían presentar ' + formatNumber(cell.expected) + ' según matriculados; ' +
+            formatNumber(cell.absent) + ' no presentaron.';
+    td.appendChild(count);
+    return td;
+};
 
 const root = document.querySelector('[data-programs]');
 
@@ -26,142 +89,39 @@ if (root) {
         errorBox: root.querySelector('[data-programs-error]'),
         noImport: root.querySelector('[data-programs-empty]'),
         content: root.querySelector('[data-programs-content]'),
+        detail: root.querySelector('[data-program-detail]'),
+        filters: root.querySelector('[data-programs-filters]'),
         year: root.querySelector('[data-programs-year]'),
         semester: root.querySelector('[data-programs-semester]'),
-        moment: root.querySelector('[data-programs-moment]'),
         search: root.querySelector('[data-programs-search]'),
-        rows: root.querySelector('[data-programs-rows]'),
-        filters: root.querySelector('[data-programs-filters]')
+        rows: root.querySelector('[data-programs-rows]')
     };
     const state = {
         period: root.dataset.period || '',
-        moment: root.dataset.moment || '',
+        programId: root.dataset.program || '',
         response: null,
         requestNumber: 0
     };
 
-    const updateUrl = () => {
+    /** Muestra un estado; el detalle se maneja aparte de showState. */
+    const show = (name) => {
+        showState(elements, name === 'detail' ? 'none' : name);
+        elements.detail.hidden = name !== 'detail';
+        elements.filters.hidden = name !== 'content';
+    };
+
+    const updateUrl = (push) => {
         const url = new URL('index.php', window.location.href);
         url.searchParams.set('view', 'programs');
         if (state.period) {
             url.searchParams.set('period', state.period);
         }
-        if (state.moment) {
-            url.searchParams.set('moment', state.moment);
+        if (state.programId) {
+            url.searchParams.set('program', state.programId);
         }
-        window.history.replaceState({}, '', url);
+        window.history[push ? 'pushState' : 'replaceState']({}, '', url);
     };
 
-    const fillFilters = (response) => {
-        const periods = response.filters.periods;
-        const current = splitPeriod(response.period);
-        populateSelect(elements.year, yearsOf(periods).map((year) => ({ value: year, label: year })), current.year, null);
-        populateSelect(
-            elements.semester,
-            semestersOf(periods, current.year).map((semester) => ({
-                value: semester,
-                label: 'Periodo ' + semester + ' (' + current.year + '-' + semester + ')'
-            })),
-            current.semester,
-            null
-        );
-        populateSelect(
-            elements.moment,
-            response.filters.moments.map((moment) => ({ value: moment, label: 'Momento ' + moment })),
-            state.moment,
-            'Todos'
-        );
-    };
-
-    /** Una fila por programa: los del alcance (si lo hay) y los que tienen resultados. */
-    const programRows = (response) => {
-        const rows = new Map();
-        const row = (id, name) => {
-            if (!rows.has(id)) {
-                rows.set(id, { id: id, name: name, ese: null, corhuila: null });
-            }
-            return rows.get(id);
-        };
-        (response.scope_programs || []).forEach((program) => row(program.program_id, program.name));
-        ['ese', 'corhuila'].forEach((side) => {
-            (response[side] ? response[side].programs : []).forEach((program) => {
-                row(program.program_id, program.name)[side] = program.metrics;
-            });
-        });
-        return Array.from(rows.values()).sort((a, b) =>
-            (a.id === WITHOUT_PROGRAM) - (b.id === WITHOUT_PROGRAM) || a.name.localeCompare(b.name, 'es'));
-    };
-
-    const decimal = (value) => {
-        const number = numberOrNull(value);
-        return number === null ? '—' : number.toLocaleString('es-CO', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-    };
-
-    /** Promedio, nivel y "presentaron de total" de una prueba; vacío si no hay archivo. */
-    const addSideCells = (tableRow, loaded, metrics) => {
-        if (!loaded) {
-            addCell(tableRow, 'A la espera', 'programs-waiting-cell');
-            addCell(tableRow, '');
-            addCell(tableRow, '');
-            return;
-        }
-        if (!metrics) {
-            addCell(tableRow, 'Sin resultados', 'programs-muted');
-            addCell(tableRow, '');
-            addCell(tableRow, '');
-            return;
-        }
-        addCell(tableRow, decimal(metrics.average_general), 'programs-number');
-        addCell(tableRow, decimal(metrics.average_level), 'programs-number');
-        const total = metrics.presentations + metrics.not_presented_records;
-        addCell(tableRow, formatNumber(metrics.presentations) + ' de ' + formatNumber(total), 'programs-number');
-    };
-
-    const renderRows = () => {
-        const response = state.response;
-        const query = plain(elements.search.value.trim());
-        const rows = programRows(response).filter((item) => plain(item.name).includes(query));
-        elements.rows.replaceChildren();
-        rows.forEach((item) => {
-            const tableRow = document.createElement('tr');
-            addCell(tableRow, item.name, 'programs-name');
-            addSideCells(tableRow, Boolean(response.ese), item.ese);
-            addSideCells(tableRow, Boolean(response.corhuila), item.corhuila);
-            elements.rows.appendChild(tableRow);
-        });
-        root.querySelector('[data-programs-no-match]').hidden = rows.length > 0 || !query;
-    };
-
-    const render = (response) => {
-        fillFilters(response);
-        const scoped = Array.isArray(response.scope_programs);
-        const total = programRows(response).filter((item) => item.id !== WITHOUT_PROGRAM).length;
-        setText(root, '[data-programs-total]', formatNumber(total) + (total === 1 ? ' programa' : ' programas'));
-        setText(root, '[data-programs-intro]', scoped
-            ? 'Resultados de ESE y CORHUILA de tus programas en el periodo.'
-            : 'Resultados de ESE y CORHUILA de cada programa en el periodo.');
-        setText(root, '[data-programs-context]', [
-            'Periodo: ' + response.period,
-            'ESE: ' + (state.moment ? 'Momento ' + state.moment : 'todos los momentos'),
-            'CORHUILA: momento único'
-        ].join(' · '));
-
-        const waiting = [];
-        if (!response.ese) {
-            waiting.push('ESE');
-        }
-        if (!response.corhuila) {
-            waiting.push('CORHUILA');
-        }
-        const waitingNote = root.querySelector('[data-programs-waiting]');
-        waitingNote.hidden = waiting.length === 0;
-        waitingNote.textContent = 'A la espera del archivo de ' + waiting.join(' y ') +
-            ' de ' + response.period + '. Aparecerá aquí cuando el director de currículo lo cargue.';
-        setText(root, '[data-programs-note]', response.note ? 'Nota: ' + response.note : '');
-        renderRows();
-    };
-
-    /** Sin programas asignados, o sin archivos cargados: un aviso en lugar de la tabla. */
     const showEmpty = (title, message, allowUpload) => {
         setText(root, '[data-programs-empty-title]', title);
         setText(root, '[data-programs-empty-message]', message);
@@ -170,15 +130,82 @@ if (root) {
             upload.hidden = !allowUpload;
         }
         setText(root, '[data-programs-total]', '');
-        // Sin periodos no hay nada que filtrar.
-        elements.filters.hidden = true;
-        showState(elements, 'empty');
+        show('empty');
     };
 
-    const load = () => {
+    // --- Vista general -------------------------------------------------------
+
+    const fillFilters = (response) => {
+        const current = splitPeriod(response.period);
+        populateSelect(elements.year, yearsOf(response.periods).map((year) => ({ value: year, label: year })), current.year, null);
+        populateSelect(
+            elements.semester,
+            semestersOf(response.periods, current.year).map((semester) => ({
+                value: semester,
+                label: 'Periodo ' + semester + ' (' + current.year + '-' + semester + ')'
+            })),
+            current.semester,
+            null
+        );
+    };
+
+    const renderRows = () => {
+        const response = state.response;
+        const loaded = new Set(response.stages.filter((stage) => stage.loaded).map((stage) => stage.key));
+        const query = plain(elements.search.value.trim());
+        const rows = response.programs.filter((program) => plain(program.name).includes(query));
+        elements.rows.replaceChildren();
+        rows.forEach((program) => {
+            const tr = document.createElement('tr');
+            const name = element('td', 'programs-name');
+            if (program.program_id === WITHOUT_PROGRAM) {
+                name.textContent = program.name;
+            } else {
+                const open = element('button', 'programs-open', program.name);
+                open.type = 'button';
+                open.title = 'Ver ' + program.name + ' periodo a periodo';
+                open.addEventListener('click', () => openProgram(program.program_id));
+                name.appendChild(open);
+            }
+            tr.appendChild(name);
+            response.stages.forEach((stage) => {
+                tr.appendChild(stageCell(program.stages[stage.key], loaded.has(stage.key)));
+            });
+            elements.rows.appendChild(tr);
+        });
+        root.querySelector('[data-programs-no-match]').hidden = rows.length > 0 || !query;
+    };
+
+    const renderOverview = (response) => {
+        fillFilters(response);
+        renderHead(root.querySelector('[data-programs-head]'), 'PROGRAMA', response.stages);
+        const scoped = Array.isArray(response.scope_programs);
+        const total = response.programs.filter((program) => program.program_id !== WITHOUT_PROGRAM).length;
+        setText(root, '[data-programs-title]', 'Progreso por programa');
+        setText(root, '[data-programs-total]', formatNumber(total) + (total === 1 ? ' programa' : ' programas'));
+        setText(root, '[data-programs-intro]', scoped
+            ? 'Tus programas en las cuatro pruebas de la carrera: M1 → M2 → CORHUILA → M3.'
+            : 'Cada programa en las cuatro pruebas de la carrera: M1 → M2 → CORHUILA → M3.');
+        const waiting = response.stages.filter((stage) => !stage.loaded).map((stage) => stage.key);
+        setText(root, '[data-programs-context]', 'Periodo: ' + response.period +
+            (waiting.length ? ' · A la espera: ' + waiting.join(', ') : ''));
+
+        let info = response.has_enrollment
+            ? 'Con matriculados de ' + response.period + ': se muestra quiénes debían presentar y el promedio estricto.'
+            : 'Sin matriculados de ' + response.period + ': solo el promedio del archivo, sin el estricto.';
+        if (response.unmatched_enrollment) {
+            info += ' ' + formatNumber(response.unmatched_enrollment) +
+                ' matriculados están en programas que todavía no aparecen en ningún archivo y no se cuentan.';
+        }
+        setText(root, '[data-programs-enrollment]', info);
+        setText(root, '[data-programs-note]', response.note ? 'Nota: ' + response.note : '');
+        renderRows();
+    };
+
+    const loadOverview = () => {
         const requestNumber = ++state.requestNumber;
-        showState(elements, 'loading');
-        apiRequest({ resource: 'compare', period: state.period, moment: state.moment }).then((response) => {
+        show('loading');
+        apiRequest({ resource: 'progress', period: state.period }).then((response) => {
             if (requestNumber !== state.requestNumber) {
                 return;
             }
@@ -198,49 +225,91 @@ if (root) {
                 );
                 return;
             }
-            // Un periodo o momento de la URL que ya no existe se quita.
-            if (state.period && !response.filters.periods.includes(state.period)) {
-                state.period = '';
-                load();
-                return;
-            }
-            if (state.moment && !response.filters.moments.includes(Number(state.moment))) {
-                state.moment = '';
-                load();
-                return;
-            }
             state.response = response;
             state.period = response.period;
-            elements.filters.hidden = false;
-            showState(elements, 'content');
-            render(response);
-            updateUrl();
+            show('content');
+            renderOverview(response);
+            updateUrl(false);
         }).catch((error) => {
             if (requestNumber !== state.requestNumber) {
                 return;
             }
             setText(root, '[data-programs-error-message]', errorMessage(error));
-            showState(elements, 'error');
+            show('error');
         });
     };
 
-    // Cambiar de año elige su periodo más reciente; cambiar de periodo quita el
-    // momento, porque cada periodo tiene sus propios momentos.
+    // --- Detalle de un programa -------------------------------------------------
+
+    const renderDetail = (history) => {
+        setText(root, '[data-programs-title]', history.program.name);
+        setText(root, '[data-programs-intro]', 'Periodo a periodo en M1 → M2 → CORHUILA → M3. El estricto solo aparece en los periodos con matriculados.');
+        setText(root, '[data-programs-total]', formatNumber(history.periods.length) + (history.periods.length === 1 ? ' periodo' : ' periodos'));
+        drawProgressChart(
+            root.querySelector('[data-program-chart]'),
+            root.querySelector('[data-program-chart-empty]'),
+            root.querySelector('[data-program-legend]'),
+            history.periods,
+            history.stages
+        );
+        renderHead(root.querySelector('[data-program-head]'), 'PERIODO', history.stages);
+        const body = root.querySelector('[data-program-rows]');
+        body.replaceChildren();
+        // Del más reciente al más antiguo en la tabla; la gráfica va en orden de tiempo.
+        history.periods.slice().reverse().forEach((row) => {
+            const tr = document.createElement('tr');
+            const period = element('td', 'programs-name', row.period);
+            if (row.has_enrollment) {
+                period.appendChild(element('small', 'programs-tag', 'con matriculados'));
+            }
+            tr.appendChild(period);
+            history.stages.forEach((stage) => {
+                tr.appendChild(stageCell(row.stages[stage.key], row.loaded.includes(stage.key)));
+            });
+            body.appendChild(tr);
+        });
+        setText(root, '[data-program-note]', history.note ? 'Nota: ' + history.note : '');
+    };
+
+    const loadDetail = () => {
+        const requestNumber = ++state.requestNumber;
+        show('loading');
+        apiRequest({ resource: 'progress_history', program_id: state.programId }).then((history) => {
+            if (requestNumber !== state.requestNumber) {
+                return;
+            }
+            show('detail');
+            renderDetail(history);
+        }).catch((error) => {
+            if (requestNumber !== state.requestNumber) {
+                return;
+            }
+            setText(root, '[data-programs-error-message]', errorMessage(error));
+            show('error');
+        });
+    };
+
+    const load = () => (state.programId ? loadDetail() : loadOverview());
+
+    function openProgram(programId) {
+        state.programId = programId;
+        updateUrl(true);
+        window.scrollTo(0, 0);
+        loadDetail();
+    }
+
+    // --- Eventos -------------------------------------------------------------
+
+    // Cambiar de año elige su periodo más reciente.
     elements.year.addEventListener('change', () => {
-        const periods = state.response ? state.response.filters.periods : [];
+        const periods = state.response ? state.response.periods : [];
         const semester = semestersOf(periods, elements.year.value)[0];
         state.period = semester ? elements.year.value + '-' + semester : '';
-        state.moment = '';
-        load();
+        loadOverview();
     });
     elements.semester.addEventListener('change', () => {
         state.period = elements.year.value + '-' + elements.semester.value;
-        state.moment = '';
-        load();
-    });
-    elements.moment.addEventListener('change', () => {
-        state.moment = elements.moment.value;
-        load();
+        loadOverview();
     });
     elements.search.addEventListener('input', () => {
         if (state.response) {
@@ -249,11 +318,22 @@ if (root) {
     });
     root.querySelector('[data-programs-reset]').addEventListener('click', () => {
         state.period = '';
-        state.moment = '';
         elements.search.value = '';
-        load();
+        loadOverview();
+    });
+    root.querySelector('[data-program-back]').addEventListener('click', () => {
+        state.programId = '';
+        updateUrl(true);
+        loadOverview();
     });
     root.querySelector('[data-programs-retry]').addEventListener('click', load);
+    // Atrás / adelante del navegador: entrar y salir de un programa.
+    window.addEventListener('popstate', () => {
+        const params = new URL(window.location.href).searchParams;
+        state.programId = params.get('program') || '';
+        state.period = params.get('period') || state.period;
+        load();
+    });
 
     load();
 }

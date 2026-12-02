@@ -244,7 +244,7 @@ $vistas = [
         'script' => 'partials/dashboard/js/main.js',
     ],
     'programs' => [
-        'title' => 'Programas',
+        'title' => 'Progreso por programa',
         'screen' => 'programs/screen.php',
         'style' => ['shared/style.css', 'programs/style.css'],
         'script' => 'partials/programs/js/main.js',
@@ -341,12 +341,20 @@ $menuCompleto = [
         'items' => [
             // Primero: sin los matriculados del periodo no se pueden trabajar los otros Excel.
             ['view' => 'enrollment', 'label' => 'Matriculados', 'icon' => '▦', 'permission' => 'manage_enrollment'],
-            ['view' => 'programs', 'label' => 'Programas', 'icon' => '▧', 'permission' => 'view_programs'],
             ['view' => 'ese', 'label' => 'ESE', 'icon' => '▥', 'permission' => 'view_results'],
             ['view' => 'corhuila', 'label' => 'CORHUILA', 'icon' => '◧', 'permission' => 'view_results'],
             ['view' => 'report', 'label' => 'Importar Excel', 'icon' => '↑', 'permission' => 'upload_excel'],
             ['view' => 'students', 'label' => 'Estudiantes', 'icon' => '♧', 'permission' => 'view_students'],
             ['view' => 'courses', 'label' => 'Cursos', 'icon' => '◫', 'permission' => 'view_courses'],
+        ],
+    ],
+    [
+        // Trazabilidad M1 → M2 → CORHUILA → M3. El decano y el director de
+        // programa la ven con solo sus programas (la API aplica el alcance).
+        'group' => 'Trazabilidad',
+        'icon' => '⇢',
+        'items' => [
+            ['view' => 'programs', 'label' => 'Progreso por programa', 'icon' => '▧', 'permission' => 'view_programs'],
         ],
     ],
     [
@@ -408,8 +416,8 @@ function vistasDelMenu(array $menu): array {
     return $vistasMenu;
 }
 $vistasPermitidas = vistasDelMenu($menu);
-// Sin vista en la URL se abre la primera del menú: el Dashboard, o Programas
-// para el decano y el director de programa.
+// Sin vista en la URL se abre la primera del menú: el Dashboard, o Progreso
+// por programa para el decano y el director de programa.
 $vistaInicio = $vistasPermitidas[0] ?? 'profile';
 $vistaSolicitada = $_GET['view'] ?? $vistaInicio;
 $vistaSolicitada = is_string($vistaSolicitada) ? $vistaSolicitada : $vistaInicio;

@@ -24,6 +24,8 @@ from modules.excel.dtos.responses.dashboard import (
     CorhuilaResolveResponse,
     DashboardCompareResponse,
     DashboardStudentResponse,
+    ProgramProgressHistoryResponse,
+    ProgramProgressResponse,
     ProgramCatalogResponse,
     ProgramLookupResponse,
     ReviewStudentResponse,
@@ -244,6 +246,41 @@ async def get_dashboard_compare(
     scope = await run_in_threadpool(program_scope, db, account)
     return await run_in_threadpool(
         dashboard_service.compare, db, moment, program_id, period, scope
+    )
+
+
+@router.get(
+    "/dashboard/progress",
+    response_model=ProgramProgressResponse,
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_PROGRAMS))],
+)
+async def get_program_progress(
+    db: DbSession,
+    account: CurrentAccount,
+    period: str | None = Query(default=None, pattern=PERIOD_PATTERN),
+) -> ProgramProgressResponse:
+    """Progreso por programa en un periodo: M1 → M2 → CORHUILA → M3.
+
+    Cada etapa trae el promedio del archivo y, si hay matriculados del
+    periodo, el promedio estricto (los que debían presentar y no lo hicieron
+    cuentan 0). El decano y el director de programa solo reciben los suyos.
+    """
+    scope = await run_in_threadpool(program_scope, db, account)
+    return await run_in_threadpool(dashboard_service.progress.overview, db, period, scope)
+
+
+@router.get(
+    "/dashboard/progress/{program_id}",
+    response_model=ProgramProgressHistoryResponse,
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_PROGRAMS))],
+)
+async def get_program_progress_history(
+    db: DbSession, account: CurrentAccount, program_id: str
+) -> ProgramProgressHistoryResponse:
+    """Un programa periodo a periodo, con las mismas etapas. ``404`` fuera del alcance."""
+    scope = await run_in_threadpool(program_scope, db, account)
+    return await run_in_threadpool(
+        dashboard_service.progress.history, db, program_id, scope
     )
 
 

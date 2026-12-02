@@ -182,7 +182,7 @@ class DashboardCompareService:
             worst_program=_worst_program(filtered, program_names),
             lowest_common_competency=_lowest_common_competency(side_responses),
             note=COMPETENCY_NOTE,
-            scope_programs=_scope_programs(db, scope),
+            scope_programs=scope_program_options(db, scope),
         )
 
     @staticmethod
@@ -225,7 +225,7 @@ class DashboardCompareService:
         )
 
 
-def _scope_programs(
+def scope_program_options(
     db: Session, scope: frozenset[str] | None
 ) -> list[ProgramOptionResponse] | None:
     """Los programas del alcance con su nombre del catálogo, en orden alfabético."""
