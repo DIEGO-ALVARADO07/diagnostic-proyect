@@ -132,4 +132,5 @@ El `downgrade` borra las tablas nuevas, devuelve `director_curriculo` a `instruc
   - `tests/support.py`: `required_access` lee qué permiso exige cada ruta.
 - `test_auth.py`, `test_courses.py`, `test_dashboard.py`, `test_enrollment.py` y `test_excel.py` revisan el permiso de cada ruta.
 - La migración se probó en SQLite: subir, comparar con los modelos y bajar.
-- **Pendiente:** aplicarla en MySQL. El primer intento no llegó a migrar: el respaldo falló porque MySQL estaba apagado. Tampoco se probó en el navegador.
+- **MySQL local:** respaldo `antes-0014` y migración aplicados el 2 de diciembre. Quedaron 6 roles, 18 permisos y 41 asignaciones; la cuenta de instructor pasó a `director_curriculo` y conserva el inicio de sesión y los mismos permisos. El superadmin entra igual.
+- **Pendiente:** probar en el navegador.
