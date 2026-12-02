@@ -2,7 +2,7 @@
 
 **Fecha:** 2 de diciembre de 2026
 **Fase:** Roles 1a (backend)
-**Rama de código:** `dev` (commit `1ca91ee`)
+**Rama de código:** `dev` (commit `01fdfdd`)
 
 ## Por qué
 

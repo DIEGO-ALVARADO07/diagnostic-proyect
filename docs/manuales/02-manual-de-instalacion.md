@@ -2,7 +2,7 @@
 
 **Sistema:** Diagnóstico académico — comparación ESE + CORHUILA
 **Para:** quien instala el sistema en un equipo o servidor Windows
-**Versión:** 27 de noviembre de 2026 (rama `dev`, commit `543d7fb`)
+**Versión:** 27 de noviembre de 2026 (rama `dev`, commit `0ffbdbc`)
 
 Este manual lleva desde un equipo vacío hasta el sistema funcionando. Todos los comandos son de **PowerShell**. La versión técnica, con todos los detalles, está en [Instalación, uso y operación](../03-instalacion-y-operacion.md).
 

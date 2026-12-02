@@ -2,7 +2,7 @@
 
 **Sistema:** Diagnóstico académico — comparación ESE + CORHUILA
 **Para:** desarrolladores y responsables técnicos
-**Versión:** 27 de noviembre de 2026 (rama `dev`, commit `543d7fb`)
+**Versión:** 27 de noviembre de 2026 (rama `dev`, commit `0ffbdbc`)
 
 Documentos de referencia:
 - [Arquitectura](../02-arquitectura.md), [API](../04-api.md), [Tecnologías y datos](../05-tecnologias-y-datos.md), [Seguridad y migraciones](../06-seguridad-y-migraciones.md), [Pruebas y desarrollo](../07-pruebas-y-desarrollo.md), [Frontend](../08-frontend.md) y [Flujo del dashboard](../09-flujo-dashboard-academico.md);

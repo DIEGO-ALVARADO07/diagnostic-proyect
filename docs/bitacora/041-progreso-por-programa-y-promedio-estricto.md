@@ -2,7 +2,7 @@
 
 **Fecha:** 2 de diciembre de 2026
 **Fase:** Roles 3a
-**Rama de código:** `dev` (commit `01ecfd9`)
+**Rama de código:** `dev` (commit `c5ead2b`)
 
 ## Por qué
 

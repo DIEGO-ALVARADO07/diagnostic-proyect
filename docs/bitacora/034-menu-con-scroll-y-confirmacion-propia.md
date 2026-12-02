@@ -2,7 +2,7 @@
 
 **Fecha:** 26 de noviembre de 2026
 **Fase:** interfaz
-**Rama de código:** `dev` (commit `a914c58`)
+**Rama de código:** `dev` (commit `aad5b3c`)
 
 ## Por qué
 

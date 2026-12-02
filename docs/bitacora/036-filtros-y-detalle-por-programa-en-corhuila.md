@@ -2,7 +2,7 @@
 
 **Fecha:** 27 de noviembre de 2026
 **Fase:** 15
-**Rama de código:** `dev` (commit `543d7fb`)
+**Rama de código:** `dev` (commit `0ffbdbc`)
 
 ## Por qué
 

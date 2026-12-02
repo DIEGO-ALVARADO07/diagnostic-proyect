@@ -1,6 +1,6 @@
 # Documentación del proyecto
 
-> Actualizada el 27 de noviembre de 2026. El código está en la rama `dev` (HEAD `543d7fb`); esta rama `docs` solo contiene documentación.
+> Actualizada el 27 de noviembre de 2026. El código está en la rama `dev` (HEAD `0ffbdbc`); esta rama `docs` solo contiene documentación.
 
 > El proyecto compara dos pruebas, **ESE** (histórico por momentos) y **CORHUILA** (un archivo por periodo), con una escala común de niveles, y arma **cursos por nivel y materia** a partir de los estudiantes de los Excel. Para empezar, lee los [**manuales**](manuales/README.md).
 

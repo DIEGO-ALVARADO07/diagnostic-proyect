@@ -1,6 +1,6 @@
 # Manuales del sistema
 
-> Diagnóstico académico — comparación ESE + CORHUILA. Versión del 2 de diciembre de 2026 (rama `dev`, commit `1ca91ee`).
+> Diagnóstico académico — comparación ESE + CORHUILA. Versión del 2 de diciembre de 2026 (rama `dev`, commit `01fdfdd`).
 
 | Manual | Para quién | Qué encuentras |
 |---|---|---|

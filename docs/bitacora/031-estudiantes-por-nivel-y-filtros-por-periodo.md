@@ -2,7 +2,7 @@
 
 **Fecha:** 26 de noviembre de 2026
 **Fase:** 13a
-**Rama de código:** `dev` (commit `b3acc77`)
+**Rama de código:** `dev` (commit `73f7949`)
 
 ## Cambio de negocio
 

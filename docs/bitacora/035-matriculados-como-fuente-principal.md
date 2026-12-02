@@ -2,7 +2,7 @@
 
 **Fecha:** 27 de noviembre de 2026
 **Fase:** 14 (14a: módulo Matriculados · 14b: cruce con CORHUILA)
-**Rama de código:** `dev` (commit `ac61c9b`)
+**Rama de código:** `dev` (commit `6ae0a75`)
 
 ## Por qué
 

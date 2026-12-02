@@ -1,6 +1,6 @@
 # Instalación, uso y operación
 
-> Actualizado el 27 de noviembre de 2026 (código en la rama `dev`, commit `543d7fb`). Versión paso a paso para personas no técnicas: [Manual de instalación](manuales/02-manual-de-instalacion.md).
+> Actualizado el 27 de noviembre de 2026 (código en la rama `dev`, commit `0ffbdbc`). Versión paso a paso para personas no técnicas: [Manual de instalación](manuales/02-manual-de-instalacion.md).
 
 
 Esta guía lleva desde un equipo vacío hasta usar el dashboard: instalar, configurar, crear la base, arrancar la API y el frontend, importar el Excel y mantener el sistema actualizado. Todos los comandos son de **PowerShell en Windows**.

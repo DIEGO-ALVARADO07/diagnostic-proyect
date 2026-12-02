@@ -1,6 +1,6 @@
 # API y contratos HTTP
 
-> Actualizado el 2 de diciembre de 2026 (rama `dev`, commit `1ca91ee`).
+> Actualizado el 2 de diciembre de 2026 (rama `dev`, commit `01fdfdd`).
 
 La especificación OpenAPI está en `/openapi.json` y Swagger UI en `/docs` mientras la API esté en ejecución. Ahí están todos los campos de cada respuesta; este documento resume qué hace cada ruta y quién puede usarla.
 
