@@ -3,7 +3,10 @@ from alembic import context
 from core.database import engine
 from core.orm import Base
 from modules.security.entities.access_token import AccessToken
-from modules.security.entities.account import Account
+from modules.security.entities.account import Account, AccountFaculty, AccountProgram
+from modules.security.entities.role import Permission, Role, RolePermission
+from modules.faculties.entities import Faculty, FacultyProgram
+from modules.audit.entities import DeletionRecord
 from modules.excel.entities.academic import (
     AcademicProgram,
     AcademicProgramAlias,
@@ -26,6 +29,14 @@ _IMPORTED_MODELS = (
     CourseEnrollment,
     AccessToken,
     Account,
+    AccountFaculty,
+    AccountProgram,
+    Permission,
+    Role,
+    RolePermission,
+    Faculty,
+    FacultyProgram,
+    DeletionRecord,
     AcademicProgram,
     AcademicProgramAlias,
     AcademicResult,

@@ -74,8 +74,8 @@ class DashboardImportService:
         self.corhuila_repository = CorhuilaWorkbookRepository()
         self.corhuila_processor = CorhuilaProcessor()
 
-    def validate_upload(self, filename: str, account: Account) -> str:
-        return self.excel_service.validate_upload(filename, account)
+    def validate_upload(self, filename: str) -> str:
+        return self.excel_service.validate_upload(filename)
 
     def import_workbook(
         self,
@@ -100,7 +100,7 @@ class DashboardImportService:
                 HTTPStatus.UNPROCESSABLE_ENTITY,
                 "Una importación de CORHUILA requiere el periodo (AAAA-1 o AAAA-2).",
             )
-        safe_filename = self.validate_upload(request.filename, account)
+        safe_filename = self.validate_upload(request.filename)
         if len(request.content) > MAX_UPLOAD_BYTES:
             raise ApplicationError(
                 HTTPStatus.REQUEST_ENTITY_TOO_LARGE,

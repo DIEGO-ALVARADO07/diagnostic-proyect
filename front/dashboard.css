@@ -124,7 +124,8 @@ tbody tr:hover { background: #fbfdfc; }
 .person-cell small { color: #91a0aa; font-size: 10px; margin-top: 2px; }
 .role-badge { background: #edf5f0; border-radius: 20px; color: #3a795d; display: inline-block; font-size: 9px; font-weight: 700; padding: 4px 9px; white-space: nowrap; }
 .role-superadmin { background: #eef2f6; color: #50677b; }
-.role-instructor { background: #e8f4f6; color: #397982; }
+.role-director_curriculo { background: #e8f4f6; color: #397982; }
+.role-directivo, .role-decano, .role-director_programa { background: #f3eef8; color: #6b5486; }
 .role-estudiante { background: #eaf7f0; color: #39886a; }
 .active-state { align-items: center; color: #448764; display: inline-flex; font-size: 10px; gap: 6px; white-space: nowrap; }
 .active-state i, .status-dot { background: #35ad78; border-radius: 50%; display: inline-block; height: 7px; width: 7px; }

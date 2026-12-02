@@ -1,15 +1,25 @@
-"""Security module ORM entities."""
+"""Entidades del módulo de seguridad: cuentas, roles, permisos y sesiones.
 
+Importar este paquete registra también las tablas a las que apuntan sus
+llaves (facultades, programas y el registro de eliminaciones), para que
+``Base.metadata.create_all`` funcione con solo importar las cuentas.
+"""
+
+from modules.audit.entities import DeletionRecord
 from modules.security.entities.access_token import AccessToken
-from modules.security.entities.account import Account
-from modules.security.entities.permission import Permission
-from modules.security.entities.role import ROLE_PERMISSIONS, Role, has_permission
+from modules.security.entities.account import Account, AccountFaculty, AccountProgram
+from modules.security.entities.permission import Permission, PermissionCode
+from modules.security.entities.role import Role, RoleCode, RolePermission
 
 __all__ = [
     "AccessToken",
     "Account",
+    "AccountFaculty",
+    "AccountProgram",
+    "DeletionRecord",
     "Permission",
-    "ROLE_PERMISSIONS",
+    "PermissionCode",
     "Role",
-    "has_permission",
+    "RoleCode",
+    "RolePermission",
 ]

@@ -13,7 +13,7 @@ class ImportStatus(StrEnum):
     VALIDATED = "VALIDATED"
     """Datos guardados, aún sin activar (estado transitorio dentro de la transacción)."""
     ACTIVE = "ACTIVE"
-    """Instantánea que ven instructores y superadmin."""
+    """Instantánea que ven todos los que tienen permiso de ver resultados."""
     HISTORICAL = "HISTORICAL"
     """Instantánea anterior; solo la consulta el superadmin."""
     FAILED = "FAILED"

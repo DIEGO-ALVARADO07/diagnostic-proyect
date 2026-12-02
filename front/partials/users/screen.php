@@ -10,8 +10,8 @@
 <section class="panel module-panel">
     <div class="list-summary">
         <div><strong><?= count($usuarios) ?></strong><span>cuentas en este listado</span></div>
-        <div><strong><?= count($estudiantes) ?></strong><span>estudiantes</span></div>
-        <div><strong><?= $cantidadInstructores ?></strong><span>instructores</span></div>
+        <div><strong><?= $cantidadDirectivos ?></strong><span>directivos</span></div>
+        <div><strong><?= $cantidadDirectoresCurriculo ?></strong><span>directores de currículo</span></div>
     </div>
 
     <?php if ($errorUsuarios): ?>
@@ -21,9 +21,9 @@
             <label class="search-box"><span>⌕</span><input type="search" data-table-search placeholder="Buscar por nombre, correo o usuario"></label>
             <select class="select-control" data-role-filter aria-label="Filtrar por rol">
                 <option value="">Todos los roles</option>
-                <option value="instructor">Instructores</option>
-                <option value="estudiante">Estudiantes</option>
-                <option value="superadmin">Superadministradores</option>
+                <?php foreach ($etiquetasRol as $codigoRol => $nombreRol): ?>
+                    <option value="<?= h($codigoRol) ?>"><?= h($nombreRol) ?></option>
+                <?php endforeach; ?>
             </select>
         </div>
         <div class="table-wrap">
@@ -39,7 +39,7 @@
                             </div>
                         </td>
                         <td><?= h($item['username'] ?? '') ?></td>
-                        <td><span class="role-badge role-<?= h($item['role'] ?? '') ?>"><?= h($etiquetasRol[$item['role'] ?? ''] ?? ($item['role'] ?? '')) ?></span></td>
+                        <td><span class="role-badge role-<?= h($item['role'] ?? '') ?>"><?= h($item['role_name'] ?? ($etiquetasRol[$item['role'] ?? ''] ?? ($item['role'] ?? ''))) ?></span></td>
                         <td><span class="active-state"><i></i>Activo</span></td>
                         <td>
                             <?php if (($item['id'] ?? null) !== ($usuario['id'] ?? null)): ?>

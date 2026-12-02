@@ -15,7 +15,7 @@ from modules.enrollment.entities import (
 )
 from modules.enrollment.service import EnrollmentService, document_key, period_from_code
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 from tests.test_dashboard import make_workbook
 
 HEADERS = [
@@ -56,7 +56,7 @@ class EnrollmentTests(unittest.TestCase):
         self.db = Session(self.engine)
         self.admin = Account(
             id=1, username="admin", email="admin@example.com", full_name="Admin",
-            password_hash="unused", role=Role.SUPERADMIN.value, is_active=True,
+            password_hash="unused", role=RoleCode.SUPERADMIN.value, is_active=True,
         )
         self.db.add(self.admin)
         self.db.commit()
@@ -190,16 +190,13 @@ class EnrollmentRouteTests(unittest.TestCase):
             for operation in methods.values():
                 self.assertIn({"HTTPBearer": []}, operation["security"])
 
-        instructor = Account(
-            id=2, username="inst", email="i@example.com", full_name="Inst",
-            password_hash="unused", role=Role.INSTRUCTOR.value, is_active=True,
-        )
+        from modules.security.entities.permission import PermissionCode
+        from tests.support import required_access
+
+        # Solo el superadmin tiene este permiso en el catálogo.
         for route in router.routes:
             with self.subTest(route=route.path):
-                guard = route.dependant.dependencies[0].call
-                with self.assertRaises(ApplicationError) as error:
-                    guard(instructor)
-                self.assertEqual(error.exception.status_code, 403)
+                self.assertEqual(required_access(route), PermissionCode.MANAGE_ENROLLMENT)
 
 
 if __name__ == "__main__":

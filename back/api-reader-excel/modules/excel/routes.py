@@ -39,8 +39,12 @@ from modules.excel.services.program_resolution import (
 )
 from core.db_session import DbSession
 from core.exceptions import ApplicationError
-from modules.security.dependencies import CurrentAccount, require_roles
-from modules.security.entities.role import Role
+from modules.security.dependencies import (
+    CurrentAccount,
+    require_permission,
+    require_superadmin,
+)
+from modules.security.entities.permission import PermissionCode
 
 logger = logging.getLogger(__name__)
 
@@ -79,15 +83,15 @@ dashboard_service = DashboardService()
     "/read",
     status_code=status.HTTP_200_OK,
     response_model=ReadWorkbookResponse,
+    dependencies=[Depends(require_permission(PermissionCode.UPLOAD_EXCEL))],
 )
 async def upload_and_read_excel(
-    account: CurrentAccount,
     file: UploadFile = File(...),
     sheet_name: str | None = Form(default=None),
 ) -> ReadWorkbookResponse:
     service = ExcelService()
     filename = file.filename or ""
-    service.validate_upload(filename, account)
+    service.validate_upload(filename)
     upload_started = perf_counter()
     content = await file.read(MAX_UPLOAD_BYTES + 1)
     logger.info(
@@ -103,7 +107,6 @@ async def upload_and_read_excel(
     return await run_in_threadpool(
         service.read,
         request,
-        account,
     )
 
 
@@ -111,6 +114,7 @@ async def upload_and_read_excel(
     "/dashboard/import",
     status_code=status.HTTP_200_OK,
     response_model=DashboardImportResponse,
+    dependencies=[Depends(require_permission(PermissionCode.UPLOAD_EXCEL))],
 )
 async def upload_dashboard_workbook(
     account: CurrentAccount,
@@ -125,7 +129,7 @@ async def upload_dashboard_workbook(
     ``AAAA-2``) se carga con su archivo de ESE y su archivo de CORHUILA.
     """
     filename = file.filename or ""
-    dashboard_service.validate_upload(filename, account)
+    dashboard_service.validate_upload(filename)
     content = await file.read(MAX_UPLOAD_BYTES + 1)
     request = ReadWorkbookRequest(filename=filename, content=content)
     return await run_in_threadpool(
@@ -161,7 +165,7 @@ def _dashboard_filters(
 @router.get(
     "/dashboard/active",
     response_model=DashboardImportResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def get_active_dashboard(
     db: DbSession,
@@ -181,7 +185,7 @@ async def get_active_dashboard(
 @router.get(
     "/dashboard/program-lookup",
     response_model=ProgramLookupResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def lookup_student_program(
     db: DbSession,
@@ -208,7 +212,7 @@ async def lookup_student_program(
 @router.get(
     "/dashboard/compare",
     response_model=DashboardCompareResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def get_dashboard_compare(
     db: DbSession,
@@ -232,7 +236,7 @@ async def get_dashboard_compare(
 @router.get(
     "/dashboard/students",
     response_model=StudentLevelsResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_STUDENTS))],
 )
 async def list_students_by_level(
     db: DbSession,
@@ -265,7 +269,7 @@ async def list_students_by_level(
 @router.get(
     "/dashboard/catalog/programs",
     response_model=ProgramCatalogResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def get_program_catalog(db: DbSession) -> ProgramCatalogResponse:
     """Programas para asignar a mano a un estudiante "por revisar"."""
@@ -275,7 +279,7 @@ async def get_program_catalog(db: DbSession) -> ProgramCatalogResponse:
 @router.put(
     "/dashboard/review/students/{student_id}/program",
     response_model=CorhuilaResolveResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.MANAGE_CORHUILA_PROGRAMS))],
 )
 async def assign_student_program(
     db: DbSession,
@@ -300,7 +304,7 @@ async def assign_student_program(
 @router.post(
     "/dashboard/corhuila/resolve",
     response_model=CorhuilaResolveResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.MANAGE_CORHUILA_PROGRAMS))],
 )
 async def resolve_corhuila(db: DbSession) -> CorhuilaResolveResponse:
     """Vuelve a cruzar las filas de CORHUILA con el histórico de ESE."""
@@ -310,7 +314,7 @@ async def resolve_corhuila(db: DbSession) -> CorhuilaResolveResponse:
 @router.get(
     "/dashboard/review/without-program",
     response_model=ReviewStudentsResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def list_students_without_program(
     db: DbSession,
@@ -343,7 +347,7 @@ async def list_students_without_program(
 @router.get(
     "/dashboard/imports",
     response_model=DashboardImportListResponse,
-    dependencies=[Depends(require_roles(Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.MANAGE_IMPORTS))],
 )
 async def list_dashboard_imports(
     db: DbSession,
@@ -355,7 +359,7 @@ async def list_dashboard_imports(
 @router.get(
     "/dashboard/admin/imports",
     response_model=DashboardImportListResponse,
-    dependencies=[Depends(require_roles(Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.MANAGE_IMPORTS))],
 )
 async def list_admin_dashboard_imports(
     db: DbSession,
@@ -370,7 +374,7 @@ async def list_admin_dashboard_imports(
     "/dashboard/imports/{import_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
-    dependencies=[Depends(require_roles(Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.MANAGE_IMPORTS))],
 )
 async def delete_dashboard_import(
     db: DbSession, account: CurrentAccount, import_id: str
@@ -383,7 +387,7 @@ async def delete_dashboard_import(
 @router.post(
     "/dashboard/imports/{import_id}/restore",
     response_model=DashboardImportRestoreResponse,
-    dependencies=[Depends(require_roles(Role.SUPERADMIN))],
+    dependencies=[Depends(require_superadmin)],
 )
 async def restore_dashboard_import(
     db: DbSession, account: CurrentAccount, import_id: str
@@ -401,7 +405,7 @@ async def restore_dashboard_import(
 @router.get(
     "/dashboard/{import_id}",
     response_model=DashboardOverviewResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def get_dashboard_overview(
     db: DbSession,
@@ -434,7 +438,7 @@ async def get_dashboard_overview(
 @router.get(
     "/dashboard/{import_id}/programs/{program_id}",
     response_model=DashboardProgramResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def get_dashboard_program(
     db: DbSession,
@@ -471,7 +475,7 @@ async def get_dashboard_program(
 @router.get(
     "/dashboard/{import_id}/results",
     response_model=DashboardResultsResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def get_dashboard_results(
     db: DbSession,
@@ -508,7 +512,7 @@ async def get_dashboard_results(
 @router.get(
     "/dashboard/{import_id}/students/{document}",
     response_model=DashboardStudentResponse,
-    dependencies=[Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))],
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_RESULTS))],
 )
 async def get_dashboard_student(
     db: DbSession,

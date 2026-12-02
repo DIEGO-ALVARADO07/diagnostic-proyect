@@ -15,7 +15,7 @@ from modules.excel.services.dashboard_dataset_loader import DashboardDatasetLoad
 from modules.excel.services.dashboard_service import DashboardService
 from core.orm import Base
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 from tests.test_dashboard import make_dashboard_workbook
 
 
@@ -83,7 +83,7 @@ class DashboardServiceCacheTests(unittest.TestCase):
             email="admin@example.com",
             full_name="Admin",
             password_hash="unused",
-            role=Role.SUPERADMIN.value,
+            role=RoleCode.SUPERADMIN.value,
             is_active=True,
         )
         self.db.add_all([self.superadmin, DashboardState(id=1)])

@@ -1,149 +1,223 @@
-from http import HTTPStatus
+"""Cuentas de usuario.
+
+Reglas:
+- Solo el superadmin crea cuentas, las desactiva, las reactiva y las elimina
+  permanentemente. Eliminar permanentemente solo se puede sobre una cuenta ya
+  desactivada, y queda en el registro de eliminaciones.
+- Nadie se desactiva ni se elimina a sí mismo, y siempre queda al menos un
+  superadmin activo. El rol superadmin no se asigna desde la API (lo crea el
+  arranque inicial).
+- **Alcance:** un decano lleva al menos una facultad; un director de programa,
+  al menos un programa. Los demás roles no llevan ninguna de las dos.
+- Cualquiera edita su propio nombre, correo y contraseña, pero no su usuario,
+  su rol ni su alcance.
+- Quien tiene ``update_users`` (sin ser superadmin) edita nombre y correo de
+  otros, pero no superadmins, ni usuarios, roles, contraseñas o alcance.
+"""
 
 from pydantic import SecretStr
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from core.exceptions import ApplicationError
+from core.exceptions import ConflictError, ForbiddenError, InvalidDataError, NotFoundError
+from core.orm import utcnow
+from modules.audit.repository import record_permanent_deletion
+from modules.faculties.repository import FacultyRepository, ProgramRepository
+from modules.security.access import has_permission, is_superadmin
 from modules.security.dtos.requests.users import (
     ProfileUpdateRequest,
     UserCreateRequest,
     UserUpdateRequest,
 )
 from modules.security.dtos.responses.users import UserResponse
-from core.orm import utcnow
 from modules.security.entities import Account
-from modules.security.entities.permission import Permission
+from modules.security.entities.permission import PermissionCode
+from modules.security.entities.role import SCOPED_BY_FACULTY, SCOPED_BY_PROGRAM, RoleCode
 from modules.security.repositories.account_repository import AccountRepository
+from modules.security.repositories.role_repository import RoleRepository
 from modules.security.repositories.token_repository import TokenRepository
-from modules.security.entities.role import Role, has_permission
 from modules.security.security import hash_password
+
+USER_NOT_FOUND = "Usuario no encontrado."
+_ADMIN_ONLY_FIELDS = {"username", "role", "password", "faculty_ids", "program_ids"}
 
 
 class UserService:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.accounts = AccountRepository(db)
+        self.roles = RoleRepository(db)
         self.tokens = TokenRepository(db)
 
-    def list_users(
-        self, actor: Account, offset: int, limit: int
-    ) -> list[UserResponse]:
-        role = Role(actor.role)
-        if not has_permission(role, Permission.READ_USERS):
-            raise ApplicationError(
-                HTTPStatus.FORBIDDEN, "No tienes permisos para consultar usuarios."
-            )
-        excluded_role = Role.SUPERADMIN.value if role == Role.INSTRUCTOR else None
-        accounts = self.accounts.list_active(offset, limit, excluded_role)
+    # --- Consultas ---------------------------------------------------------
+
+    def list_users(self, actor: Account, offset: int, limit: int) -> list[UserResponse]:
+        accounts = self.accounts.list(
+            active=True, offset=offset, limit=limit,
+            include_superadmins=is_superadmin(actor),
+        )
         return [UserResponse.model_validate(account) for account in accounts]
 
-    def create_user(
-        self, payload: UserCreateRequest, actor: Account
-    ) -> UserResponse:
-        self._require_superadmin(actor)
-        account = Account(
-            username=payload.username,
-            email=payload.email,
-            full_name=payload.full_name,
-            password_hash=hash_password(payload.password.get_secret_value()),
-            role=payload.role,
-        )
-        self.accounts.add(account)
-        return self._commit(account)
+    def list_inactive_users(self, offset: int, limit: int) -> list[UserResponse]:
+        accounts = self.accounts.list(active=False, offset=offset, limit=limit)
+        return [UserResponse.model_validate(account) for account in accounts]
 
     @staticmethod
     def read_my_profile(actor: Account) -> UserResponse:
         return UserResponse.model_validate(actor)
 
-    def update_my_profile(
-        self, payload: ProfileUpdateRequest, actor: Account
-    ) -> UserResponse:
+    def read_user(self, user_id: int, actor: Account) -> UserResponse:
+        if user_id == actor.id:
+            return UserResponse.model_validate(actor)
+        if not has_permission(self.db, actor, PermissionCode.READ_USERS):
+            raise ForbiddenError("No tienes permisos para consultar usuarios.")
+        target = self._active_user(user_id)
+        if is_superadmin(target) and not is_superadmin(actor):
+            raise NotFoundError(USER_NOT_FOUND)
+        return UserResponse.model_validate(target)
+
+    # --- Crear y editar ----------------------------------------------------
+
+    def create_user(self, payload: UserCreateRequest, actor: Account) -> UserResponse:
+        if not is_superadmin(actor):
+            raise ForbiddenError("Solo el superadmin crea cuentas.")
+        account = Account(
+            username=payload.username,
+            email=payload.email,
+            full_name=payload.full_name,
+            password_hash=hash_password(payload.password.get_secret_value()),
+        )
+        self._assign_role(account, payload.role, payload.faculty_ids, payload.program_ids)
+        self.accounts.add(account)
+        return self._commit(account)
+
+    def update_my_profile(self, payload: ProfileUpdateRequest, actor: Account) -> UserResponse:
         changes = self._changes(payload)
         if not changes:
-            raise ApplicationError(HTTPStatus.UNPROCESSABLE_ENTITY, "No se enviaron cambios.")
-        self._apply_changes(actor, changes)
+            raise InvalidDataError("No se enviaron cambios.")
+        self._apply_profile_changes(actor, changes)
         return self._commit(actor)
-
-    def read_user(self, user_id: int, actor: Account) -> UserResponse:
-        role = Role(actor.role)
-        if role == Role.ESTUDIANTE:
-            if user_id != actor.id:
-                raise ApplicationError(HTTPStatus.FORBIDDEN, "Solo puedes consultar tu perfil.")
-            return UserResponse.model_validate(actor)
-        if not has_permission(role, Permission.READ_USERS):
-            raise ApplicationError(HTTPStatus.FORBIDDEN, "No tienes permisos para consultar usuarios.")
-
-        target = self._active_user_or_404(user_id)
-        if role == Role.INSTRUCTOR and target.role == Role.SUPERADMIN.value:
-            raise ApplicationError(HTTPStatus.NOT_FOUND, "Usuario no encontrado.")
-        return UserResponse.model_validate(target)
 
     def update_user(
         self, user_id: int, payload: UserUpdateRequest, actor: Account
     ) -> UserResponse:
-        role = Role(actor.role)
-        if role == Role.ESTUDIANTE and user_id != actor.id:
-            raise ApplicationError(HTTPStatus.FORBIDDEN, "Solo puedes editar tus propios datos.")
-
-        target = actor if user_id == actor.id else self._active_user_or_404(user_id)
         changes = self._changes(payload)
         if not changes:
-            raise ApplicationError(HTTPStatus.UNPROCESSABLE_ENTITY, "No se enviaron cambios.")
+            raise InvalidDataError("No se enviaron cambios.")
 
-        if role == Role.ESTUDIANTE:
-            if "username" in changes or "role" in changes:
-                raise ApplicationError(HTTPStatus.FORBIDDEN, "No puedes cambiar tu usuario ni tu rol.")
-        elif role == Role.INSTRUCTOR:
-            if target.role == Role.SUPERADMIN.value:
-                raise ApplicationError(HTTPStatus.FORBIDDEN, "No puedes modificar superadmins.")
-            if "username" in changes or "role" in changes:
-                raise ApplicationError(HTTPStatus.FORBIDDEN, "No puedes cambiar usuarios ni roles.")
-            if target.id != actor.id and "password" in changes:
-                raise ApplicationError(
-                    HTTPStatus.FORBIDDEN, "Solo puedes cambiar tu propia contraseña."
+        if user_id == actor.id:
+            if changes.keys() & {"username", "role", "faculty_ids", "program_ids"}:
+                raise ForbiddenError("No puedes cambiar tu usuario, tu rol ni tu alcance.")
+            self._apply_profile_changes(actor, changes)
+            return self._commit(actor)
+
+        target = self._active_user(user_id)
+        if not is_superadmin(actor):
+            if not has_permission(self.db, actor, PermissionCode.UPDATE_USERS):
+                raise ForbiddenError("Solo puedes editar tus propios datos.")
+            if is_superadmin(target):
+                raise ForbiddenError("No puedes modificar superadmins.")
+            if changes.keys() & _ADMIN_ONLY_FIELDS:
+                raise ForbiddenError(
+                    "Solo el superadmin cambia usuarios, roles, contraseñas y alcance."
                 )
+        elif is_superadmin(target) and changes.keys() & {"role", "faculty_ids", "program_ids"}:
+            raise ForbiddenError("No se puede cambiar el rol de un superadmin.")
 
-        if role == Role.SUPERADMIN and target.role == Role.SUPERADMIN.value:
-            if "role" in changes:
-                raise ApplicationError(
-                    HTTPStatus.FORBIDDEN, "No se puede cambiar el rol de un superadmin."
-                )
-
-        self._apply_changes(target, changes)
+        if changes.keys() & {"role", "faculty_ids", "program_ids"}:
+            role = changes.pop("role", target.role)
+            # Al cambiar de rol, el alcance que no se envía queda vacío (el de
+            # un decano no le sirve a un directivo).
+            keep_scope = role == target.role
+            self._assign_role(
+                target,
+                role,
+                changes.pop("faculty_ids", target.faculty_ids if keep_scope else []),
+                changes.pop("program_ids", target.program_ids if keep_scope else []),
+            )
+        self._apply_profile_changes(target, changes)
         return self._commit(target)
 
-    def deactivate_user(self, user_id: int, actor: Account) -> None:
-        self._require_superadmin(actor)
-        target = self._active_user_or_404(user_id)
-        if target.role == Role.SUPERADMIN.value:
-            active_superadmins = self.accounts.count_active_by_role(
-                Role.SUPERADMIN.value
-            )
-            if active_superadmins <= 1:
-                raise ApplicationError(
-                    HTTPStatus.CONFLICT, "No se puede desactivar el último superadmin activo."
-                )
+    # --- Desactivar, reactivar y eliminar ----------------------------------
 
-        target.is_active = False
+    def deactivate_user(self, user_id: int, actor: Account) -> None:
+        target = self._active_user(user_id)
+        if target.id == actor.id:
+            raise ConflictError("No puedes desactivar tu propia cuenta.")
+        if is_superadmin(target) and self.accounts.count_active_by_role(RoleCode.SUPERADMIN) <= 1:
+            raise ConflictError("No se puede desactivar el último superadmin activo.")
+        target.deactivate(actor.id)
         self.tokens.revoke_for_user(target.id)
         self.db.commit()
 
-    @staticmethod
-    def _require_superadmin(actor: Account) -> None:
-        if Role(actor.role) != Role.SUPERADMIN:
-            raise ApplicationError(HTTPStatus.FORBIDDEN, "No tienes permisos para realizar esta acción.")
+    def reactivate_user(self, user_id: int) -> UserResponse:
+        target = self._inactive_user(user_id)
+        target.reactivate()
+        return self._commit(target)
 
-    def _active_user_or_404(self, user_id: int) -> Account:
-        account = self.accounts.get_active_by_id(user_id)
+    def delete_user_permanently(self, user_id: int, actor: Account) -> None:
+        target = self._inactive_user(user_id)
+        if target.id == actor.id:
+            raise ConflictError("No puedes eliminar tu propia cuenta.")
+        record_permanent_deletion(
+            self.db, "account", target.id, f"{target.username} ({target.full_name})", actor
+        )
+        self.accounts.delete(target)
+        self.db.commit()
+
+    # --- Ayudas ------------------------------------------------------------
+
+    def _assign_role(
+        self,
+        account: Account,
+        role_code: str,
+        faculty_ids: list[int],
+        program_ids: list[int],
+    ) -> None:
+        """Pone el rol y su alcance, con las reglas de cada rol."""
+        if role_code == RoleCode.SUPERADMIN:
+            raise ForbiddenError("El rol superadmin no se asigna desde aquí.")
+        role = self.roles.get_by_code(role_code)
+        if role is None or not role.is_active:
+            raise InvalidDataError("El rol no existe o está desactivado.")
+
+        if role_code == SCOPED_BY_FACULTY:
+            if not faculty_ids or program_ids:
+                raise InvalidDataError("Un decano lleva al menos una facultad y ningún programa.")
+            found = FacultyRepository(self.db).get_many(faculty_ids)
+            if len(found) != len(set(faculty_ids)) or not all(f.is_active for f in found):
+                raise InvalidDataError("Alguna facultad no existe o está desactivada.")
+        elif role_code == SCOPED_BY_PROGRAM:
+            if not program_ids or faculty_ids:
+                raise InvalidDataError(
+                    "Un director de programa lleva al menos un programa y ninguna facultad."
+                )
+            found = ProgramRepository(self.db).get_many(program_ids)
+            if len(found) != len(set(program_ids)) or not all(p.is_active for p in found):
+                raise InvalidDataError("Algún programa no existe o está inactivo.")
+        elif faculty_ids or program_ids:
+            raise InvalidDataError("Este rol no lleva facultades ni programas.")
+
+        account.role = role.code
+        account.role_record = role
+        account.set_scope(faculty_ids, program_ids)
+
+    def _active_user(self, user_id: int) -> Account:
+        account = self.accounts.get(user_id)
+        if account is None or not account.is_active:
+            raise NotFoundError(USER_NOT_FOUND)
+        return account
+
+    def _inactive_user(self, user_id: int) -> Account:
+        account = self.accounts.get(user_id)
         if account is None:
-            raise ApplicationError(HTTPStatus.NOT_FOUND, "Usuario no encontrado.")
+            raise NotFoundError(USER_NOT_FOUND)
+        if account.is_active:
+            raise ConflictError("Primero hay que desactivar la cuenta.")
         return account
 
     @staticmethod
-    def _changes(
-        payload: ProfileUpdateRequest | UserUpdateRequest,
-    ) -> dict[str, object]:
+    def _changes(payload: ProfileUpdateRequest | UserUpdateRequest) -> dict[str, object]:
         return {
             key: value
             for key, value in payload.model_dump(exclude_unset=True).items()
@@ -151,7 +225,7 @@ class UserService:
         }
 
     @staticmethod
-    def _apply_changes(account: Account, changes: dict[str, object]) -> None:
+    def _apply_profile_changes(account: Account, changes: dict[str, object]) -> None:
         password = changes.pop("password", None)
         if isinstance(password, SecretStr):
             changes["password_hash"] = hash_password(password.get_secret_value())
@@ -164,9 +238,6 @@ class UserService:
             self.db.commit()
         except IntegrityError:
             self.db.rollback()
-            raise ApplicationError(
-                HTTPStatus.CONFLICT,
-                "El nombre de usuario o correo ya está en uso.",
-            ) from None
+            raise ConflictError("El nombre de usuario o correo ya está en uso.") from None
         self.db.refresh(account)
         return UserResponse.model_validate(account)

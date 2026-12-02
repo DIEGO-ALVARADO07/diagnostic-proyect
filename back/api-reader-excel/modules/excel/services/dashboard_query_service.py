@@ -39,7 +39,7 @@ from modules.excel.services.dashboard_normalizer import (
     normalized_key,
 )
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.access import is_superadmin
 
 MAX_PAGE_SIZE = 50
 
@@ -286,7 +286,7 @@ class DashboardQueryService:
             or import_row.status not in SNAPSHOT_STATUSES
             or (
                 account is not None
-                and Role(account.role) is not Role.SUPERADMIN
+                and not is_superadmin(account)
                 and import_row.status != ImportStatus.ACTIVE
             )
         ):

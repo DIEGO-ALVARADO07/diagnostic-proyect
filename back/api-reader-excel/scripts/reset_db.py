@@ -9,11 +9,15 @@ Uso (desde ``tasks.ps1 reset``)::
   al estado anterior basta con restaurar esa copia.
 - Borra **todos los datos académicos**: importaciones de Excel (ESE y
   CORHUILA), resultados, estudiantes y sus correos, programas y sus alias,
-  referencia de TD PROGRAMAS, cursos e inscripciones.
+  referencia de TD PROGRAMAS, cursos e inscripciones. Como los programas se
+  borran, las facultades quedan sin programas y los directores de programa
+  sin los suyos: hay que volver a asignarlos.
 - **Conserva** la estructura (tablas y migraciones aplicadas), el estado del
-  dashboard y, por defecto, las **cuentas de usuario**, para poder iniciar
-  sesión y mostrar el recorrido. Con ``--include-users`` borra también cuentas
-  y sesiones; después hay que crear el superadmin con ``tasks.ps1 bootstrap``.
+  dashboard, los roles y permisos, las facultades, el registro de
+  eliminaciones y, por defecto, las **cuentas de usuario**, para poder iniciar
+  sesión y mostrar el recorrido. Con ``--include-users`` borra también cuentas,
+  sus facultades y sesiones; después hay que crear el superadmin con
+  ``tasks.ps1 bootstrap``.
 - Los contadores de id vuelven a empezar en 1.
 - Exige ``--confirm`` con el nombre exacto de la base, para no vaciar otra por
   error.
@@ -38,15 +42,26 @@ ACADEMIC_TABLES = (
     "academic_student_emails",
     "academic_students",
     "academic_program_aliases",
+    "account_programs",
+    "faculty_programs",
     "academic_programs",
 )
 """Datos que se vacían, en orden seguro para las llaves foráneas."""
 
-USER_TABLES = ("api_access_tokens", "api_users")
+USER_TABLES = ("api_access_tokens", "account_faculties", "api_users")
 """Solo con ``--include-users``."""
 
-KEPT_TABLES = ("excel_dashboard_state", "alembic_version")
-"""Nunca se vacían: estado inicial del dashboard y versión de las migraciones."""
+KEPT_TABLES = (
+    "excel_dashboard_state",
+    "alembic_version",
+    "roles",
+    "permissions",
+    "role_permissions",
+    "faculties",
+    "deletion_log",
+)
+"""Nunca se vacían: estado del dashboard, versión de las migraciones, roles y
+permisos, facultades y el registro de eliminaciones."""
 
 
 def tables_to_empty(include_users: bool) -> tuple[str, ...]:

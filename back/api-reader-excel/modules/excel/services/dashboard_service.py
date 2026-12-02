@@ -163,8 +163,8 @@ class DashboardService:
 
     # --- Escritura ------------------------------------------------------------
 
-    def validate_upload(self, filename: str, account: Account) -> str:
-        return self.imports.validate_upload(filename, account)
+    def validate_upload(self, filename: str) -> str:
+        return self.imports.validate_upload(filename)
 
     def import_workbook(
         self,

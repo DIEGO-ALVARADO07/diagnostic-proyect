@@ -27,7 +27,7 @@ from modules.excel.entities.academic import DashboardState
 from modules.excel.services.dashboard_service import DashboardService
 from core.orm import Base
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 from tests.test_dashboard import BD_HEADERS, _sheet_xml
 
 ROWS = int(sys.argv[1]) if len(sys.argv) > 1 else 20_000
@@ -124,7 +124,7 @@ def main() -> None:
     db = Session(engine)
     account = Account(
         id=1, username="bench", email="b@example.com", full_name="Bench",
-        password_hash="x", role=Role.SUPERADMIN.value, is_active=True,
+        password_hash="x", role=RoleCode.SUPERADMIN.value, is_active=True,
     )
     db.add_all([account, DashboardState(id=1)])
     db.commit()

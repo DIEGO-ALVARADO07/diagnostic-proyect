@@ -18,7 +18,7 @@ from modules.excel.entities.academic import (
 from modules.excel.entities.assessment import Source
 from modules.excel.services.dashboard_service import DashboardService
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 from tests.test_corhuila_import import make_corhuila_workbook
 from tests.test_dashboard import make_dashboard_workbook
 from tests.test_document_identity import EXTRA_ROWS
@@ -55,7 +55,7 @@ class EnrollmentMatchingTests(unittest.TestCase):
         self.db = Session(self.engine)
         self.admin = Account(
             id=1, username="admin", email="admin@example.com", full_name="Admin",
-            password_hash="unused", role=Role.SUPERADMIN.value, is_active=True,
+            password_hash="unused", role=RoleCode.SUPERADMIN.value, is_active=True,
         )
         self.db.add_all([self.admin, DashboardState(id=1)])
         self.db.commit()

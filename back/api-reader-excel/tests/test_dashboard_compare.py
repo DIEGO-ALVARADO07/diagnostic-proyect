@@ -20,7 +20,7 @@ from modules.excel.services.dashboard_data_quality import assess_data_quality
 from modules.excel.services.dashboard_service import DashboardService
 from modules.excel.services.program_resolution import students_without_program
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 from tests.test_corhuila_import import CORHUILA_ROWS, make_corhuila_workbook
 from tests.test_dashboard import make_dashboard_workbook
 from tests.test_document_identity import EXTRA_ROWS
@@ -37,7 +37,7 @@ class CompareDashboardTests(unittest.TestCase):
             email="admin@example.com",
             full_name="Admin",
             password_hash="unused",
-            role=Role.SUPERADMIN.value,
+            role=RoleCode.SUPERADMIN.value,
             is_active=True,
         )
         self.db.add_all([self.admin, DashboardState(id=1)])

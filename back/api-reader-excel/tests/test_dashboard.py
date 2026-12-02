@@ -31,7 +31,7 @@ from modules.excel.entities.competency import (
 from modules.excel.services.dashboard_service import DashboardService
 from core.orm import Base
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 
 
 BD_HEADERS = [
@@ -269,7 +269,7 @@ class DashboardTests(unittest.TestCase):
             email="instructor@example.com",
             full_name="Instructor",
             password_hash="unused",
-            role=Role.INSTRUCTOR.value,
+            role=RoleCode.DIRECTOR_CURRICULO.value,
             is_active=True,
         )
         self.db.add(self.instructor)
@@ -482,7 +482,7 @@ class DashboardTests(unittest.TestCase):
             email="admin@example.com",
             full_name="Super Admin",
             password_hash="unused",
-            role=Role.SUPERADMIN.value,
+            role=RoleCode.SUPERADMIN.value,
             is_active=True,
         )
         self.assertEqual(
@@ -666,54 +666,20 @@ class DashboardTests(unittest.TestCase):
             with self.subTest(operation=operation["operationId"]):
                 self.assertIn({"HTTPBearer": []}, operation["security"])
 
-    def test_import_deletion_is_superadmin_only(self) -> None:
-        delete_route = next(
-            route
-            for route in excel_router.routes
-            if getattr(route, "path", None)
-            == "/excel/dashboard/imports/{import_id}"
-            and "DELETE" in route.methods
-        )
-        role_guard = delete_route.dependant.dependencies[0].call
+    def test_import_admin_routes_need_their_permission(self) -> None:
+        from modules.security.entities.permission import PermissionCode
+        from tests.support import SUPERADMIN_ONLY, find_route, required_access
 
-        with self.assertRaises(ApplicationError) as error:
-            role_guard(self.instructor)
-        self.assertEqual(error.exception.status_code, 403)
-
-        superadmin = Account(
-            id=2,
-            username="admin",
-            email="admin@example.com",
-            full_name="Super Admin",
-            password_hash="unused",
-            role=Role.SUPERADMIN.value,
-            is_active=True,
-        )
-        self.assertIs(role_guard(superadmin), superadmin)
-
-        list_route = next(
-            route
-            for route in excel_router.routes
-            if getattr(route, "path", None) == "/excel/dashboard/admin/imports"
-            and "GET" in route.methods
-        )
-        list_role_guard = list_route.dependant.dependencies[0].call
-        with self.assertRaises(ApplicationError) as list_error:
-            list_role_guard(self.instructor)
-        self.assertEqual(list_error.exception.status_code, 403)
-        self.assertIs(list_role_guard(superadmin), superadmin)
-
-        history_route = next(
-            route
-            for route in excel_router.routes
-            if getattr(route, "path", None) == "/excel/dashboard/imports"
-            and "GET" in route.methods
-        )
-        history_role_guard = history_route.dependant.dependencies[0].call
-        with self.assertRaises(ApplicationError) as history_error:
-            history_role_guard(self.instructor)
-        self.assertEqual(history_error.exception.status_code, 403)
-        self.assertIs(history_role_guard(superadmin), superadmin)
+        expected = {
+            ("DELETE", "/excel/dashboard/imports/{import_id}"): PermissionCode.MANAGE_IMPORTS,
+            ("GET", "/excel/dashboard/admin/imports"): PermissionCode.MANAGE_IMPORTS,
+            ("GET", "/excel/dashboard/imports"): PermissionCode.MANAGE_IMPORTS,
+            ("POST", "/excel/dashboard/imports/{import_id}/restore"): SUPERADMIN_ONLY,
+        }
+        for (method, path), access in expected.items():
+            with self.subTest(route=f"{method} {path}"):
+                route = find_route(excel_router.routes, method, path)
+                self.assertEqual(required_access(route), access)
 
     def test_rejects_invalid_workbooks_and_page_sizes(self) -> None:
         service = DashboardService()

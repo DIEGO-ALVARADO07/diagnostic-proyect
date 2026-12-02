@@ -2,10 +2,19 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import MetaData, inspect
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    inspect,
+)
 from sqlalchemy.engine import Engine
-
-from core.orm import Base
 
 _SECURITY_TABLES = {"api_users", "api_access_tokens"}
 _ACADEMIC_TABLES = {
@@ -20,9 +29,43 @@ _ACADEMIC_TABLES = {
 
 
 def _security_metadata() -> MetaData:
+    """Las tablas de seguridad tal como las crea ``0001_security_tables``.
+
+    Una base sin historial de Alembic es de antes de las migraciones: se
+    compara con ese esquema inicial, no con los modelos de hoy (que ya tienen
+    más columnas y la llave hacia ``roles``).
+    """
     metadata = MetaData()
-    for table_name in _SECURITY_TABLES:
-        Base.metadata.tables[table_name].to_metadata(metadata)
+    Table(
+        "api_users",
+        metadata,
+        Column("id", Integer, primary_key=True, autoincrement=True),
+        Column("username", String(80), unique=True, nullable=False),
+        Column("email", String(255), unique=True, nullable=False),
+        Column("full_name", String(200), nullable=False),
+        Column("password_hash", String(255), nullable=False),
+        Column("role", String(20), nullable=False),
+        Column("is_active", Boolean, nullable=False),
+        Column("created_at", DateTime, nullable=False),
+        Column("updated_at", DateTime, nullable=False),
+        Index("ix_api_users_role", "role"),
+    )
+    Table(
+        "api_access_tokens",
+        metadata,
+        Column("id", Integer, primary_key=True, autoincrement=True),
+        Column(
+            "user_id",
+            Integer,
+            ForeignKey("api_users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
+        Column("token_hash", String(64), unique=True, nullable=False),
+        Column("expires_at", DateTime, nullable=False, index=True),
+        Column("revoked", Boolean, nullable=False),
+        Column("created_at", DateTime, nullable=False),
+    )
     return metadata
 
 

@@ -6,11 +6,11 @@ from modules.enrollment.dtos import EnrollmentListResponse, EnrollmentUploadResp
 from modules.enrollment.service import MAX_PAGE_SIZE, EnrollmentService
 from modules.excel.routes import dashboard_service
 from modules.excel.services.excel_service import MAX_UPLOAD_BYTES
-from modules.security.dependencies import CurrentAccount, require_roles
-from modules.security.entities.role import Role
+from modules.security.dependencies import CurrentAccount, require_permission
+from modules.security.entities.permission import PermissionCode
 
 PERIOD_PATTERN = r"^\d{4}-[12]$"
-_ADMIN = [Depends(require_roles(Role.SUPERADMIN))]
+_ADMIN = [Depends(require_permission(PermissionCode.MANAGE_ENROLLMENT))]
 
 router = APIRouter(prefix="/enrollment", tags=["enrollment"])
 # Al subir matriculados cambia el programa de CORHUILA: se limpia la caché.

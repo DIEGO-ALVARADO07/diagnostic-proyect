@@ -1,6 +1,6 @@
-from pydantic import BaseModel, ConfigDict
+from datetime import datetime
 
-from modules.security.entities.role import Role
+from pydantic import BaseModel, ConfigDict
 
 
 class UserResponse(BaseModel):
@@ -10,5 +10,11 @@ class UserResponse(BaseModel):
     username: str
     email: str
     full_name: str
-    role: Role
+    role: str
+    """Código del rol (``director_curriculo``)."""
+    role_name: str
+    """Nombre visible del rol (``Director de currículo``)."""
     is_active: bool
+    faculty_ids: list[int]
+    program_ids: list[int]
+    deactivated_at: datetime | None = None

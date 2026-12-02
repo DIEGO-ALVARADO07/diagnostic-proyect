@@ -199,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirigir('enrollment', is_string($periodo) && preg_match('/^\d{4}-[12]$/', $periodo) === 1 ? ['period' => $periodo] : []);
     }
 
-    if ($accion === 'upload_excel' && in_array($rolSesion, ['instructor', 'superadmin'], true)) {
+    if ($accion === 'upload_excel' && in_array($rolSesion, ['director_curriculo', 'superadmin'], true)) {
         $uploadedFile = $_FILES['file'] ?? null;
         $fuente = $_POST['source'] ?? '';
         $periodo = $_POST['period'] ?? '';
@@ -259,7 +259,10 @@ if ($respuestaPerfil['status'] === 200 && is_array($respuestaPerfil['data'])) {
 $rol = $usuario['role'] ?? '';
 $etiquetasRol = [
     'superadmin' => 'Super administrador',
-    'instructor' => 'Instructor',
+    'directivo' => 'Directivo',
+    'director_curriculo' => 'Director de currículo',
+    'decano' => 'Decano',
+    'director_programa' => 'Director de programa',
     'estudiante' => 'Estudiante',
 ];
 $etiquetaRol = $etiquetasRol[$rol] ?? 'Cuenta';
@@ -350,7 +353,7 @@ $menuPorRol = [
         ['view' => 'create_user', 'label' => 'Crear cuenta', 'icon' => '＋'],
         ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
     ],
-    'instructor' => [
+    'director_curriculo' => [
         ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
         ['view' => 'ese', 'label' => 'ESE', 'icon' => '▥'],
         ['view' => 'corhuila', 'label' => 'CORHUILA', 'icon' => '◧'],
@@ -359,12 +362,14 @@ $menuPorRol = [
         ['view' => 'courses', 'label' => 'Cursos', 'icon' => '◫'],
         ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
     ],
-    'estudiante' => [
-        ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
-    ],
+];
+// Directivo, decano y director de programa: su menú llega con el paso 2
+// (Programas, Estudiantes e Histórico). Mientras tanto solo ven su perfil.
+$menuSoloPerfil = [
+    ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
 ];
 
-$menu = $menuPorRol[$rol] ?? $menuPorRol['estudiante'];
+$menu = $menuPorRol[$rol] ?? $menuSoloPerfil;
 $vistasPermitidas = array_column($menu, 'view');
 $vistaSolicitada = $_GET['view'] ?? 'dashboard';
 $vistaSolicitada = is_string($vistaSolicitada) ? $vistaSolicitada : 'dashboard';
@@ -395,11 +400,11 @@ if ($vistaSolicitada === 'users') {
     }
 }
 
-$estudiantes = array_values(array_filter($usuarios, static function ($item): bool {
-    return ($item['role'] ?? '') === 'estudiante';
+$cantidadDirectivos = count(array_filter($usuarios, static function ($item): bool {
+    return ($item['role'] ?? '') === 'directivo';
 }));
-$cantidadInstructores = count(array_filter($usuarios, static function ($item): bool {
-    return ($item['role'] ?? '') === 'instructor';
+$cantidadDirectoresCurriculo = count(array_filter($usuarios, static function ($item): bool {
+    return ($item['role'] ?? '') === 'director_curriculo';
 }));
 
 $importaciones = [];

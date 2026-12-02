@@ -104,7 +104,7 @@ class DashboardResultsTests(EnrollmentMatchingTests):
         with self.assertRaises(ApplicationError):
             self._results(program_id="999999")
 
-    def test_route_is_registered_for_instructors(self) -> None:
+    def test_route_has_the_filter_parameters(self) -> None:
         from app import app
 
         operation = app.openapi()["paths"]["/excel/dashboard/{import_id}/results"]["get"]

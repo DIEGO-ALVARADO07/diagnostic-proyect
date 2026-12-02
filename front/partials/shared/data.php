@@ -81,7 +81,7 @@ const DASHBOARD_PERIOD_PATTERN = '/^\d{4}-[12]$/';
 const DASHBOARD_COMPARE_PROGRAM_PATTERN = '/^([1-9][0-9]{0,9}|sin-programa)$/';
 
 $role = $_SESSION['user']['role'] ?? '';
-if (!in_array($role, ['instructor', 'superadmin'], true)) {
+if (!in_array($role, ['director_curriculo', 'superadmin'], true)) {
     dashboardJson(403, ['detail' => 'No tienes permiso para consultar el dashboard académico.']);
 }
 

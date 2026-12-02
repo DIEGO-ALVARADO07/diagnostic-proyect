@@ -14,7 +14,7 @@ from modules.excel.entities.academic import (
     DashboardState,
 )
 from modules.security.entities import AccessToken, Account  # noqa: F401 (registra tablas)
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 from scripts import reset_db
 
 
@@ -25,7 +25,7 @@ class ResetDbTests(unittest.TestCase):
         with Session(self.engine) as db:
             admin = Account(
                 id=1, username="admin", email="admin@example.com", full_name="Admin",
-                password_hash="unused", role=Role.SUPERADMIN.value, is_active=True,
+                password_hash="unused", role=RoleCode.SUPERADMIN.value, is_active=True,
             )
             program = AcademicProgram(
                 canonical_name="Sistemas", raw_name_key="sistemas", normalized_key="sistemas"

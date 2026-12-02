@@ -11,8 +11,6 @@ from modules.excel.repositories.workbook_repository import (
     SheetSelectionError,
     WorkbookRepository,
 )
-from modules.security.entities import Account
-from modules.security.entities.role import Role
 
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".xlsx", ".xlsm", ".xls", ".ods"}
@@ -22,13 +20,9 @@ class ExcelService:
     def __init__(self, repository: WorkbookRepository | None = None) -> None:
         self.repository = repository or WorkbookRepository()
 
-    def validate_upload(self, filename: str, account: Account) -> str:
-        if Role(account.role) not in {Role.INSTRUCTOR, Role.SUPERADMIN}:
-            raise ApplicationError(
-                HTTPStatus.FORBIDDEN,
-                "Solo instructor y superadmin pueden subir archivos Excel.",
-            )
-
+    def validate_upload(self, filename: str) -> str:
+        """Nombre seguro del archivo. Quién puede subir lo decide la ruta
+        (permiso ``upload_excel``)."""
         safe_filename = Path(filename).name
         if Path(safe_filename).suffix.casefold() not in ALLOWED_EXTENSIONS:
             raise ApplicationError(
@@ -40,9 +34,8 @@ class ExcelService:
     def read(
         self,
         request: ReadWorkbookRequest,
-        account: Account,
     ) -> ReadWorkbookResponse:
-        safe_filename = self.validate_upload(request.filename, account)
+        safe_filename = self.validate_upload(request.filename)
         if len(request.content) > MAX_UPLOAD_BYTES:
             raise ApplicationError(
                 HTTPStatus.REQUEST_ENTITY_TOO_LARGE,

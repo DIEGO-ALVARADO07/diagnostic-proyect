@@ -21,7 +21,7 @@ from modules.excel.entities.assessment import Source
 from modules.excel.services.dashboard_service import DashboardService
 from modules.excel.services.program_resolution import students_without_program
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 from tests.test_dashboard import make_dashboard_workbook, make_workbook
 from tests.test_document_identity import EXTRA_ROWS
 
@@ -81,7 +81,7 @@ class CorhuilaImportTests(unittest.TestCase):
             email="admin@example.com",
             full_name="Admin",
             password_hash="unused",
-            role=Role.SUPERADMIN.value,
+            role=RoleCode.SUPERADMIN.value,
             is_active=True,
         )
         self.db.add_all([self.admin, DashboardState(id=1)])

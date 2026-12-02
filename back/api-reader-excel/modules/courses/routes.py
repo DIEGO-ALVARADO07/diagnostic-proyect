@@ -14,18 +14,24 @@ from modules.courses.dtos import (
 )
 from modules.courses.service import CourseService
 from modules.excel.routes import dashboard_service
-from modules.security.dependencies import CurrentAccount, require_roles
-from modules.security.entities.role import Role
+from modules.security.dependencies import (
+    CurrentAccount,
+    require_permission,
+    require_superadmin,
+)
+from modules.security.entities.permission import PermissionCode
 
-_TEACHERS = [Depends(require_roles(Role.INSTRUCTOR, Role.SUPERADMIN))]
-_ADMIN = [Depends(require_roles(Role.SUPERADMIN))]
+_VIEW = [Depends(require_permission(PermissionCode.VIEW_COURSES))]
+_MANAGE = [Depends(require_permission(PermissionCode.MANAGE_COURSES))]
+# Ver eliminados y restaurar es solo del superadmin.
+_ADMIN = [Depends(require_superadmin)]
 
 router = APIRouter(prefix="/courses", tags=["courses"])
 # Comparte la caché de datasets del dashboard (los niveles salen de ahí).
 course_service = CourseService(dashboard_service.student_levels)
 
 
-@router.get("", response_model=CourseListResponse, dependencies=_TEACHERS)
+@router.get("", response_model=CourseListResponse, dependencies=_VIEW)
 async def list_courses(db: DbSession) -> CourseListResponse:
     """Cursos activos en los 4 niveles, con los estudiantes disponibles por materia."""
     return await run_in_threadpool(course_service.list_courses, db)
@@ -35,7 +41,7 @@ async def list_courses(db: DbSession) -> CourseListResponse:
     "",
     response_model=CourseResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=_TEACHERS,
+    dependencies=_MANAGE,
 )
 async def create_course(
     db: DbSession, account: CurrentAccount, body: CourseCreateRequest
@@ -59,7 +65,7 @@ async def list_deleted_courses(db: DbSession) -> DeletedCoursesResponse:
     return await run_in_threadpool(course_service.deleted_courses, db)
 
 
-@router.delete("/{course_id}", response_model=CourseResponse, dependencies=_TEACHERS)
+@router.delete("/{course_id}", response_model=CourseResponse, dependencies=_MANAGE)
 async def delete_course(
     db: DbSession, account: CurrentAccount, course_id: int
 ) -> CourseResponse:
@@ -78,7 +84,7 @@ async def restore_course(
 @router.get(
     "/{course_id}/students",
     response_model=CourseStudentsResponse,
-    dependencies=_TEACHERS,
+    dependencies=_VIEW,
 )
 async def list_course_students(db: DbSession, course_id: int) -> CourseStudentsResponse:
     """Estudiantes inscritos, con programa, nivel al inscribirse y nivel actual."""
@@ -88,7 +94,7 @@ async def list_course_students(db: DbSession, course_id: int) -> CourseStudentsR
 @router.post(
     "/{course_id}/enroll",
     response_model=CourseEnrollResponse,
-    dependencies=_TEACHERS,
+    dependencies=_MANAGE,
 )
 async def enroll_level_students(
     db: DbSession,
@@ -109,7 +115,7 @@ async def enroll_level_students(
 @router.delete(
     "/{course_id}/students/{student_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=_TEACHERS,
+    dependencies=_MANAGE,
 )
 async def remove_course_student(
     db: DbSession, course_id: int, student_id: int

@@ -53,10 +53,10 @@ def load_migration(filename: str):
 
 
 def security_metadata() -> MetaData:
-    metadata = MetaData()
-    for table_name in ("api_users", "api_access_tokens"):
-        Base.metadata.tables[table_name].to_metadata(metadata)
-    return metadata
+    """Esquema de seguridad de antes de Alembic (el de ``0001``)."""
+    from migrations.runner import _security_metadata
+
+    return _security_metadata()
 
 
 class SecurityMigrationTests(unittest.TestCase):
@@ -119,6 +119,7 @@ class SecurityMigrationTests(unittest.TestCase):
         details_migration = load_migration("0011_course_competency_details.py")
         enrollment_migration = load_migration("0012_enrollment_records.py")
         matching_migration = load_migration("0013_enrollment_matching.py")
+        roles_migration = load_migration("0014_roles_and_faculties.py")
 
         engine = create_engine("sqlite://")
         try:
@@ -138,6 +139,7 @@ class SecurityMigrationTests(unittest.TestCase):
                     details_migration.upgrade()
                     enrollment_migration.upgrade()
                     matching_migration.upgrade()
+                    roles_migration.upgrade()
 
                 self.assertEqual(
                     set(inspect(connection).get_table_names()),
@@ -148,6 +150,7 @@ class SecurityMigrationTests(unittest.TestCase):
                 )
 
                 with Operations.context(context):
+                    roles_migration.downgrade()
                     matching_migration.downgrade()
                     enrollment_migration.downgrade()
                     details_migration.downgrade()

@@ -2,11 +2,15 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from modules.security.entities.account import Account
+from modules.security.entities.role import RoleCode
 
 
 class AccountRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
+
+    def get(self, user_id: int) -> Account | None:
+        return self.db.get(Account, user_id)
 
     def get_by_username(self, username: str) -> Account | None:
         return self.db.scalar(select(Account).where(Account.username == username))
@@ -16,12 +20,12 @@ class AccountRepository:
             select(Account).where(Account.id == user_id, Account.is_active.is_(True))
         )
 
-    def list_active(
-        self, offset: int, limit: int, excluded_role: str | None = None
+    def list(
+        self, active: bool, offset: int, limit: int, include_superadmins: bool = True
     ) -> list[Account]:
-        statement = select(Account).where(Account.is_active.is_(True))
-        if excluded_role is not None:
-            statement = statement.where(Account.role != excluded_role)
+        statement = select(Account).where(Account.is_active.is_(active))
+        if not include_superadmins:
+            statement = statement.where(Account.role != RoleCode.SUPERADMIN.value)
         return list(
             self.db.scalars(statement.order_by(Account.id).offset(offset).limit(limit))
         )
@@ -44,3 +48,6 @@ class AccountRepository:
 
     def add(self, account: Account) -> None:
         self.db.add(account)
+
+    def delete(self, account: Account) -> None:
+        self.db.delete(account)

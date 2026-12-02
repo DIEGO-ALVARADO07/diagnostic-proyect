@@ -1,16 +1,22 @@
+"""Dependencias de FastAPI: sesión actual y permisos de cada ruta.
+
+Las rutas piden un **permiso** (``require_permission``), no una lista de roles.
+Lo que es solo del superadmin (reactivar, eliminar permanentemente, crear
+cuentas) usa ``require_superadmin``: no se puede delegar desde la interfaz.
+"""
+
 from collections.abc import Callable
-from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from core.db_session import DbSession
-from core.exceptions import ApplicationError
+from core.exceptions import AuthenticationError, ForbiddenError
 from core.orm import utcnow
+from modules.security.access import has_permission, is_superadmin
 from modules.security.entities import AccessToken, Account
-from modules.security.entities.permission import Permission
-from modules.security.entities.role import Role, has_permission
+from modules.security.entities.permission import PermissionCode
 from modules.security.repositories.account_repository import AccountRepository
 from modules.security.repositories.token_repository import TokenRepository
 from modules.security.security import hash_access_token
@@ -20,66 +26,55 @@ BearerCredentials = Annotated[
     HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)
 ]
 
-
-def _unauthorized() -> ApplicationError:
-    return ApplicationError(
-        HTTPStatus.UNAUTHORIZED,
-        "Credenciales de acceso inválidas o vencidas.",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-
-
-def _forbidden() -> ApplicationError:
-    return ApplicationError(
-        HTTPStatus.FORBIDDEN,
-        "No tienes permisos para realizar esta acción.",
-    )
+INVALID_SESSION = "Credenciales de acceso inválidas o vencidas."
+FORBIDDEN = "No tienes permisos para realizar esta acción."
 
 
 def get_current_token(
     credentials: BearerCredentials, db: DbSession
 ) -> AccessToken:
     if credentials is None:
-        raise _unauthorized()
+        raise AuthenticationError(INVALID_SESSION)
 
     token = TokenRepository(db).get_active(
         hash_access_token(credentials.credentials), utcnow()
     )
     if token is None:
-        raise _unauthorized()
+        raise AuthenticationError(INVALID_SESSION)
     return token
 
 
 CurrentToken = Annotated[AccessToken, Depends(get_current_token)]
 
 
+def can_log_in(account: Account) -> bool:
+    """La cuenta y su rol están activos, y el rol permite iniciar sesión."""
+    role = account.role_record
+    return account.is_active and role is not None and role.is_active and role.can_login
+
+
 def get_current_account(token: CurrentToken, db: DbSession) -> Account:
     account = AccountRepository(db).get_active_by_id(token.user_id)
-    if account is None or not account.is_active:
-        raise _unauthorized()
-    try:
-        Role(account.role)
-    except ValueError:
-        raise _unauthorized() from None
+    if account is None or not can_log_in(account):
+        raise AuthenticationError(INVALID_SESSION)
     return account
 
 
 CurrentAccount = Annotated[Account, Depends(get_current_account)]
 
 
-def require_roles(*allowed_roles: Role) -> Callable[..., Account]:
-    def dependency(account: CurrentAccount) -> Account:
-        if Role(account.role) not in allowed_roles:
-            raise _forbidden()
+def require_permission(permission: PermissionCode) -> Callable[..., Account]:
+    def dependency(account: CurrentAccount, db: DbSession) -> Account:
+        if not has_permission(db, account, permission):
+            raise ForbiddenError(FORBIDDEN)
         return account
 
+    # Las pruebas leen qué permiso pide cada ruta.
+    dependency.required_permission = permission
     return dependency
 
 
-def require_permission(permission: Permission) -> Callable[..., Account]:
-    def dependency(account: CurrentAccount) -> Account:
-        if not has_permission(Role(account.role), permission):
-            raise _forbidden()
-        return account
-
-    return dependency
+def require_superadmin(account: CurrentAccount) -> Account:
+    if not is_superadmin(account):
+        raise ForbiddenError(FORBIDDEN)
+    return account

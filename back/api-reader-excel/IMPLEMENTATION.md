@@ -11,7 +11,7 @@ La guía de integración de la aplicación PHP está en [`front/README.md`](../.
 - `services` contiene los casos de uso y reglas de negocio.
 - `repositories` concentra las consultas y el acceso a datos o al lector de archivos.
 - `entities` contiene los modelos ORM (`Account`, `AccessToken`, `ExcelImport`, …, todos sobre `core.orm.Base`) y los tipos del dominio (`Role`, `Permission`, `ImportStatus`, `Competency`). Los antiguos módulos de compatibilidad (`models.py`, `role.py`, `permission.py`, `user.py`, `excel/service.py`) se eliminaron; importa siempre desde `entities` o `dtos`.
-- Los errores de negocio y de autorización se lanzan como `core.exceptions.ApplicationError` con un código `HTTPStatus`; la app los convierte en `{"detail": ...}`.
+- Los errores de negocio y de autorización se lanzan como **errores del dominio** (`core.exceptions`: `NotFoundError`, `ConflictError`, `ForbiddenError`, `InvalidDataError`, `AuthenticationError`), sin códigos HTTP. El manejador de `app/__init__.py` decide el código de cada uno y responde `{"detail": ...}`. Los módulos que aún usan `ApplicationError` (con código) pasan a los errores del dominio en la refactorización.
 - `migrations/` (raíz del backend) contiene las migraciones Alembic de todos los módulos sobre la metadata de `core.orm.Base`; se aplican con `.	asks.ps1 migrate` (`python -m migrations`).
 
 ### Servicios del dashboard (`modules/excel/services`)
@@ -41,23 +41,31 @@ Las competencias (clave, encabezado en el Excel, columnas en la base y umbrales 
 
 ## Permisos y rutas
 
-| Acción | Superadmin | Instructor | Estudiante |
-|---|---:|---:|---:|
-| Iniciar/cerrar sesión | Sí | Sí | Sí |
-| Consultar su perfil | Sí | Sí | Sí |
-| Editar su perfil | Sí | Sí | Sí |
-| Consultar perfiles de otros | Sí | Sí | No |
-| Editar perfiles de otros | Sí | Sí (sin cambiar usuario, rol ni contraseña) | No |
-| Crear instructor/estudiante | Sí | No | No |
-| Desactivar cuentas | Sí | No | No |
-| Subir, leer y consultar Excel/dashboard | Sí | Sí | No |
+> Desde la migración `0014_roles_and_faculties` los roles y permisos viven en la base (`roles` — `role_permissions` — `permissions`). Los pasos de arriba describen el esquema inicial (`instructor`, hoy **director de currículo**).
+
+Cada ruta pide un **permiso** (`require_permission`); lo que es solo del superadmin usa `require_superadmin`. El superadmin tiene siempre todos los permisos. Los permisos de cada rol al crear la base:
+
+| Rol | Permisos |
+|---|---|
+| Superadmin | Todos. Su rol no se desactiva ni se borra. |
+| Directivo | Ver resultados, programas, estudiantes, cursos e histórico. Solo lectura. |
+| Director de currículo (antes instructor) | Lo mismo que directivo, más gestionar cursos, importar Excel, asignar programas en CORHUILA, ver y editar usuarios (sin cambiar usuario, rol, contraseña ni alcance). |
+| Decano | Su perfil. Programas y Estudiantes de sus facultades llegan cuando esas pantallas filtren por alcance. |
+| Director de programa | Su perfil. Programas y Estudiantes de sus programas, igual que el decano. |
+| Estudiante | Ninguno: es un rol invitado y no inicia sesión. |
+
+- **Alcance:** un decano lleva al menos una facultad (`account_faculties`); un director de programa, al menos un programa (`account_programs`). Las facultades y sus programas (`faculties`, `faculty_programs`) las crea el superadmin; un programa está en una sola facultad.
+- **Eliminar es desactivar** (cuentas, roles, permisos y facultades): queda quién y cuándo. Solo el superadmin ve los desactivados, los reactiva o los elimina permanentemente; eso último solo sobre algo ya desactivado y sin uso, y queda en `deletion_log`.
+- Roles y permisos **del sistema** no se eliminan permanentemente, y un permiso del sistema no se desactiva: las rutas dependen de sus códigos.
 
 - `POST /auth/login`: recibe `username` y `password`; devuelve `access_token`, `expires_in` y perfil.
 - `POST /auth/logout`: revoca el token actual.
 - `GET /users/me`, `PATCH /users/me`: perfil propio.
-- `GET /users`, `GET /users/{id}`, `PATCH /users/{id}`: consulta/edición según rol.
-- `POST /users`: solo superadmin; solo puede crear instructor o estudiante.
+- `GET /users`, `GET /users/{id}`, `PATCH /users/{id}`: consulta/edición según permisos (`read_users`, `update_users`).
+- `POST /users`: solo superadmin; cualquier rol activo menos superadmin, con `faculty_ids` (decano) o `program_ids` (director de programa).
 - `DELETE /users/{id}`: solo superadmin; desactivación lógica y revocación de sesiones.
+- `GET /users/inactive`, `POST /users/{id}/reactivate`, `DELETE /users/{id}/permanent`: solo superadmin.
+- `/roles`, `/permissions`, `/faculties`: listar, crear, editar (`PATCH`) y desactivar (`DELETE`) piden `manage_roles` o `manage_faculties`; `/inactive`, `/{id}/reactivate` y `/{id}/permanent` son solo del superadmin.
 - `POST /excel/read`: recibe `file` y un `sheet_name` opcional como `multipart/form-data`; si se omite, lee la primera hoja. La respuesta incluye `available_sheets` y `sheet_read`.
 - `GET /health`: comprobación de disponibilidad sin consultar la base.
 
@@ -139,7 +147,7 @@ La importación histórica mantiene intacto `POST /excel/read` y agrega estas ru
 - `GET /excel/dashboard/imports?limit=20`: solo `superadmin`; devuelve importaciones no desactivadas, con el identificador activo.
 - `GET /excel/dashboard/admin/imports?limit=100`: solo para `superadmin`; incluye todos los estados y reporta `DELETED` para importaciones desactivadas.
 - `DELETE /excel/dashboard/imports/{import_id}`: solo `superadmin`; desactiva lógicamente una importación `ACTIVE`, `HISTORICAL` o `FAILED`, conservando el snapshot y marcando `deleted_at`. Si era activa, se limpia `active_import_id`; las importaciones en proceso o validadas no se pueden desactivar.
-- `GET /excel/dashboard/{import_id}`: devuelve filtros, indicadores globales y programas paginados. `instructor` solo puede consultar el snapshot activo; `superadmin` puede consultar snapshots históricos disponibles. El tamaño predeterminado y máximo es **50 programas**.
+- `GET /excel/dashboard/{import_id}`: devuelve filtros, indicadores globales y programas paginados. Quien tiene `view_results` solo consulta el snapshot activo; el `superadmin` puede consultar snapshots históricos disponibles. El tamaño predeterminado y máximo es **50 programas**.
 - `GET /excel/dashboard/{import_id}/programs/{program_id}`: devuelve métricas del programa, comparación institucional y filas de resultados. Admite `year`, `simulation`, `group`, `semester`, `test_type`, `presented`, `search`, `page` y `page_size`.
 - `GET /excel/dashboard/{import_id}/students/{document}`: devuelve el historial del documento y su comparación con el promedio de programa de cada intento.
 
@@ -205,7 +213,7 @@ Las pruebas no necesitan `core/.env` ni conexión a MySQL.
 
 ### Errores
 
-Los servicios expresan errores esperados como `ApplicationError`. El manejador central en `app` los convierte en respuestas HTTP con el status y detalle definidos; errores inesperados no se transforman silenciosamente en éxitos.
+Los servicios expresan errores esperados como errores del dominio (o `ApplicationError` en los módulos que aún no se pasan). El manejador central en `app` los convierte en respuestas HTTP con el status y detalle definidos; errores inesperados no se transforman silenciosamente en éxitos.
 
 ## Validación
 

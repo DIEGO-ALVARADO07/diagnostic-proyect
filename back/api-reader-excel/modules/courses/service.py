@@ -14,7 +14,7 @@ Reglas (decisión del 26/11/2026):
   inscribe a mano.
 - La inscripción guarda el nivel y el periodo de ese momento; la lista del curso
   muestra además el nivel actual en la materia, por si cambió después.
-- **Eliminar es lógico** (instructor y superadmin): queda quién y cuándo, y el
+- **Eliminar es lógico** (permiso ``manage_courses``): queda quién y cuándo, y el
   curso conserva sus inscripciones. **Solo el superadmin** ve los eliminados y
   los **restaura** (también queda quién y cuándo). Un curso eliminado no recibe
   estudiantes ni cambios.

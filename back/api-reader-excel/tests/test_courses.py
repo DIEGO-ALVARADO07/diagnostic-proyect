@@ -30,39 +30,25 @@ class CourseRouteTests(unittest.TestCase):
             with self.subTest(operation=name):
                 self.assertIn({"HTTPBearer": []}, operation["security"])
 
-    def test_restore_and_deleted_list_are_superadmin_only(self) -> None:
+    def test_each_route_needs_its_permission(self) -> None:
         from modules.courses.routes import router
-        from modules.security.entities import Account
-        from modules.security.entities.role import Role
+        from modules.security.entities.permission import PermissionCode as P
+        from tests.support import SUPERADMIN_ONLY, find_route, required_access
 
-        def account(role: Role) -> Account:
-            return Account(
-                id=9, username=role.value, email=f"{role.value}@example.com",
-                full_name=role.value, password_hash="unused", role=role.value,
-                is_active=True,
-            )
-
-        guarded = {
-            ("GET", "/courses/deleted"): True,
-            ("POST", "/courses/{course_id}/restore"): True,
-            ("DELETE", "/courses/{course_id}"): False,  # El instructor sí elimina.
+        expected = {
+            ("GET", "/courses"): P.VIEW_COURSES,
+            ("GET", "/courses/{course_id}/students"): P.VIEW_COURSES,
+            ("POST", "/courses"): P.MANAGE_COURSES,
+            ("DELETE", "/courses/{course_id}"): P.MANAGE_COURSES,
+            ("POST", "/courses/{course_id}/enroll"): P.MANAGE_COURSES,
+            ("DELETE", "/courses/{course_id}/students/{student_id}"): P.MANAGE_COURSES,
+            # Ver eliminados y restaurar es solo del superadmin.
+            ("GET", "/courses/deleted"): SUPERADMIN_ONLY,
+            ("POST", "/courses/{course_id}/restore"): SUPERADMIN_ONLY,
         }
-        for route in router.routes:
-            for method in route.methods:
-                admin_only = guarded.get((method, route.path))
-                if admin_only is None:
-                    continue
-                with self.subTest(route=f"{method} {route.path}"):
-                    role_guard = route.dependant.dependencies[0].call
-                    superadmin = account(Role.SUPERADMIN)
-                    self.assertIs(role_guard(superadmin), superadmin)
-                    instructor = account(Role.INSTRUCTOR)
-                    if admin_only:
-                        with self.assertRaises(ApplicationError) as error:
-                            role_guard(instructor)
-                        self.assertEqual(error.exception.status_code, 403)
-                    else:
-                        self.assertIs(role_guard(instructor), instructor)
+        for (method, path), access in expected.items():
+            with self.subTest(route=f"{method} {path}"):
+                self.assertEqual(required_access(find_route(router.routes, method, path)), access)
 
 
 class CourseTests(unittest.TestCase):

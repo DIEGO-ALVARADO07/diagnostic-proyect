@@ -11,8 +11,6 @@ from modules.excel.repositories.workbook_repository import (
     WorkbookRepository,
 )
 from modules.excel.services.excel_service import ExcelService
-from modules.security.entities import Account
-from modules.security.entities.role import Role
 
 
 def make_workbook() -> bytes:
@@ -84,17 +82,6 @@ def read_first_sheet(
 
 
 class ExcelServiceTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.instructor = Account(
-            id=1,
-            username="instructor",
-            email="instructor@example.com",
-            full_name="Instructor",
-            password_hash="unused",
-            role=Role.INSTRUCTOR.value,
-            is_active=True,
-        )
-
     def test_reads_first_sheet_and_reports_its_rows(self) -> None:
         result = read_first_sheet(make_workbook(), "scores.xlsx")
 
@@ -125,7 +112,6 @@ class ExcelServiceTests(unittest.TestCase):
                 filename="scores.xlsx",
                 content=make_workbook(),
             ),
-            self.instructor,
         )
 
         self.assertEqual(response.sheet_read, "First")
@@ -135,24 +121,17 @@ class ExcelServiceTests(unittest.TestCase):
             {"filename", "available_sheets", "sheet_read", "total_rows", "data"},
         )
 
-    def test_service_rejects_student_uploads(self) -> None:
-        student = Account(
-            id=2,
-            username="student",
-            email="student@example.com",
-            full_name="Student",
-            password_hash="unused",
-            role=Role.ESTUDIANTE.value,
-            is_active=True,
-        )
+    def test_uploads_need_the_upload_permission(self) -> None:
+        from modules.excel.routes import router
+        from modules.security.entities.permission import PermissionCode
+        from tests.support import find_route, required_access
 
+        for path in ("/excel/read", "/excel/dashboard/import"):
+            with self.subTest(path=path):
+                route = find_route(router.routes, "POST", path)
+                self.assertEqual(required_access(route), PermissionCode.UPLOAD_EXCEL)
+
+    def test_rejects_unknown_extensions(self) -> None:
         with self.assertRaises(ApplicationError) as error:
-            ExcelService().read(
-                ReadWorkbookRequest(
-                    filename="scores.xlsx",
-                    content=make_workbook(),
-                ),
-                student,
-            )
-
-        self.assertEqual(error.exception.status_code, 403)
+            ExcelService().validate_upload("scores.csv")
+        self.assertEqual(error.exception.status_code, 415)

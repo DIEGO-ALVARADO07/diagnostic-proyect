@@ -1,11 +1,13 @@
 from datetime import timedelta
-from http import HTTPStatus
 
-from core.exceptions import ApplicationError
+from sqlalchemy.orm import Session
+
+from core.exceptions import AuthenticationError
+from core.orm import utcnow
+from modules.security.dependencies import can_log_in
 from modules.security.dtos.requests.auth import LoginRequest
 from modules.security.dtos.responses.auth import LoginResponse
 from modules.security.dtos.responses.users import UserResponse
-from core.orm import utcnow
 from modules.security.entities import AccessToken
 from modules.security.repositories.account_repository import AccountRepository
 from modules.security.repositories.token_repository import TokenRepository
@@ -14,7 +16,6 @@ from modules.security.security import (
     hash_access_token,
     verify_password,
 )
-from sqlalchemy.orm import Session
 
 ACCESS_TOKEN_TTL_MINUTES = 480
 
@@ -26,21 +27,20 @@ class AuthService:
         self.tokens = TokenRepository(db)
 
     def login(self, payload: LoginRequest) -> LoginResponse:
+        """Entra con usuario y contraseña.
+
+        Una cuenta desactivada, o con un rol desactivado o que no inicia sesión
+        (``estudiante``), recibe el mismo mensaje que una contraseña errada:
+        así no se revela qué cuentas existen.
+        """
         username = payload.username.strip().casefold()
         account = self.accounts.get_by_username(username)
-        if (
-            account is None
-            or not account.is_active
-            or not verify_password(
-                payload.password.get_secret_value(),
-                account.password_hash if account is not None else "",
-            )
-        ):
-            raise ApplicationError(
-                HTTPStatus.UNAUTHORIZED,
-                "Usuario o contraseña incorrectos.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
+        password_ok = verify_password(
+            payload.password.get_secret_value(),
+            account.password_hash if account is not None else "",
+        )
+        if account is None or not password_ok or not can_log_in(account):
+            raise AuthenticationError("Usuario o contraseña incorrectos.")
 
         raw_token = create_access_token()
         self.tokens.add(

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from alembic.config import Config
 
-from core.exceptions import ApplicationError
+from core.exceptions import DomainError
 from modules.security.services.bootstrap_service import BootstrapService
 from migrations.runner import DatabaseMigrationService
 
@@ -49,7 +49,7 @@ def main() -> None:
                 full_name=full_name,
                 password=values["BOOTSTRAP_SUPERADMIN_PASSWORD"],
             )
-        except ApplicationError as error:
+        except DomainError as error:
             raise SystemExit(error.detail) from None
 
     print("Cuenta superadmin inicial creada.")

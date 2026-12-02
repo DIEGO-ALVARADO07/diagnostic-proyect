@@ -30,7 +30,7 @@
         <div class="empty-state" data-deleted-empty hidden>
             <span>✓</span>
             <strong>No hay cursos eliminados</strong>
-            <p>Cuando un instructor o administrador elimine un curso, aparecerá aquí para revisarlo o habilitarlo.</p>
+            <p>Cuando un director de currículo o el superadmin elimine un curso, aparecerá aquí para revisarlo o habilitarlo.</p>
         </div>
 
         <div class="table-wrap" data-deleted-content hidden>

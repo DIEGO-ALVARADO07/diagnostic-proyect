@@ -18,7 +18,7 @@ from modules.excel.entities.academic import (
 )
 from modules.excel.services.dashboard_service import DashboardService
 from modules.security.entities import Account
-from modules.security.entities.role import Role
+from modules.security.entities.role import RoleCode
 from tests.test_dashboard import make_dashboard_workbook
 
 
@@ -33,7 +33,7 @@ class DashboardSourcesTests(unittest.TestCase):
             email="admin@example.com",
             full_name="Admin",
             password_hash="unused",
-            role=Role.SUPERADMIN.value,
+            role=RoleCode.SUPERADMIN.value,
             is_active=True,
         )
         self.db.add_all([self.admin, DashboardState(id=1)])
