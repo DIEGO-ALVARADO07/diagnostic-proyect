@@ -1,0 +1,83 @@
+/* Pantallas de Seguridad: Usuarios, Crear cuenta, Roles, Permisos y Facultades. */
+
+.module-heading { margin-top: 5px; }
+.module-heading > .button { margin-bottom: 3px; }
+.list-summary { align-items: center; border-bottom: 1px solid var(--line); display: flex; gap: 42px; margin-bottom: 17px; padding: 2px 0 17px; }
+.list-summary strong, .list-summary span { display: block; }
+.list-summary strong { color: var(--navy); font: 700 20px 'Manrope', sans-serif; }
+.list-summary span { color: var(--muted); font-size: 10px; margin-top: 1px; }
+
+@media (max-width: 760px) {
+    .list-summary { gap: 20px; justify-content: space-between; }
+    .list-summary strong { font-size: 18px; }
+}
+
+.admin-tabs { border-bottom: 1px solid var(--line); display: flex; gap: 4px; margin: -4px 0 16px; }
+.admin-tab { background: transparent; border: 0; border-bottom: 2px solid transparent; color: #73848f; cursor: pointer; font-size: 11px; font-weight: 700; margin-bottom: -1px; padding: 9px 12px; }
+.admin-tab:hover { color: var(--green-dark); }
+.admin-tab.is-active { border-bottom-color: var(--green); color: var(--green-dark); }
+.admin-tab .admin-count { background: #eef3f1; border-radius: 10px; color: #5d7468; font-size: 9px; margin-left: 5px; padding: 2px 6px; }
+
+.admin-status { color: var(--green-dark); font-size: 11px; font-weight: 600; margin: 0 0 12px; min-height: 0; }
+.admin-status:empty { display: none; }
+.admin-status.is-error { color: #b34b55; }
+.admin-loading { color: #81909c; font-size: 11px; padding: 24px 4px; }
+
+.admin-table td { vertical-align: middle; }
+.admin-table .admin-actions { text-align: right; white-space: nowrap; }
+.admin-actions .text-button + .text-button { margin-left: 10px; }
+.admin-table code { background: #f3f6f7; border-radius: 4px; color: #4c6070; font-size: 10px; padding: 2px 5px; }
+.admin-name strong { color: #25404f; display: block; font-size: 11.5px; }
+.admin-name small { color: #8695a1; display: block; font-size: 10px; margin-top: 2px; }
+.text-button.primary-text { color: var(--green-dark); }
+.text-button.primary-text:hover { text-decoration: underline; }
+.text-button:disabled { color: #a9b4bc; cursor: not-allowed; text-decoration: none; }
+
+.admin-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.admin-chip { background: #eef5f8; border-radius: 12px; color: #456577; font-size: 9.5px; font-weight: 600; padding: 3px 8px; }
+.admin-chip.is-more { background: #f1f1f4; color: #6c6f80; }
+.admin-badge { background: #eef2f6; border-radius: 12px; color: #50677b; display: inline-block; font-size: 9px; font-weight: 700; margin-left: 6px; padding: 2px 7px; vertical-align: middle; }
+.admin-badge.is-warning { background: #fff4e8; color: #a8662a; }
+.inactive-state { align-items: center; color: #9a6a3d; display: inline-flex; font-size: 10px; gap: 6px; white-space: nowrap; }
+.inactive-state i { background: #d79b5b; border-radius: 50%; display: inline-block; height: 7px; width: 7px; }
+
+/* Ventana con formulario (usa el estilo de la confirmación propia). */
+.admin-dialog { max-width: 520px; }
+.admin-dialog.is-wide { max-width: 720px; }
+.admin-dialog-body { display: grid; gap: 14px; margin-top: 16px; }
+.admin-dialog-body .form-grid { gap: 12px 14px; }
+.admin-dialog-body textarea { border: 1px solid #dfe7ea; border-radius: 7px; color: var(--ink); font: inherit; font-size: 12px; min-height: 64px; padding: 9px 11px; resize: vertical; }
+.admin-dialog-error { background: #fdf0f1; border-radius: 7px; color: #a7384c; font-size: 11px; margin: 14px 0 0; padding: 9px 11px; }
+.admin-typed-confirm { margin-top: 4px; }
+.admin-typed-confirm strong { color: #a6472c; }
+.admin-switch { align-items: center; color: #405768; display: flex; font-size: 11px; font-weight: 600; gap: 8px; }
+.admin-switch.field { align-self: center; cursor: pointer; flex-direction: row; margin-top: 18px; }
+
+/* `hidden` debe ganar sobre los display de .field y de las casillas
+   (buscador de programas y campos de alcance según el rol). */
+.field[hidden], .checklist-item[hidden] { display: none; }
+
+/* Dentro de .field, las casillas y el buscador no llevan el estilo de los campos de texto. */
+.field input[type=checkbox] { accent-color: var(--green); flex: 0 0 auto; height: 15px; min-height: 0; padding: 0; width: 15px; }
+.field .search-box input { border: 0; box-shadow: none; min-height: 0; padding: 0; }
+
+.checklist-wrap { display: grid; gap: 8px; }
+.checklist-search { max-width: none; }
+.checklist { border: 1px solid #e4ebee; border-radius: 9px; display: grid; gap: 2px; max-height: 260px; overflow-y: auto; padding: 6px; }
+.checklist.is-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.checklist-group { color: #81909c; font-size: 9px; font-weight: 700; grid-column: 1 / -1; letter-spacing: .7px; margin: 8px 6px 2px; text-transform: uppercase; }
+.checklist-group:first-child { margin-top: 2px; }
+.checklist-item { align-items: flex-start; border-radius: 6px; cursor: pointer; display: flex; font-size: 11px; gap: 8px; padding: 6px 7px; }
+.checklist-item:hover { background: #f5f9f7; }
+.checklist-item input { margin-top: 2px; }
+.checklist-item small { color: #8b99a4; display: block; font-size: 9.5px; margin-top: 1px; }
+.checklist-item.is-disabled { color: #a3aeb6; cursor: not-allowed; }
+.checklist-empty { color: #8b99a4; font-size: 11px; margin: 8px; }
+
+.admin-heading-actions { display: flex; gap: 8px; }
+
+@media (max-width: 760px) {
+    .checklist.is-columns { grid-template-columns: 1fr; }
+    .admin-tabs { overflow-x: auto; }
+    .admin-dialog-body .form-grid { grid-template-columns: 1fr; }
+}

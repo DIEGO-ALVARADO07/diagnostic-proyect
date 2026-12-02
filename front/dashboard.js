@@ -116,28 +116,7 @@ window.appConfirm = function (options) {
 };
 
 document.addEventListener('DOMContentLoaded', function () {
-    var search = document.querySelector('[data-table-search]');
-    var roleFilter = document.querySelector('[data-role-filter]');
-    var rows = Array.prototype.slice.call(document.querySelectorAll('[data-user-row]'));
-
-    function filterRows() {
-        var query = search ? search.value.trim().toLocaleLowerCase() : '';
-        var role = roleFilter ? roleFilter.value : '';
-        rows.forEach(function (row) {
-            var matchesText = (row.dataset.search || '').toLocaleLowerCase().includes(query);
-            var matchesRole = !role || row.dataset.role === role;
-            row.hidden = !matchesText || !matchesRole;
-        });
-    }
-
-    if (search) {
-        search.addEventListener('input', filterRows);
-    }
-    if (roleFilter) {
-        roleFilter.addEventListener('change', filterRows);
-    }
-
-    // Formularios con data-confirm (desactivar cuentas, desactivar o restaurar
+    // Formularios con data-confirm (desactivar o restaurar
     // importaciones): piden confirmación con la ventana propia antes de enviarse.
     // Opcionales: data-confirm-title, data-confirm-label, data-confirm-tone="primary".
     document.querySelectorAll('[data-confirm]').forEach(function (form) {
@@ -166,7 +145,8 @@ document.addEventListener('DOMContentLoaded', function () {
         menuToggle.addEventListener('click', function () {
             sidebar.classList.toggle('is-open');
         });
-        sidebar.querySelectorAll('.nav-link').forEach(function (link) {
+        // Solo los enlaces: abrir o cerrar un módulo no cierra el menú.
+        sidebar.querySelectorAll('a.nav-link').forEach(function (link) {
             link.addEventListener('click', function () {
                 sidebar.classList.remove('is-open');
             });

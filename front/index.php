@@ -87,38 +87,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirigir('profile');
     }
 
-    if ($accion === 'create_user' && $rolSesion === 'superadmin') {
-        $datos = [
-            'full_name' => trim($_POST['full_name'] ?? ''),
-            'username' => trim($_POST['username'] ?? ''),
-            'email' => trim($_POST['email'] ?? ''),
-            'password' => $_POST['password'] ?? '',
-            'role' => $_POST['role'] ?? '',
-        ];
-        $respuesta = llamarBackend('POST', 'users', $datos);
-        if ($respuesta['status'] === 201) {
-            $_SESSION['flash'] = ['type' => 'success', 'message' => 'La cuenta se creó correctamente.'];
-        } else {
-            $_SESSION['flash'] = ['type' => 'error', 'message' => mensajeDeRespuesta($respuesta, 'No se pudo crear la cuenta.')];
-        }
-        redirigir('create_user');
-    }
-
-    if ($accion === 'deactivate_user' && $rolSesion === 'superadmin') {
-        $userId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
-        if ($userId === false || $userId === null || $userId < 1) {
-            $_SESSION['flash'] = ['type' => 'error', 'message' => 'La cuenta seleccionada no es válida.'];
-        } else {
-            $respuesta = llamarBackend('DELETE', 'users/' . $userId);
-            if ($respuesta['status'] === 204) {
-                $_SESSION['flash'] = ['type' => 'success', 'message' => 'La cuenta se desactivó correctamente.'];
-            } else {
-                $_SESSION['flash'] = ['type' => 'error', 'message' => mensajeDeRespuesta($respuesta, 'No se pudo desactivar la cuenta.')];
-            }
-        }
-        redirigir('users');
-    }
-
     if ($accion === 'delete_excel_import' && $rolSesion === 'superadmin') {
         $importId = $_POST['import_id'] ?? '';
         if (!is_string($importId) || preg_match('/^[a-f0-9-]{36}$/i', $importId) !== 1) {
@@ -292,15 +260,36 @@ $vistas = [
         'style' => ['shared/style.css', 'students/style.css', 'corhuila/style.css'],
         'script' => 'partials/corhuila/js/main.js',
     ],
+    // Seguridad (solo superadmin): pantallas en JS sobre partials/shared/admin.php.
     'users' => [
         'title' => 'Usuarios',
         'screen' => 'users/screen.php',
-        'style' => 'users/style.css',
+        'style' => 'shared/admin.css',
+        'script' => 'partials/users/js/main.js',
     ],
     'create_user' => [
         'title' => 'Crear cuenta',
         'screen' => 'create_user/screen.php',
-        'style' => 'create_user/style.css',
+        'style' => ['shared/admin.css', 'create_user/style.css'],
+        'script' => 'partials/create_user/js/main.js',
+    ],
+    'roles' => [
+        'title' => 'Roles',
+        'screen' => 'roles/screen.php',
+        'style' => 'shared/admin.css',
+        'script' => 'partials/roles/js/main.js',
+    ],
+    'permissions' => [
+        'title' => 'Permisos',
+        'screen' => 'permissions/screen.php',
+        'style' => 'shared/admin.css',
+        'script' => 'partials/permissions/js/main.js',
+    ],
+    'faculties' => [
+        'title' => 'Facultades',
+        'screen' => 'faculties/screen.php',
+        'style' => 'shared/admin.css',
+        'script' => 'partials/faculties/js/main.js',
     ],
     'students' => [
         'title' => 'Estudiantes',
@@ -337,29 +326,51 @@ $vistas = [
     ],
 ];
 
-$menuPorRol = [
-    'superadmin' => [
-        // Primero: sin los matriculados del periodo no se pueden trabajar los otros Excel.
-        ['view' => 'enrollment', 'label' => 'Matriculados', 'icon' => '▦'],
-        ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
+// El menú se arma por módulos que se despliegan, para no ocupar toda la barra
+// lateral. Un elemento con 'group' es un módulo; uno con 'view', un enlace.
+$menuManejoEstudiantil = [
+    'group' => 'Manejo estudiantil',
+    'icon' => '◎',
+    'items' => [
         ['view' => 'ese', 'label' => 'ESE', 'icon' => '▥'],
         ['view' => 'corhuila', 'label' => 'CORHUILA', 'icon' => '◧'],
         ['view' => 'report', 'label' => 'Importar Excel', 'icon' => '↑'],
         ['view' => 'students', 'label' => 'Estudiantes', 'icon' => '♧'],
         ['view' => 'courses', 'label' => 'Cursos', 'icon' => '◫'],
-        ['view' => 'courses_deleted', 'label' => 'Cursos eliminados', 'icon' => '⟲'],
-        ['view' => 'imports', 'label' => 'Importaciones', 'icon' => '▤'],
-        ['view' => 'users', 'label' => 'Usuarios', 'icon' => '♧'],
-        ['view' => 'create_user', 'label' => 'Crear cuenta', 'icon' => '＋'],
+    ],
+];
+$menuSuperadminEstudiantil = $menuManejoEstudiantil;
+// Primero: sin los matriculados del periodo no se pueden trabajar los otros Excel.
+array_unshift($menuSuperadminEstudiantil['items'], ['view' => 'enrollment', 'label' => 'Matriculados', 'icon' => '▦']);
+
+$menuPorRol = [
+    'superadmin' => [
+        ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
+        $menuSuperadminEstudiantil,
+        [
+            'group' => 'Histórico',
+            'icon' => '◷',
+            'items' => [
+                ['view' => 'imports', 'label' => 'Importaciones', 'icon' => '▤'],
+                ['view' => 'courses_deleted', 'label' => 'Cursos eliminados', 'icon' => '⟲'],
+            ],
+        ],
+        [
+            'group' => 'Seguridad',
+            'icon' => '◈',
+            'items' => [
+                ['view' => 'users', 'label' => 'Usuarios', 'icon' => '♙'],
+                ['view' => 'create_user', 'label' => 'Crear cuenta', 'icon' => '＋'],
+                ['view' => 'roles', 'label' => 'Roles', 'icon' => '◇'],
+                ['view' => 'permissions', 'label' => 'Permisos', 'icon' => '✓'],
+                ['view' => 'faculties', 'label' => 'Facultades', 'icon' => '▣'],
+            ],
+        ],
         ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
     ],
     'director_curriculo' => [
         ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂'],
-        ['view' => 'ese', 'label' => 'ESE', 'icon' => '▥'],
-        ['view' => 'corhuila', 'label' => 'CORHUILA', 'icon' => '◧'],
-        ['view' => 'report', 'label' => 'Importar Excel', 'icon' => '↑'],
-        ['view' => 'students', 'label' => 'Estudiantes', 'icon' => '♧'],
-        ['view' => 'courses', 'label' => 'Cursos', 'icon' => '◫'],
+        $menuManejoEstudiantil,
         ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],
     ],
 ];
@@ -370,7 +381,17 @@ $menuSoloPerfil = [
 ];
 
 $menu = $menuPorRol[$rol] ?? $menuSoloPerfil;
-$vistasPermitidas = array_column($menu, 'view');
+/** Las vistas del menú, incluidas las de cada módulo, en orden. */
+function vistasDelMenu(array $menu): array {
+    $vistasMenu = [];
+    foreach ($menu as $item) {
+        foreach ($item['items'] ?? [$item] as $enlace) {
+            $vistasMenu[] = $enlace['view'];
+        }
+    }
+    return $vistasMenu;
+}
+$vistasPermitidas = vistasDelMenu($menu);
 $vistaSolicitada = $_GET['view'] ?? 'dashboard';
 $vistaSolicitada = is_string($vistaSolicitada) ? $vistaSolicitada : 'dashboard';
 if (!in_array($vistaSolicitada, $vistasPermitidas, true)) {
@@ -388,24 +409,6 @@ $csrfToken = $_SESSION['csrf_token'];
 
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
-
-$usuarios = [];
-$errorUsuarios = null;
-if ($vistaSolicitada === 'users') {
-    $respuestaUsuarios = llamarBackend('GET', 'users', ['limit' => 100]);
-    if ($respuestaUsuarios['status'] === 200 && is_array($respuestaUsuarios['data'])) {
-        $usuarios = $respuestaUsuarios['data'];
-    } else {
-        $errorUsuarios = mensajeDeRespuesta($respuestaUsuarios, 'No se pudo cargar el listado de usuarios.');
-    }
-}
-
-$cantidadDirectivos = count(array_filter($usuarios, static function ($item): bool {
-    return ($item['role'] ?? '') === 'directivo';
-}));
-$cantidadDirectoresCurriculo = count(array_filter($usuarios, static function ($item): bool {
-    return ($item['role'] ?? '') === 'director_curriculo';
-}));
 
 $importaciones = [];
 $errorImportaciones = null;
@@ -451,9 +454,25 @@ if ($vistaSolicitada === 'imports' && $rol === 'superadmin') {
         <div class="sidebar-label">MENÚ PRINCIPAL</div>
         <nav class="side-nav" aria-label="Navegación principal">
             <?php foreach ($menu as $item): ?>
-                <a class="nav-link<?= $vistaSolicitada === $item['view'] ? ' active' : '' ?>" href="index.php?view=<?= h($item['view']) ?>"<?= $vistaSolicitada === $item['view'] ? ' aria-current="page"' : '' ?>>
-                    <span class="nav-icon"><?= h($item['icon']) ?></span><?= h($item['label']) ?>
-                </a>
+                <?php if (isset($item['group'])): ?>
+                    <?php $grupoActivo = in_array($vistaSolicitada, vistasDelMenu($item['items']), true); ?>
+                    <details class="nav-group<?= $grupoActivo ? ' has-active' : '' ?>"<?= $grupoActivo ? ' open' : '' ?>>
+                        <summary class="nav-link nav-group-toggle">
+                            <span class="nav-icon"><?= h($item['icon']) ?></span><span class="nav-group-label"><?= h($item['group']) ?></span><span class="nav-caret" aria-hidden="true">›</span>
+                        </summary>
+                        <div class="nav-group-items">
+                            <?php foreach ($item['items'] as $enlace): ?>
+                                <a class="nav-link nav-sublink<?= $vistaSolicitada === $enlace['view'] ? ' active' : '' ?>" href="index.php?view=<?= h($enlace['view']) ?>"<?= $vistaSolicitada === $enlace['view'] ? ' aria-current="page"' : '' ?>>
+                                    <span class="nav-icon"><?= h($enlace['icon']) ?></span><?= h($enlace['label']) ?>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                <?php else: ?>
+                    <a class="nav-link<?= $vistaSolicitada === $item['view'] ? ' active' : '' ?>" href="index.php?view=<?= h($item['view']) ?>"<?= $vistaSolicitada === $item['view'] ? ' aria-current="page"' : '' ?>>
+                        <span class="nav-icon"><?= h($item['icon']) ?></span><?= h($item['label']) ?>
+                    </a>
+                <?php endif; ?>
             <?php endforeach; ?>
         </nav>
 

@@ -45,6 +45,19 @@ h2 { font-size: 19px; line-height: 1.35; margin-bottom: 5px; }
 .nav-link.active { background: rgba(12,155,107,.2); box-shadow: inset 3px 0 var(--teal); color: #fff; }
 .nav-link.active .nav-icon { color: #68d4ae; }
 .nav-icon { align-items: center; color: #a7bac8; display: inline-flex; font-size: 18px; height: 22px; justify-content: center; width: 22px; }
+/* Módulos del menú (Manejo estudiantil, Histórico, Seguridad): se despliegan
+   con <details>; el que contiene la pantalla actual arranca abierto. */
+.nav-group { display: grid; gap: 5px; }
+.nav-group-toggle { cursor: pointer; list-style: none; user-select: none; }
+.nav-group-toggle::-webkit-details-marker { display: none; }
+.nav-group-label { flex: 1 1 auto; }
+.nav-caret { color: #8297a9; font-size: 16px; transition: transform .16s ease; }
+.nav-group[open] > .nav-group-toggle .nav-caret { transform: rotate(90deg); }
+.nav-group.has-active > .nav-group-toggle { color: #fff; }
+.nav-group.has-active > .nav-group-toggle .nav-icon { color: #68d4ae; }
+.nav-group-items { border-left: 1px solid rgba(255,255,255,.1); display: grid; gap: 3px; margin-left: 21px; padding-left: 6px; }
+.nav-sublink { font-size: 11.5px; min-height: 36px; }
+.nav-sublink .nav-icon { font-size: 15px; }
 .sidebar-bottom { flex: 0 0 auto; margin-top: auto; }
 
 /* Pantallas bajas (portátiles, ventanas pequeñas): menú más compacto. */
