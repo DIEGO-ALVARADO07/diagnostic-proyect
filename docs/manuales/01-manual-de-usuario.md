@@ -65,7 +65,11 @@ La sesión dura 8 horas. Si vence, el sistema te devuelve a la pantalla de ingre
 
 Las pantallas están agrupadas en **módulos**. Pulsa **Manejo estudiantil** para desplegar sus opciones; el módulo de la pantalla abierta aparece desplegado.
 
-Directivos, decanos y directores de programa ven por ahora solo **Mi perfil**; sus pantallas de consulta llegan en las próximas versiones.
+**Menú del directivo:** Dashboard; **Manejo estudiantil** (Programas, ESE, CORHUILA, Estudiantes y Cursos); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. Puede usar todos los filtros, pero no crea, sube, asigna ni elimina nada.
+
+**Menú del decano y del director de programa:** **Manejo estudiantil** (Programas, con solo sus programas) y Mi perfil. Al entrar se abre Programas. Solo aparecen los programas de su facultad o los suyos.
+
+Con **Histórico → Importaciones** el director de currículo y el directivo consultan los archivos cargados y cuál está activo. Solo el administrador desactiva o restaura.
 
 En el celular o en una ventana angosta, el menú se abre con el botón **☰** de arriba.
 
@@ -111,6 +115,20 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 **Abajo** aparecen el **programa con el nivel más bajo** y la **competencia más baja en común**.
 
 **Ver módulo** abre ESE o CORHUILA con los mismos filtros que tenías. Ejemplo: si estabas en 2026 · Periodo 1 · Momento 2, ESE abre así.
+
+### Programas
+
+**Manejo estudiantil → Programas** muestra una fila por programa en el periodo:
+
+| Columna | Qué es |
+|---|---|
+| ESE y CORHUILA · Promedio | Promedio de las 4 competencias comunes. |
+| Nivel | Nivel promedio, de 1 a 4. |
+| Presentaron | Cuántos presentaron del total. Ejemplo: "8 de 11". |
+
+Filtra por Año, Periodo y Momento (solo ESE), y busca el programa por su nombre. Si una prueba no tiene archivo en el periodo, dice **"A la espera"**; si un programa no aparece en el archivo, **"Sin resultados"**.
+
+El **decano** y el **director de programa** entran directo aquí y solo ven sus programas. Si aún no hay archivos, la pantalla avisa que se espera al director de currículo. Si la cuenta no tiene programas asignados, hay que pedírselos al administrador.
 
 ## 6. Módulo ESE (histórico)
 

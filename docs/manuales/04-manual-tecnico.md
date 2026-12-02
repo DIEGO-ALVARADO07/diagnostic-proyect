@@ -212,7 +212,7 @@ La referencia completa por ruta está en [API y contratos](../04-api.md) y en `/
 | Importar y consultar | `/excel/dashboard/import`, `/active`, `/{import_id}`, `/{import_id}/programs/{id}`, `/{import_id}/results`, `/{import_id}/students/{doc}`, `/compare`, `/students`, `/program-lookup` |
 | Matriculados (superadmin) | `POST /enrollment/import`, `GET /enrollment/records` |
 | Revisión de CORHUILA | `/excel/dashboard/review/without-program`, `/catalog/programs`, `PUT /review/students/{id}/program`, `POST /corhuila/resolve` |
-| Administración (superadmin) | `/excel/dashboard/imports`, `/admin/imports`, `DELETE /imports/{id}`, `POST /imports/{id}/restore` |
+| Histórico y administración | `/excel/dashboard/imports` (`view_history`); solo superadmin: `/admin/imports`, `DELETE /imports/{id}`, `POST /imports/{id}/restore` |
 | Cursos | `/courses`, `/courses/{id}/students`, `/courses/{id}/enroll`, `DELETE /courses/{id}`, `DELETE /courses/{id}/students/{sid}`; solo superadmin: `/courses/deleted` y `/courses/{id}/restore` |
 
 ## 9. Frontend

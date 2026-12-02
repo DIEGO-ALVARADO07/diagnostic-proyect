@@ -223,6 +223,7 @@ El servidor nunca crea ni modifica tablas por sí solo. Usa siempre `.\tasks.ps1
 | `0012_enrollment_records` | Tablas de matriculados (cargas por periodo y filas). | — |
 | `0013_enrollment_matching` | Tipo de documento del estudiante y programas extra de un resultado (doble programa). | Recomendado |
 | `0014_roles_and_faculties` | Roles y permisos en tablas, facultades, alcance de las cuentas y registro de eliminaciones. `instructor` pasa a `director_curriculo`. | **Obligatorio** |
+| `0015_scoped_programs` | Programas para el decano y el director de programa (`view_programs`). | **Obligatorio** |
 
 
 > **Pendiente en las bases existentes:** la migración `0004` se publicó el 22/11/2026. Hasta aplicarla, los programas de las importaciones anteriores siguen separados por escritura y la base no impide duplicados nuevos.

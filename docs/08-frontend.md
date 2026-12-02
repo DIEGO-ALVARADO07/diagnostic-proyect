@@ -1,6 +1,6 @@
 # Frontend PHP
 
-> Actualizado el 2 de diciembre de 2026 (rama `dev`, roles 1b).
+> Actualizado el 2 de diciembre de 2026 (rama `dev`, roles 2).
 
 ## Propósito
 
@@ -25,7 +25,8 @@ Contenido de `front/partials/shared/`:
 
 | Archivo | Para qué |
 |---|---|
-| `data.php` | **Proxy** de mismo origen hacia la API: valida los parámetros, adjunta el token y pide el token CSRF en los cambios (POST). |
+| `data.php` | **Proxy** de mismo origen hacia la API: valida los parámetros, adjunta el token y pide el token CSRF en los cambios (POST). `DASHBOARD_PERMISSIONS` dice qué permiso pide cada consulta (basta con uno; `superadmin` es solo para él). |
+| `js/permissions.js` | `can(permiso)`: lee los permisos de `<body data-permissions>` para mostrar u ocultar botones. |
 | `admin.php` | **Proxy de Seguridad**, solo para el superadmin. Consultas `GET ?resource=users\|users_inactive\|roles\|roles_inactive\|permissions\|permissions_inactive\|faculties\|faculties_inactive\|programs`. Cambios `POST ?resource=change` con `{entity, action, id, data}`: `entity` es `users`, `roles`, `permissions` o `faculties`; `action` es `create`, `update`, `deactivate`, `reactivate` o `delete` (eliminar para siempre). Solo deja pasar los campos que la API acepta en cada entidad y pide el token CSRF. |
 | `admin.css` | Estilos de las pantallas de Seguridad: pestañas, etiquetas, ventanas con formulario y listas de casillas. |
 | `js/admin.js` | `adminList` y `adminChange` (llamadas a `admin.php`), `openFormDialog` (ventana con formulario que muestra el error sin cerrarse), `confirmPermanentDelete`, `setupTabs`, `checklist` (casillas con buscador sin importar tildes) y ayudas de pantalla. |
@@ -47,14 +48,15 @@ Contenido de `front/partials/shared/`:
 | Vista (`?view=`) | Carpeta | Función |
 |---|---|---|
 | `enrollment` | `enrollment/` | **Solo superadmin; primera opción de su menú.** Carga del archivo de matriculados por periodo (el actual o el anterior), tarjetas con las cargas y la lista completa con filtros (periodo, programa, semestre, tipo de documento, género y estrato) y búsqueda. |
+| `programs` | `programs/` | **Programas** (`view_programs`): una fila por programa con ESE (promedio, nivel y "presentaron de total") y CORHUILA, en un periodo. Filtros Año → Periodo → Momento (solo ESE) y búsqueda por nombre. Usa `compare`. **Inicio del decano y del director de programa**, que solo ven los suyos, incluso los que no tienen resultados. Sin archivos, avisa que está a la espera de que el director de currículo los cargue; sin programas asignados, pide hablar con el administrador. |
 | `dashboard` | `dashboard/` | **Inicio.** ESE y CORHUILA lado a lado en un periodo. Filtros en cascada Año → Periodo → Momento (solo ESE) → Programa, que arrancan en el último periodo. Abajo, el programa y la competencia más bajos en común. "Ver módulo" abre ESE o CORHUILA con los mismos filtros. |
 | `ese` | `ese/` | **Histórico de ESE.** Los tres componentes compartidos: filtros (Año → Periodo o "Todo el año" → Momento y Asignatura), resumen con la gráfica por competencia, y TD PROGRAMAS con las tarjetas de programas. Vista de programa y vista de estudiante. |
-| `corhuila` | `corhuila/` | Resultados de CORHUILA por periodo, con los mismos tres componentes que ESE: filtros (solo periodos con archivo; Momento fijo en "Momento único"), resumen con la gráfica y tarjetas de programas. Pulsar una tarjeta abre el detalle del programa. Tabla de estudiantes de 25 en 25 con semestre y búsqueda en su cabecera, y lista **"Sin programa"** con asignación manual y "Recalcular cruce". |
+| `corhuila` | `corhuila/` | Resultados de CORHUILA por periodo, con los mismos tres componentes que ESE: filtros (solo periodos con archivo; Momento fijo en "Momento único"), resumen con la gráfica y tarjetas de programas. Pulsar una tarjeta abre el detalle del programa. Tabla de estudiantes de 25 en 25 con semestre y búsqueda en su cabecera, y lista **"Sin programa"** con asignación manual y "Recalcular cruce" (sin `manage_corhuila_programs`, la lista es de consulta y dice "Por asignar"). |
 | `report` | `report/` | **Importar Excel:** prueba (ESE o CORHUILA), periodo (solo el actual o el anterior) y archivo. |
 | `students` | `students/` | **Estudiantes de los Excel** en 5 grupos: N1–N4 y Sin resultado. Filtro Año → Periodo (o "Todo el histórico"), búsqueda y programa. Elegir un nivel no cambia el periodo. El documento se muestra con su tipo (`C 1075…`) y quien tiene doble programa aparece una vez por programa. |
-| `courses` | `courses/` | **Cursos:** Nivel → Curso (materia, nombre, descripción y metodología) → Estudiantes. "Agregar estudiantes" inscribe en bloque por el nivel en la materia; también "Ver estudiantes" (con "Quitar") y "Eliminar" (lógico). |
+| `courses` | `courses/` | **Cursos:** Nivel → Curso (materia, nombre, descripción y metodología) → Estudiantes. "Agregar estudiantes" inscribe en bloque por el nivel en la materia; también "Ver estudiantes" (con "Quitar") y "Eliminar" (lógico). Sin `manage_courses` (directivo) solo se ven los cursos y sus estudiantes. |
 | `courses_deleted` | `courses_deleted/` | **Solo superadmin.** Tabla de cursos eliminados con toda su información y el botón "Habilitar". |
-| `imports` | `imports/` | **Solo superadmin.** Historial de importaciones con su auditoría. Permite desactivar y restaurar. |
+| `imports` | `imports/` | **Histórico de Excel**, con la prueba y el periodo de cada archivo. El superadmin (`manage_imports`) ve también las desactivadas, con su auditoría, y puede desactivar y restaurar. Con `view_history` (directivo, director de currículo) es de consulta: las vigentes y cuál está activa. |
 | `users` | `users/` | **Solo superadmin (Seguridad).** Pestañas Activas y Desactivadas, con búsqueda y filtro por rol. Activas: Editar (nombre, correo, usuario, rol, alcance y contraseña nueva opcional) y Desactivar. Desactivadas: Reactivar y Eliminar para siempre. |
 | `create_user` | `create_user/` | **Solo superadmin (Seguridad).** Crear cuentas de cualquier rol activo que inicie sesión, menos superadmin. Según el rol aparecen las facultades (decano) o los programas con buscador (director de programa). |
 | `roles` | `roles/` | **Solo superadmin (Seguridad).** Roles con su código, si inician sesión, cuántos permisos y cuántas cuentas. Crear o editar (nombre, descripción, "Puede iniciar sesión" y casillas de permisos por grupo) y Desactivar; en Desactivados, Reactivar y Eliminar para siempre (bloqueado en los del sistema y en los que tienen cuentas). |
@@ -64,22 +66,25 @@ Contenido de `front/partials/shared/`:
 
 ## Navegación y permisos
 
-El menú y la lista de vistas permitidas se arman en `index.php` según el rol. El menú se agrupa en **módulos desplegables** (`<details>`) para no ocupar toda la barra lateral: **Manejo estudiantil**, **Histórico** y **Seguridad**. El módulo que contiene la pantalla abierta arranca desplegado. Un elemento con `group` es un módulo y uno con `view`, un enlace; `vistasDelMenu()` aplana el menú para validar la vista pedida. Al iniciar sesión se abre el Dashboard. Si se pide una vista que no está en el menú del rol, se abre la **primera opción** de su menú.
+El menú y la lista de vistas permitidas se arman en `index.php` con los **permisos** de la cuenta (`GET /users/me`), no con el nombre del rol: cada enlace dice qué permiso pide (`permission`, basta con uno) o si es solo del superadmin (`superadmin`), y `menuDeLaCuenta()` quita lo demás. Así un rol nuevo creado en Seguridad → Roles ve lo que sus permisos le abren. El menú se agrupa en **módulos desplegables** (`<details>`) para no ocupar toda la barra lateral: **Manejo estudiantil**, **Histórico** y **Seguridad**. El módulo que contiene la pantalla abierta arranca desplegado. Un elemento con `group` es un módulo y uno con `view`, un enlace; `vistasDelMenu()` aplana el menú para validar la vista pedida. Al iniciar sesión se abre la **primera opción** del menú: el Dashboard, o Programas para el decano y el director de programa. Si se pide una vista que no está en el menú, se abre esa primera opción con el aviso "No tienes permiso".
+
+Dentro de las pantallas, los botones que cambian datos se muestran solo con su permiso: en PHP con `tienePermiso()` (`api_client.php`) y en JS con `can()` (`shared/js/permissions.js`). Sin `upload_excel` no aparecen los enlaces a Importar Excel y los avisos dicen que se espera al director de currículo.
 
 | Rol | Menú |
 |---|---|
-| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil. |
-| `director_curriculo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); y Mi perfil. Son las mismas pantallas que tenía el instructor. |
-| `directivo`, `decano` y `director_programa` | Por ahora, Mi perfil. Su menú llega en el paso 2 (Programas, Estudiantes e Histórico). |
+| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, Programas, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil. |
+| `director_curriculo` | Dashboard; **Manejo estudiantil** (Programas, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Histórico** (Importaciones, solo consulta); y Mi perfil. |
+| `directivo` | Dashboard; **Manejo estudiantil** (Programas, ESE, CORHUILA, Estudiantes y Cursos); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. |
+| `decano` y `director_programa` | **Manejo estudiantil** (Programas, con solo sus programas) y Mi perfil. Al entrar se abre Programas. |
 | `estudiante` | No inicia sesión. |
 
-**La API es la autoridad de los permisos:** ocultar una opción en PHP no reemplaza la autorización del backend. Por ejemplo, `course_restore`, `courses_deleted` y `enrollment` se rechazan en el proxy para quien no es superadmin, y la API también lo exige.
+**La API es la autoridad de los permisos:** ocultar una opción en PHP no reemplaza la autorización del backend. Por ejemplo, `data.php` rechaza `course_create` sin `manage_courses` y `course_restore` para quien no es superadmin, y la API también lo exige. El alcance del decano y del director de programa lo aplica solo la API.
 
 ## Flujo de datos
 
 1. `login.php` envía las credenciales a `POST /auth/login`. PHP regenera la sesión y guarda el token y el usuario **en el servidor**, nunca en `localStorage`.
-2. Cada visita a `index.php` consulta `GET /users/me` para el rol y el menú.
-3. Las pantallas con datos (Matriculados, Dashboard, ESE, CORHUILA, Estudiantes, Cursos, Cursos eliminados y las cinco de Seguridad) cargan su `js/main.js`.
+2. Cada visita a `index.php` consulta `GET /users/me` y guarda en la sesión el usuario con sus `permissions`: con ellos se arman el menú y los botones, y `data.php` revisa cada consulta. Si el superadmin cambia los permisos de un rol, se notan al recargar.
+3. Las pantallas con datos (Matriculados, Dashboard, Programas, ESE, CORHUILA, Estudiantes, Cursos, Cursos eliminados y las cinco de Seguridad) cargan su `js/main.js`.
    - Las de Seguridad llaman a `partials/shared/admin.php`, que solo atiende al superadmin.
    - Ese JS llama a `partials/shared/data.php?resource=…`, que valida y reenvía a la API con el token.
    - Si la API responde `401`, se cierra la sesión y se vuelve al login.

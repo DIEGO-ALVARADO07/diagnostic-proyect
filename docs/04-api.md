@@ -34,8 +34,8 @@ La especificación OpenAPI está en `/openapi.json` y Swagger UI en `/docs` mien
 
 | Método y ruta | Función | Acceso |
 |---|---|---|
-| `GET /users/me` | Perfil propio. | Cualquier usuario. |
-| `PATCH /users/me` | Cambiar el correo, el nombre o la contraseña propia. | Cualquier usuario. |
+| `GET /users/me` | Perfil propio y `permissions`: los códigos de los permisos activos de su rol (el superadmin, todos). El frontend arma el menú con ellos. | Cualquier usuario. |
+| `PATCH /users/me` | Cambiar el correo, el nombre o la contraseña propia. Responde como `GET /users/me`. | Cualquier usuario. |
 | `GET /users` | Cuentas activas (`offset`, `limit` ≤ 100). Los superadmins solo aparecen para otro superadmin. | `read_users`. |
 | `GET /users/inactive` | Cuentas desactivadas. | Superadmin. |
 | `POST /users` | Crear una cuenta de cualquier rol activo menos superadmin. Body: `username`, `email`, `full_name`, `password`, `role` y, según el rol, `faculty_ids` o `program_ids`. | Superadmin. |
@@ -106,7 +106,7 @@ Importar pide `upload_excel`; consultar, `view_results` (los estudiantes por niv
 | `GET /excel/dashboard/{import_id}/programs/{program_id}` | Métricas de un programa y sus estudiantes paginados (`search`, `page`, `page_size`), con los mismos filtros. |
 | `GET /excel/dashboard/{import_id}/results` | **Resultados con filtros** (módulo CORHUILA; sirve para cualquier carga). Parámetros: `program_id` (incluido `sin-programa`; `404` si no está en la carga), `semester` (`SEMESTRE 5`…, o `sin-semestre`), `search` (≤ 120; cada palabra debe estar en el nombre, el documento, el correo o el programa), `page` y `page_size` (≤ 50). Devuelve `metrics` (programa y semestre, sin la búsqueda), `programs` (promedio por programa), `program_options` y `semester_options` con conteos, y `students`: una fila por estudiante y programa con documento y tipo, semestre, puntajes de las 4 competencias, `average` y `level` (1–4 o `null`). |
 | `GET /excel/dashboard/{import_id}/students/{document}` | Historial de un estudiante; `document` acepta el documento o el correo. |
-| `GET /excel/dashboard/compare?period=&moment=&program_id=` | **Dashboard principal:** ESE y CORHUILA en un periodo (por defecto, el último cargado). Devuelve cada lado (`ese`, `corhuila`; `null` = "a la espera del archivo"), `filters.periods`, `filters.corhuila_periods`, momentos y programas del periodo, el programa con peor nivel y la competencia más baja en común. |
+| `GET /excel/dashboard/compare?period=&moment=&program_id=` | **Dashboard principal:** ESE y CORHUILA en un periodo (por defecto, el último cargado). Devuelve cada lado (`ese`, `corhuila`; `null` = "a la espera del archivo"), `filters.periods`, `filters.corhuila_periods`, momentos y programas del periodo, el programa con peor nivel y la competencia más baja en común. Pide `view_results` **o** `view_programs`. Al decano y al director de programa solo les llegan sus programas (en los lados, los filtros y los hallazgos), y `scope_programs` lista todos los suyos, con o sin resultados; para los demás es `null`. Una prueba cargada sin sus programas llega vacía, no `null`. |
 | `GET /excel/dashboard/students` | **Estudiantes por nivel:** todos los de los Excel (ESE y CORHUILA juntos), cada uno con un nivel. Parámetros: `period` (por defecto el último; `all` = histórico), `level` (`1`–`4` o `sin-resultado`), `program_id`, `search`, `page` y `page_size` (≤ 50). Devuelve `groups` (conteo por nivel), `periods`, `programs` y `students`, que trae los niveles por competencia, el promedio y de qué periodo y prueba sale el nivel. |
 | `GET /excel/dashboard/program-lookup?document=&email=&full_name=` | Busca en el histórico de ESE a un estudiante y su programa actual (documento → nombre completo → correo). |
 
@@ -149,13 +149,13 @@ El archivo oficial de matriculados de cada periodo. Pide `manage_enrollment`, qu
 | `POST /enrollment/import` | `multipart/form-data` con `file` (`.xlsx`, `.xlsm`, `.xls` u `.ods`, hasta 30 MB) y `period` (`AAAA-S`). Columnas obligatorias: `PROGRAMA`, `IDENTIFICACION`, `NOMBRES` y `APELLIDOS` (`422` si falta alguna). Si trae `COD_PERIODO` (`20262`), debe coincidir con `period` (`422`). Reemplaza la carga anterior del periodo, que queda `REPLACED` y pierde sus filas; el mismo archivo que la activa da `409`. Responde `201` con `rows`, `students`, `double_program`, `rejected`, `duplicates`, `replaced_previous` y `corhuila_rows_updated` (filas de CORHUILA que cambiaron con el nuevo cruce). |
 | `GET /enrollment/records` | Filas de un periodo (por defecto, el más reciente) con todas sus columnas. Filtros: `period`, `program` (la clave de `filters.programs`), `semester`, `document_type`, `gender`, `stratum` y `search` (nombre, documento, código o correo); `page` y `page_size` (≤ 200). Devuelve `uploads` (la carga activa de cada periodo), `filters` con conteos, `items`, `filtered_total` y `filtered_students`. |
 
-## Administración de importaciones (solo superadmin)
+## Histórico y administración de importaciones
 
-Permiso `manage_imports` (solo lo tiene el superadmin); restaurar es solo del superadmin.
+La lista de vigentes pide `view_history` (directivo, director de currículo y superadmin). Lo demás pide `manage_imports` (solo lo tiene el superadmin); restaurar es solo del superadmin.
 
 | Método y ruta | Función |
 |---|---|
-| `GET /excel/dashboard/imports?limit=` | Importaciones no desactivadas. |
+| `GET /excel/dashboard/imports?limit=` | Importaciones no desactivadas (`view_history`): el Histórico de solo consulta. |
 | `GET /excel/dashboard/admin/imports?limit=` | Historial completo; las desactivadas aparecen como `DELETED`, con `deleted_at`, `deleted_by`, `restored_at` y `restored_by`. |
 | `DELETE /excel/dashboard/imports/{import_id}` | Desactivación lógica de una importación `ACTIVE`, `HISTORICAL` o `FAILED`. Guarda quién y cuándo. |
 | `POST /excel/dashboard/imports/{import_id}/restore` | Restaura una desactivada. Vuelve a ser la activa si su espacio no tiene otra; si no, queda `HISTORICAL`. Las fallidas siguen fallidas. Devuelve `status`, `activated` y `message`. |

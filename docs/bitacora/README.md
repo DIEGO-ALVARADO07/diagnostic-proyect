@@ -66,4 +66,5 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 037 | 16 | [ESE y CORHUILA con los mismos componentes: filtros, resumen con gráfica y programas](037-ese-y-corhuila-con-los-mismos-componentes.md) |
 | 038 | Roles 1a | [Roles y permisos en la base, facultades y eliminación en dos pasos](038-roles-permisos-y-facultades.md) |
 | 039 | Roles 1b | [Menú por módulos y pantallas de Seguridad](039-menu-por-modulos-y-pantallas-de-seguridad.md) |
+| 040 | Roles 2 | [Menú por permisos, solo lectura, Histórico y Programas](040-menu-por-permisos-historico-y-programas.md) |
 
