@@ -1,6 +1,6 @@
 # Frontend PHP
 
-> Actualizado el 27 de noviembre de 2026 (rama `dev`, commit `543d7fb`).
+> Actualizado el 2 de diciembre de 2026 (rama `dev`, roles 1b).
 
 ## Propósito
 
@@ -13,11 +13,11 @@ Interfaz web para que el director de currículo (antes instructor) y el superadm
 
 | Ruta | Responsabilidad |
 |---|---|
-| `front/index.php` | Verifica la sesión, consulta el perfil, arma el menú según el rol, valida la vista pedida (`?view=`) y carga su pantalla, su CSS y su JS. Procesa los formularios de cuentas, carga de Excel e importaciones. Define `periodosDeCarga()`. |
+| `front/index.php` | Verifica la sesión, consulta el perfil, arma el menú por módulos según el rol, valida la vista pedida (`?view=`) y carga su pantalla, su CSS y su JS. Procesa los formularios de perfil, carga de Excel e importaciones. Define `periodosDeCarga()` y `vistasDelMenu()`. |
 | `front/api_client.php` | Sesión PHP (8 horas, cookie `HttpOnly` y `SameSite=Lax`), token Bearer y llamadas cURL (JSON y multipart). Define `API_BASE_URL`. |
 | `front/login.php`, `front/logout.php` | Inicio y cierre de sesión. |
-| `front/dashboard.css` | Estilos globales: colores, barra lateral con scroll, botones, tablas, ventana de confirmación y versión móvil. |
-| `front/dashboard.js` | Búsqueda en tablas, menú móvil, la ventana de confirmación `window.appConfirm` y los formularios con `data-confirm`. |
+| `front/dashboard.css` | Estilos globales: colores, barra lateral con scroll y módulos desplegables, botones, tablas, ventana de confirmación y versión móvil. |
+| `front/dashboard.js` | Menú móvil (abrir un módulo no lo cierra; elegir una pantalla sí), la ventana de confirmación `window.appConfirm` y los formularios con `data-confirm`. |
 | `front/partials/shared/` | Lo que comparten varias pantallas (tabla siguiente). |
 | `front/partials/<módulo>/` | `screen.php` (plantilla), `style.css` y, si la pantalla consulta datos, `js/main.js`. |
 
@@ -26,6 +26,11 @@ Contenido de `front/partials/shared/`:
 | Archivo | Para qué |
 |---|---|
 | `data.php` | **Proxy** de mismo origen hacia la API: valida los parámetros, adjunta el token y pide el token CSRF en los cambios (POST). |
+| `admin.php` | **Proxy de Seguridad**, solo para el superadmin. Consultas `GET ?resource=users\|users_inactive\|roles\|roles_inactive\|permissions\|permissions_inactive\|faculties\|faculties_inactive\|programs`. Cambios `POST ?resource=change` con `{entity, action, id, data}`: `entity` es `users`, `roles`, `permissions` o `faculties`; `action` es `create`, `update`, `deactivate`, `reactivate` o `delete` (eliminar para siempre). Solo deja pasar los campos que la API acepta en cada entidad y pide el token CSRF. |
+| `admin.css` | Estilos de las pantallas de Seguridad: pestañas, etiquetas, ventanas con formulario y listas de casillas. |
+| `js/admin.js` | `adminList` y `adminChange` (llamadas a `admin.php`), `openFormDialog` (ventana con formulario que muestra el error sin cerrarse), `confirmPermanentDelete`, `setupTabs`, `checklist` (casillas con buscador sin importar tildes) y ayudas de pantalla. |
+| `js/account-scope.js` | Rol y alcance de una cuenta: facultades para el decano y programas para el director de programa. Lo usan Crear cuenta y Editar usuario. |
+| `js/permission-groups.js` | Grupos de permisos (Consulta, Cursos, Archivos y datos, Usuarios, Administración, Perfil y Permisos propios). |
 | `style.css` | Tarjetas y gráficas. |
 | `filters-panel.php` y `js/filters-panel.js` | **Componente de filtros** de ESE y CORHUILA: Año → Periodo → Momento y Asignatura, "Restablecer" y el resumen de lo elegido. |
 | `results-summary.php` y `js/results-summary.js` | **Componente de resumen** de ESE y CORHUILA: 4 indicadores y la gráfica "Promedio por competencia"; la asignatura elegida queda resaltada. |
@@ -50,18 +55,21 @@ Contenido de `front/partials/shared/`:
 | `courses` | `courses/` | **Cursos:** Nivel → Curso (materia, nombre, descripción y metodología) → Estudiantes. "Agregar estudiantes" inscribe en bloque por el nivel en la materia; también "Ver estudiantes" (con "Quitar") y "Eliminar" (lógico). |
 | `courses_deleted` | `courses_deleted/` | **Solo superadmin.** Tabla de cursos eliminados con toda su información y el botón "Habilitar". |
 | `imports` | `imports/` | **Solo superadmin.** Historial de importaciones con su auditoría. Permite desactivar y restaurar. |
-| `users` | `users/` | **Solo superadmin.** Cuentas activas, con búsqueda, filtro por rol (todos los roles, con su nombre) y desactivación. |
-| `create_user` | `create_user/` | **Solo superadmin.** Crear cuentas de directivo o director de currículo. Decano y director de programa se crean cuando lleguen las pantallas de facultades (paso 1b). |
+| `users` | `users/` | **Solo superadmin (Seguridad).** Pestañas Activas y Desactivadas, con búsqueda y filtro por rol. Activas: Editar (nombre, correo, usuario, rol, alcance y contraseña nueva opcional) y Desactivar. Desactivadas: Reactivar y Eliminar para siempre. |
+| `create_user` | `create_user/` | **Solo superadmin (Seguridad).** Crear cuentas de cualquier rol activo que inicie sesión, menos superadmin. Según el rol aparecen las facultades (decano) o los programas con buscador (director de programa). |
+| `roles` | `roles/` | **Solo superadmin (Seguridad).** Roles con su código, si inician sesión, cuántos permisos y cuántas cuentas. Crear o editar (nombre, descripción, "Puede iniciar sesión" y casillas de permisos por grupo) y Desactivar; en Desactivados, Reactivar y Eliminar para siempre (bloqueado en los del sistema y en los que tienen cuentas). |
+| `permissions` | `permissions/` | **Solo superadmin (Seguridad).** Permisos con su código, grupo y los roles que los tienen. Crear y renombrar; los propios se desactivan y, si ningún rol los tiene, se eliminan para siempre. |
+| `faculties` | `faculties/` | **Solo superadmin (Seguridad).** Facultades con sus programas y decanos. Crear o editar con la lista de programas; un programa que ya es de otra facultad aparece bloqueado con su nombre. En Desactivadas, Reactivar y Eliminar para siempre (bloqueado si tiene decanos). |
 | `profile` | `profile/` | Perfil propio y cambio de contraseña. |
 
 ## Navegación y permisos
 
-El menú y la lista de vistas permitidas se arman en `index.php` según el rol. Al iniciar sesión se abre el Dashboard. Si se pide una vista que no está en el menú del rol, se abre la **primera opción** de su menú.
+El menú y la lista de vistas permitidas se arman en `index.php` según el rol. El menú se agrupa en **módulos desplegables** (`<details>`) para no ocupar toda la barra lateral: **Manejo estudiantil**, **Histórico** y **Seguridad**. El módulo que contiene la pantalla abierta arranca desplegado. Un elemento con `group` es un módulo y uno con `view`, un enlace; `vistasDelMenu()` aplana el menú para validar la vista pedida. Al iniciar sesión se abre el Dashboard. Si se pide una vista que no está en el menú del rol, se abre la **primera opción** de su menú.
 
 | Rol | Menú |
 |---|---|
-| `superadmin` | Matriculados, Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos, Cursos eliminados, Importaciones, Usuarios, Crear cuenta y Mi perfil. |
-| `director_curriculo` | Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos y Mi perfil (el menú que tenía el instructor). |
+| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil. |
+| `director_curriculo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); y Mi perfil. Son las mismas pantallas que tenía el instructor. |
 | `directivo`, `decano` y `director_programa` | Por ahora, Mi perfil. Su menú llega en el paso 2 (Programas, Estudiantes e Histórico). |
 | `estudiante` | No inicia sesión. |
 
@@ -71,11 +79,12 @@ El menú y la lista de vistas permitidas se arman en `index.php` según el rol. 
 
 1. `login.php` envía las credenciales a `POST /auth/login`. PHP regenera la sesión y guarda el token y el usuario **en el servidor**, nunca en `localStorage`.
 2. Cada visita a `index.php` consulta `GET /users/me` para el rol y el menú.
-3. Las pantallas con datos (Matriculados, Dashboard, ESE, CORHUILA, Estudiantes, Cursos y Cursos eliminados) cargan su `js/main.js`.
+3. Las pantallas con datos (Matriculados, Dashboard, ESE, CORHUILA, Estudiantes, Cursos, Cursos eliminados y las cinco de Seguridad) cargan su `js/main.js`.
+   - Las de Seguridad llaman a `partials/shared/admin.php`, que solo atiende al superadmin.
    - Ese JS llama a `partials/shared/data.php?resource=…`, que valida y reenvía a la API con el token.
    - Si la API responde `401`, se cierra la sesión y se vuelve al login.
 4. Los cambios hechos desde JS (asignar programa, recalcular, crear, eliminar o habilitar un curso, inscribir, quitar estudiante) son POST al proxy con el encabezado `X-CSRF-Token`.
-5. Los formularios PHP (subir Excel, subir matriculados, crear o desactivar cuentas, desactivar o restaurar importaciones) llevan `csrf_token` y los procesa `index.php`.
+5. Los formularios PHP (perfil, subir Excel, subir matriculados, desactivar o restaurar importaciones) llevan `csrf_token` y los procesa `index.php`. Crear, editar y desactivar cuentas ya no pasan por `index.php`: van por `admin.php`.
 6. Los filtros se reflejan en la URL (`history.replaceState`), así que recargar la página o compartir el enlace conserva el periodo, el nivel y el programa. En CORHUILA, entrar o salir de un programa usa `history.pushState`, así que **Atrás** del navegador vuelve a la vista anterior.
 
 ## Confirmaciones
@@ -90,6 +99,8 @@ Las acciones de riesgo (eliminar, desactivar) y las de recuperación (habilitar,
 |---|---|
 | Módulos ES | `confirmAction(...)`, de `shared/js/confirm.js`. |
 | Formularios PHP | `data-confirm`, más `data-confirm-title`, `data-confirm-label` y `data-confirm-tone`, todos opcionales. |
+
+**Eliminar para siempre** (Seguridad) usa `confirmPermanentDelete` (`shared/js/admin.js`): una ventana roja que avisa que no se puede deshacer y pide **escribir el nombre exacto** del registro (el usuario de la cuenta, el código del rol o del permiso, o el nombre de la facultad). Si no coincide, no se envía nada.
 
 ## Sesiones y seguridad
 

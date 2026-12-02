@@ -21,9 +21,9 @@ El uso diario (Dashboard, ESE, CORHUILA, Estudiantes, Cursos) está en el [Manua
 
 Los roles y sus permisos están guardados en la base. El superadmin tiene siempre todos los permisos; los demás, los que su rol tenga asignados. La lista completa de permisos está en [Seguridad y migraciones](../06-seguridad-y-migraciones.md#roles).
 
-**Menú del superadmin:** **Matriculados**, Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos, **Cursos eliminados**, **Importaciones**, **Usuarios**, **Crear cuenta** y Mi perfil.
+**Menú del superadmin:** Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil.
 
-Matriculados va primero en el menú porque sin ese archivo los resultados de CORHUILA no tienen programa. Al entrar se abre el Dashboard.
+Los módulos se despliegan al pulsarlos; el que tiene la pantalla abierta aparece desplegado. Matriculados va primero en Manejo estudiantil porque sin ese archivo los resultados de CORHUILA no tienen programa. Al entrar se abre el Dashboard.
 
 **Principio de auditoría:** eliminar es **en dos pasos**.
 
@@ -32,13 +32,23 @@ Matriculados va primero en el menú porque sin ese archivo los resultados de COR
 
 Vale para cuentas, roles, permisos y facultades. Importaciones y cursos siguen con desactivar y restaurar.
 
-## 2. Cuentas de usuario
+## 2. Seguridad: cuentas, roles, permisos y facultades
+
+Todo está en el módulo **Seguridad** del menú. Cada pantalla tiene su pestaña de **desactivados**, donde solo el superadmin puede **Reactivar** o **Eliminar para siempre**. Eliminar para siempre pide escribir el nombre exacto del registro y no se puede deshacer.
+
+**Orden recomendado la primera vez:** crear las **Facultades** con sus programas → crear las cuentas de decanos y directores.
 
 ### Crear una cuenta
 
-**Crear cuenta** → nombre completo, nombre de usuario, correo, **rol** (Directivo o Director de currículo) y **contraseña inicial** (al menos 12 caracteres) → **Crear cuenta**.
+**Seguridad → Crear cuenta** → nombre completo, nombre de usuario, correo, **rol** y **contraseña inicial** (al menos 12 caracteres) → **Crear cuenta**.
 
-Las cuentas de **decano** y **director de programa** necesitan sus facultades o programas; la pantalla para vincularlos llega con la administración de facultades. Mientras tanto se crean con `POST /users` (`faculty_ids` para el decano, `program_ids` para el director).
+| Rol | Qué más pide |
+|---|---|
+| Decano | Marcar **una o varias facultades**. Verá los programas de esas facultades. |
+| Director de programa | Marcar **uno o varios programas** (hay buscador). |
+| Directivo, director de currículo y roles propios | Nada más. |
+
+Si falta la facultad o el programa, la pantalla lo avisa antes de enviar.
 
 - Entrega la contraseña inicial a la persona por un canal privado y pídele que la cambie en **Mi perfil**.
 - No se pueden crear otros superadmin desde la pantalla. El primero se crea al instalar, con `tasks.ps1 bootstrap`.
@@ -50,11 +60,42 @@ Las cuentas de **decano** y **director de programa** necesitan sus facultades o 
 - El rol y el alcance (facultades o programas) deben ser los que la autorización indica. Si la persona cambia de cargo, se ajustan; si deja la institución, se desactiva la cuenta.
 - La contraseña es personal. Quien recibe la cuenta acepta usarla solo para sus funciones y no compartir los datos de estudiantes que consulte.
 
-### Ver y desactivar cuentas
+### Usuarios
 
-**Usuarios** muestra las cuentas activas, con búsqueda y filtro por rol.
+**Seguridad → Usuarios** tiene dos pestañas, con búsqueda y filtro por rol:
 
-**Desactivar** pide confirmación. La persona pierde el acceso y sus sesiones se cierran. La cuenta se conserva.
+| Pestaña | Acciones |
+|---|---|
+| **Activas** | **Editar:** nombre, correo, usuario, rol, facultades o programas, y una contraseña nueva (opcional). **Desactivar:** pide confirmación; la persona pierde el acceso y sus sesiones se cierran, pero la cuenta se conserva. |
+| **Desactivadas** | Cuándo se desactivó. **Reactivar:** vuelve a entrar con su contraseña de antes. **Eliminar para siempre:** pide escribir el usuario exacto. |
+
+- Tu propia cuenta no se desactiva ni se elimina, y no puedes cambiarte el usuario ni el rol.
+- Al cambiar el rol, el alcance anterior se borra: un decano que pasa a director de programa pierde sus facultades y hay que marcarle sus programas.
+
+### Roles
+
+**Seguridad → Roles** muestra cada rol con su código, si inicia sesión, cuántos permisos y cuántas cuentas tiene.
+
+- **Crear rol:** nombre, descripción, "Puede iniciar sesión" y las casillas de permisos, agrupadas (Consulta, Cursos, Archivos y datos, Usuarios, Administración, Perfil). El código sale del nombre ("Coordinador de bienestar" → `coordinador_de_bienestar`) y no cambia después.
+- **Editar:** cambia nombre, descripción, inicio de sesión y permisos. Al superadmin solo se le cambian el nombre y la descripción: tiene todos los permisos siempre.
+- **Desactivar:** las cuentas con ese rol dejan de iniciar sesión hasta que se reactive o se les cambie el rol.
+- **Eliminar para siempre:** solo los roles propios (no los marcados **Sistema**) y sin cuentas.
+
+Un permiso propio solo marca el rol: para que una pantalla lo revise hace falta programarlo.
+
+### Permisos
+
+**Seguridad → Permisos** muestra cada permiso con su código, su grupo y los roles que lo tienen. Los del **Sistema** se pueden renombrar, pero no desactivar. Los propios se desactivan y, si ningún rol los tiene, se eliminan para siempre. Los permisos se asignan desde **Roles**.
+
+### Facultades
+
+**Seguridad → Facultades** muestra cada facultad con sus programas y cuántos decanos tiene, y arriba cuántos programas tienen o no facultad.
+
+- **Crear facultad / Editar:** nombre y programas, con buscador. Un programa pertenece a **una sola** facultad: si ya es de otra, aparece bloqueado con el nombre de esa facultad.
+- **Desactivar:** conserva sus programas y decanos.
+- **Eliminar para siempre:** solo sin decanos vinculados; sus programas quedan sin facultad.
+
+**Ejemplo:** crea "Facultad de Ingeniería" con Sistemas y Ambiental. Luego, en Crear cuenta, crea a Laura como **Decano** y marca esa facultad.
 
 ## 3. Importaciones de Excel
 
@@ -251,4 +292,5 @@ Para volver al estado anterior, restaura la copia `…_antes-vaciar.sql`.
 | Cada periodo | Subir primero el archivo de **matriculados** del periodo; luego ESE (que trae el histórico) y el CORHUILA del periodo. Revisar "Sin programa" y pulsar "Recalcular cruce". |
 | Cada semana | Que existan las copias `…_diario.sql` de los días con cambios, y el registro `respaldo-diario.log`. |
 | Antes de actualizar | `.\tasks.ps1 backup -Label antes-actualizar`, luego `git pull`, `install` y `migrate`. |
-| Cuando alguien se va | Desactivar su cuenta en **Usuarios**. |
+| Cuando alguien se va | Desactivar su cuenta en **Seguridad → Usuarios**. Eliminarla para siempre solo si ya no se necesita el registro. |
+| Cuando abre o cambia un programa | Asignarlo a su facultad en **Seguridad → Facultades**. |

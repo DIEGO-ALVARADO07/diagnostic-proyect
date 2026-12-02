@@ -65,4 +65,5 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 036 | 15 | [Filtros, búsqueda y detalle por programa en CORHUILA](036-filtros-y-detalle-por-programa-en-corhuila.md) |
 | 037 | 16 | [ESE y CORHUILA con los mismos componentes: filtros, resumen con gráfica y programas](037-ese-y-corhuila-con-los-mismos-componentes.md) |
 | 038 | Roles 1a | [Roles y permisos en la base, facultades y eliminación en dos pasos](038-roles-permisos-y-facultades.md) |
+| 039 | Roles 1b | [Menú por módulos y pantallas de Seguridad](039-menu-por-modulos-y-pantallas-de-seguridad.md) |
 

@@ -219,7 +219,8 @@ La referencia completa por ruta está en [API y contratos](../04-api.md) y en `/
 
 Detalle en [Frontend PHP](../08-frontend.md).
 
-- `index.php` arma el menú por rol y carga la pantalla, el CSS y el JS de la vista (`$vistas`).
+- `index.php` arma el menú por rol, agrupado en módulos desplegables (Manejo estudiantil, Histórico y Seguridad), y carga la pantalla, el CSS y el JS de la vista (`$vistas`).
+- Las pantallas de **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades) usan su propio proxy, `partials/shared/admin.php`: solo superadmin, una lista fija de rutas y los campos permitidos por entidad. Sus ayudas están en `shared/js/admin.js`, `account-scope.js` y `permission-groups.js`.
 - Las pantallas con datos tienen `partials/<módulo>/js/main.js`, que llama al proxy `partials/shared/data.php?resource=…`.
   - Las consultas se hacen con `apiRequest`.
   - Los cambios con `apiPost`, que envía el encabezado `X-CSRF-Token`.
@@ -227,7 +228,7 @@ Detalle en [Frontend PHP](../08-frontend.md).
 - ESE y CORHUILA usan los mismos tres componentes de `partials/shared/`: filtros (`filters-panel`), resumen con la gráfica por competencia (`results-summary`) y tarjetas de programas (`program-cards`). Cada pantalla les pasa sus propios datos; la Asignatura se aplica en el navegador, sin pedir datos.
 - El módulo CORHUILA usa el recurso `results` (`/excel/dashboard/{import_id}/results`, 25 filas por página) para el resumen, las tarjetas, el detalle por programa y la tabla de estudiantes.
 - Los filtros se guardan en la URL (`history.replaceState`).
-- Las confirmaciones usan `window.appConfirm` (`dashboard.js`) o `confirmAction` (`shared/js/confirm.js`).
+- Las confirmaciones usan `window.appConfirm` (`dashboard.js`) o `confirmAction` (`shared/js/confirm.js`). Eliminar para siempre usa `confirmPermanentDelete`, que pide escribir el nombre exacto.
 
 ## 10. Seguridad
 

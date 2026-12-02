@@ -61,7 +61,9 @@ CORHUILA tiene un único momento (semestres 5 y 6).
 
 La sesión dura 8 horas. Si vence, el sistema te devuelve a la pantalla de ingreso.
 
-**Menú del director de currículo:** Dashboard, ESE, CORHUILA, Importar Excel, Estudiantes, Cursos y Mi perfil. Es el mismo que tenía el instructor: el rol solo cambió de nombre.
+**Menú del director de currículo:** Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); y Mi perfil. Son las mismas pantallas que tenía el instructor: el rol solo cambió de nombre.
+
+Las pantallas están agrupadas en **módulos**. Pulsa **Manejo estudiantil** para desplegar sus opciones; el módulo de la pantalla abierta aparece desplegado.
 
 Directivos, decanos y directores de programa ven por ahora solo **Mi perfil**; sus pantallas de consulta llegan en las próximas versiones.
 
