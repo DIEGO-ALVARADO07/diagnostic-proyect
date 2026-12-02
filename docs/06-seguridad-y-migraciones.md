@@ -23,7 +23,7 @@ Todos los roles que inician sesión tienen además `read_own_profile` y `update_
 
 Los roles y permisos viven en la base: `roles` — `role_permissions` — `permissions`. La migración `0014` crea los del sistema (marcados `is_system`), y el superadmin puede crear roles y permisos nuevos, cambiar los permisos de cada rol y desactivarlos. Cada ruta de la API exige un permiso (`require_permission`), uno de varios (`require_any_permission`) o ser superadmin (`require_superadmin`), y lo revisa en la base en cada petición.
 
-**Alcance:** `modules/faculties/scope.py` (`program_scope`) dice qué programas ve una cuenta. Decano: los de sus facultades activas; director de programa: los suyos; los demás roles: todos. Un decano sin facultades no ve ninguno. Hoy lo aplican `GET /excel/dashboard/compare` y `GET /excel/dashboard/progress` (con su detalle por programa).
+**Alcance:** `modules/faculties/scope.py` (`program_scope`) dice qué programas ve una cuenta. Decano: los de sus facultades activas; director de programa: los suyos; los demás roles: todos. Un decano sin facultades no ve ninguno. Hoy lo aplican `GET /excel/dashboard/compare`, `GET /excel/dashboard/progress` (con su detalle por programa) y `GET /excel/dashboard/trace/students` (búsqueda y detalle).
 
 **Para iniciar sesión** la cuenta debe estar activa, y su rol también, con `can_login`. Desactivar un rol corta el acceso de todas sus cuentas.
 
@@ -32,7 +32,7 @@ Los roles y permisos viven en la base: `roles` — `role_permissions` — `permi
 | Permiso | Permite |
 |---|---|
 | `view_results` | Dashboard, ESE y CORHUILA. |
-| `view_programs` | Trazabilidad (Progreso por programa). Al decano y al director de programa la API les devuelve solo sus programas. |
+| `view_programs` | Trazabilidad (Progreso por programa y Por estudiante). Al decano y al director de programa la API les devuelve solo sus programas. |
 | `view_students` | Módulo Estudiantes. |
 | `view_courses` | Cursos por nivel y sus estudiantes. |
 | `manage_courses` | Crear cursos, inscribir estudiantes y eliminar cursos. |

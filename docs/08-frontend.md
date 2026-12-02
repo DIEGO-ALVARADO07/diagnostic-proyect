@@ -1,6 +1,6 @@
 # Frontend PHP
 
-> Actualizado el 2 de diciembre de 2026 (rama `dev`, roles 3a).
+> Actualizado el 2 de diciembre de 2026 (rama `dev`, roles 3b).
 
 ## Propósito
 
@@ -53,7 +53,7 @@ Contenido de `front/partials/shared/`:
 | `ese` | `ese/` | **Histórico de ESE.** Los tres componentes compartidos: filtros (Año → Periodo o "Todo el año" → Momento y Asignatura), resumen con la gráfica por competencia, y TD PROGRAMAS con las tarjetas de programas. Vista de programa y vista de estudiante. |
 | `corhuila` | `corhuila/` | Resultados de CORHUILA por periodo, con los mismos tres componentes que ESE: filtros (solo periodos con archivo; Momento fijo en "Momento único"), resumen con la gráfica y tarjetas de programas. Pulsar una tarjeta abre el detalle del programa. Tabla de estudiantes de 25 en 25 con semestre y búsqueda en su cabecera, y lista **"Sin programa"** con asignación manual y "Recalcular cruce" (sin `manage_corhuila_programs`, la lista es de consulta y dice "Por asignar"). |
 | `report` | `report/` | **Importar Excel:** prueba (ESE o CORHUILA), periodo (solo el actual o el anterior) y archivo. |
-| `students` | `students/` | **Estudiantes de los Excel** en 5 grupos: N1–N4 y Sin resultado. Filtro Año → Periodo (o "Todo el histórico"), búsqueda y programa. Elegir un nivel no cambia el periodo. El documento se muestra con su tipo (`C 1075…`) y quien tiene doble programa aparece una vez por programa. |
+| `students` | `students/` | **Estudiantes de los Excel** en 5 grupos: N1–N4 y Sin resultado. Filtro Año → Periodo (o "Todo el histórico"), búsqueda y programa. Elegir un nivel no cambia el periodo. El documento se muestra con su tipo (`C 1075…`) y quien tiene doble programa aparece una vez por programa. Con `view_programs`, el nombre lleva a **Por estudiante**. |
 | `courses` | `courses/` | **Cursos:** Nivel → Curso (materia, nombre, descripción y metodología) → Estudiantes. "Agregar estudiantes" inscribe en bloque por el nivel en la materia; también "Ver estudiantes" (con "Quitar") y "Eliminar" (lógico). Sin `manage_courses` (directivo) solo se ven los cursos y sus estudiantes. |
 | `courses_deleted` | `courses_deleted/` | **Solo superadmin.** Tabla de cursos eliminados con toda su información y el botón "Habilitar". |
 | `imports` | `imports/` | **Histórico de Excel**, con la prueba y el periodo de cada archivo. El superadmin (`manage_imports`) ve también las desactivadas, con su auditoría, y puede desactivar y restaurar. Con `view_history` (directivo, director de currículo) es de consulta: las vigentes y cuál está activa. |
@@ -62,6 +62,7 @@ Contenido de `front/partials/shared/`:
 | `roles` | `roles/` | **Solo superadmin (Seguridad).** Roles con su código, si inician sesión, cuántos permisos y cuántas cuentas. Crear o editar (nombre, descripción, "Puede iniciar sesión" y casillas de permisos por grupo) y Desactivar; en Desactivados, Reactivar y Eliminar para siempre (bloqueado en los del sistema y en los que tienen cuentas). |
 | `permissions` | `permissions/` | **Solo superadmin (Seguridad).** Permisos con su código, grupo y los roles que los tienen. Crear y renombrar; los propios se desactivan y, si ningún rol los tiene, se eliminan para siempre. |
 | `faculties` | `faculties/` | **Solo superadmin (Seguridad).** Facultades con sus programas y decanos. Crear o editar con la lista de programas; un programa que ya es de otra facultad aparece bloqueado con su nombre. En Desactivadas, Reactivar y Eliminar para siempre (bloqueado si tiene decanos). |
+| `student_trace` | `student_trace/` | **Trazabilidad → Por estudiante** (`view_programs`). Búsqueda por nombre, documento o correo (3 letras o más, con espera de 300 ms) o los estudiantes de un programa (`&program=ID`, desde el detalle de Progreso por programa). Detalle (`&student=ID`, con `pushState`): documento, programa, semestre actual (matriculados), siguiente prueba, tarjetas de las 4 etapas con su estado, gráfica de su promedio en cada prueba (`charts/trend.js`) y tabla de evaluaciones con momento, semestre (marca "matriculados" si no lo trae la prueba), promedio, nivel y las 4 competencias. Usa `trace_search` y `trace_student`. |
 | `profile` | `profile/` | Perfil propio y cambio de contraseña. |
 
 ## Navegación y permisos
@@ -72,10 +73,10 @@ Dentro de las pantallas, los botones que cambian datos se muestran solo con su p
 
 | Rol | Menú |
 |---|---|
-| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil. |
-| `director_curriculo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones, solo consulta); y Mi perfil. |
-| `directivo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. |
-| `decano` y `director_programa` | **Trazabilidad** (Progreso por programa, con solo sus programas) y Mi perfil. Al entrar se abre Progreso por programa. |
+| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil. |
+| `director_curriculo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones, solo consulta); y Mi perfil. |
+| `directivo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. |
+| `decano` y `director_programa` | **Trazabilidad** (Progreso por programa y Por estudiante, con solo sus programas) y Mi perfil. Al entrar se abre Progreso por programa. |
 | `estudiante` | No inicia sesión. |
 
 **La API es la autoridad de los permisos:** ocultar una opción en PHP no reemplaza la autorización del backend. Por ejemplo, `data.php` rechaza `course_create` sin `manage_courses` y `course_restore` para quien no es superadmin, y la API también lo exige. El alcance del decano y del director de programa lo aplica solo la API.
@@ -84,7 +85,7 @@ Dentro de las pantallas, los botones que cambian datos se muestran solo con su p
 
 1. `login.php` envía las credenciales a `POST /auth/login`. PHP regenera la sesión y guarda el token y el usuario **en el servidor**, nunca en `localStorage`.
 2. Cada visita a `index.php` consulta `GET /users/me` y guarda en la sesión el usuario con sus `permissions`: con ellos se arman el menú y los botones, y `data.php` revisa cada consulta. Si el superadmin cambia los permisos de un rol, se notan al recargar.
-3. Las pantallas con datos (Matriculados, Dashboard, Progreso por programa, ESE, CORHUILA, Estudiantes, Cursos, Cursos eliminados y las cinco de Seguridad) cargan su `js/main.js`.
+3. Las pantallas con datos (Matriculados, Dashboard, Progreso por programa, Por estudiante, ESE, CORHUILA, Estudiantes, Cursos, Cursos eliminados y las cinco de Seguridad) cargan su `js/main.js`.
    - Las de Seguridad llaman a `partials/shared/admin.php`, que solo atiende al superadmin.
    - Ese JS llama a `partials/shared/data.php?resource=…`, que valida y reenvía a la API con el token.
    - Si la API responde `401`, se cierra la sesión y se vuelve al login.

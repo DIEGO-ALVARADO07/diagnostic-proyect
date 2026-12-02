@@ -65,9 +65,9 @@ La sesión dura 8 horas. Si vence, el sistema te devuelve a la pantalla de ingre
 
 Las pantallas están agrupadas en **módulos**. Pulsa **Manejo estudiantil** para desplegar sus opciones; el módulo de la pantalla abierta aparece desplegado.
 
-**Menú del directivo:** Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. Puede usar todos los filtros, pero no crea, sube, asigna ni elimina nada.
+**Menú del directivo:** Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. Puede usar todos los filtros, pero no crea, sube, asigna ni elimina nada.
 
-**Menú del decano y del director de programa:** **Trazabilidad** (Progreso por programa, con solo sus programas) y Mi perfil. Al entrar se abre Progreso por programa. Solo aparecen los programas de su facultad o los suyos.
+**Menú del decano y del director de programa:** **Trazabilidad** (Progreso por programa y Por estudiante, con solo sus programas) y Mi perfil. Al entrar se abre Progreso por programa. Solo aparecen los programas de su facultad o los suyos.
 
 Con **Histórico → Importaciones** el director de currículo y el directivo consultan los archivos cargados y cuál está activo. Solo el administrador desactiva o restaura.
 
@@ -136,6 +136,30 @@ Cada celda trae:
 Quién "debía presentar" sale del **archivo de matriculados de ese periodo**. Si el periodo no tiene matriculados, solo aparece el promedio del archivo. Si una prueba no tiene archivo en el periodo, dice **"A la espera"**; si el programa no aparece, **"Sin resultados"**.
 
 Filtra por Año y Periodo, y busca el programa por su nombre. **Pulsa el nombre de un programa** para ver su detalle: una gráfica con una línea por prueba y una tabla periodo a periodo. **Atrás** del navegador o **← Todos los programas** vuelve a la lista.
+
+En el detalle de un programa, **Ver sus estudiantes** abre la lista de Por estudiante con los estudiantes de ese programa.
+
+### Por estudiante
+
+**Trazabilidad → Por estudiante** muestra cuánto sacó un estudiante en cada prueba hasta el semestre que cursa.
+
+1. **Busca** por nombre, documento o correo (al menos 3 letras). Salen hasta 50; si hay más, escribe más del nombre o el documento.
+2. **Pulsa su nombre.** Arriba ves su documento, su programa, su **semestre actual** (del archivo de matriculados más reciente) y la **siguiente prueba** que le toca.
+3. **Las cuatro etapas** (M1, M2, CORHUILA y M3) dicen su estado:
+
+| Estado | Qué quiere decir |
+|---|---|
+| Presentada | La presentó; se ve su promedio y el periodo. |
+| No presentó | Aparece en el archivo, pero no la presentó. |
+| Sin registro | Por su semestre ya le tocaba y no hay ningún registro. |
+| Le toca ahora | Es la de su semestre actual. |
+| Más adelante | Le toca en un semestre posterior. |
+
+4. **Debajo**, una gráfica con su promedio en cada prueba y la tabla con **cada evaluación**: periodo, prueba y **momento**, semestre en que la presentó, programa, promedio, nivel y las 4 competencias con su nivel. Si la prueba no traía el semestre, se toma de matriculados de ese periodo y se marca "matriculados".
+
+El momento es de cada evaluación. Por ejemplo, alguien puede tener un Momento 3 en 2024 y estar hoy en semestre 6: la tabla muestra las dos cosas tal como están en los archivos.
+
+También llegas aquí desde **Estudiantes** (pulsando el nombre) y desde el detalle de un programa.
 
 El **decano** y el **director de programa** entran directo aquí y solo ven sus programas. Si aún no hay archivos, la pantalla avisa que se espera al director de currículo. Si la cuenta no tiene programas asignados, hay que pedírselos al administrador.
 
