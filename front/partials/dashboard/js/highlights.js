@@ -1,12 +1,9 @@
-// Hallazgos bajo las dos mitades: el programa más bajo de cada prueba (ESE y
-// CORHUILA, lado a lado) y la competencia más baja en común.
+// Hallazgos bajo las dos mitades, los dos con columnas ESE | CORHUILA: el
+// programa más bajo de cada prueba y la competencia más baja en común (con el
+// promedio de cada prueba y el de las dos).
 
 import { setText } from '../../shared/js/dom.js';
 import { formatNumber, numberOrNull } from '../../shared/js/format.js';
-
-function part(label, value, format) {
-    return numberOrNull(value) === null ? label + ': sin datos' : label + ': ' + format(value);
-}
 
 const level = (value) => 'N' + formatNumber(value);
 
@@ -26,10 +23,15 @@ export function renderHighlights(root, response) {
     renderWorstSide(root.querySelector('[data-worst-side="corhuila"]'), response.worst_program_corhuila, Boolean(response.corhuila));
 
     const lowest = response.lowest_common_competency;
-    setText(root, '[data-lowest-name]', lowest ? lowest.label : 'Sin datos para estos filtros');
-    setText(root, '[data-lowest-average]', lowest ? formatNumber(lowest.average) : '—');
-    setText(root, '[data-lowest-ese]', lowest ? part('ESE', lowest.ese_average, formatNumber) : '');
-    setText(root, '[data-lowest-corhuila]', lowest ? part('CORHUILA', lowest.corhuila_average, formatNumber) : '');
+    [['ese', 'ESE'], ['corhuila', 'CORHUILA']].forEach(([key, label]) => {
+        const side = root.querySelector('[data-lowest-side="' + key + '"]');
+        const value = lowest ? numberOrNull(lowest[key + '_average']) : null;
+        setText(side, '[data-lowest-name]', lowest ? lowest.label : 'Sin datos para estos filtros');
+        setText(side, '[data-lowest-average]', value === null ? '—' : formatNumber(value));
+        setText(side, '[data-lowest-common]', !lowest
+            ? ''
+            : (value === null ? 'Sin datos de ' + label : 'Promedio de las dos: ' + formatNumber(lowest.average)));
+    });
 
     setText(root, '[data-compare-note]', response.note ? 'Nota: ' + response.note : '');
 }

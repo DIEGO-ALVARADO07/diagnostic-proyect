@@ -29,14 +29,17 @@
 
 .compare-highlights { display: grid; gap: 15px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .compare-highlight { padding: 18px; }
-.compare-highlight .eyebrow { margin-bottom: 5px; }
+.compare-highlight .eyebrow { margin-bottom: 10px; text-align: center; }
 .compare-highlight h3 { color: #28495a; font-size: 16px; margin: 0 0 8px; }
 .compare-highlight-value { align-items: baseline; display: flex; gap: 8px; margin: 0 0 6px; }
 .compare-highlight-value span { color: #81909b; font-size: 10px; }
 .compare-highlight-value strong { color: #b4572f; font: 700 20px 'Manrope', sans-serif; }
 .compare-highlight-split { color: #6c7f8c; display: flex; flex-wrap: wrap; font-size: 10px; gap: 14px; margin: 0; }
-.compare-worst-sides { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.compare-worst-side + .compare-worst-side { border-left: 1px solid #edf1f3; padding-left: 16px; }
+/* Dos columnas iguales, textos centrados y la línea justo en la mitad. */
+.compare-worst-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compare-worst-side { padding: 0 16px; text-align: center; }
+.compare-worst-side + .compare-worst-side { border-left: 1px solid #edf1f3; }
+.compare-worst-side .compare-highlight-value, .compare-worst-side .compare-highlight-split { justify-content: center; }
 .compare-worst-test { color: #81909b; display: block; font-size: 9px; font-weight: 800; letter-spacing: .6px; margin-bottom: 4px; }
 
 @media (max-width: 1050px) {
@@ -48,7 +51,8 @@
     .compare-filter-controls { grid-template-columns: 1fr; }
     .compare-side, .compare-highlight { padding: 14px; }
     .compare-worst-sides { grid-template-columns: 1fr; }
-    .compare-worst-side + .compare-worst-side { border-left: 0; border-top: 1px solid #edf1f3; padding: 12px 0 0; }
+    .compare-worst-side { padding: 0; }
+    .compare-worst-side + .compare-worst-side { border-left: 0; border-top: 1px solid #edf1f3; margin-top: 12px; padding-top: 12px; }
     .compare-side-heading { flex-direction: column; }
     .compare-chart { min-width: 360px; }
 }

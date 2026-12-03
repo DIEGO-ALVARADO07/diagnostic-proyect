@@ -83,9 +83,21 @@ require __DIR__ . '/../shared/compare-side.php';
             </article>
             <article class="panel compare-highlight" data-lowest-competency>
                 <p class="eyebrow">COMPETENCIA MÁS BAJA EN COMÚN</p>
-                <h3 data-lowest-name>—</h3>
-                <p class="compare-highlight-value"><span>Promedio</span><strong data-lowest-average>—</strong></p>
-                <p class="compare-highlight-split"><span data-lowest-ese></span><span data-lowest-corhuila></span></p>
+                <!-- La misma competencia, con el promedio de cada prueba (igual que el recuadro de programas). -->
+                <div class="compare-worst-sides">
+                    <div class="compare-worst-side" data-lowest-side="ese">
+                        <span class="compare-worst-test">ESE</span>
+                        <h3 data-lowest-name>—</h3>
+                        <p class="compare-highlight-value"><span>Promedio</span><strong data-lowest-average>—</strong></p>
+                        <p class="compare-highlight-split"><span data-lowest-common></span></p>
+                    </div>
+                    <div class="compare-worst-side" data-lowest-side="corhuila">
+                        <span class="compare-worst-test">CORHUILA</span>
+                        <h3 data-lowest-name>—</h3>
+                        <p class="compare-highlight-value"><span>Promedio</span><strong data-lowest-average>—</strong></p>
+                        <p class="compare-highlight-split"><span data-lowest-common></span></p>
+                    </div>
+                </div>
             </article>
         </section>
         <p class="dashboard-note" data-compare-note></p>
