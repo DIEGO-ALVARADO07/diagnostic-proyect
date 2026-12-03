@@ -64,9 +64,9 @@ class ProfileUpdateRequest(BaseModel):
 
 
 class UserUpdateRequest(ProfileUpdateRequest):
-    password: SecretStr | None = Field(default=None, min_length=12, max_length=256)
-    """Solo el superadmin, para otra cuenta (por ejemplo, si la persona no
-    puede recibir el código). Nadie cambia la suya por aquí."""
+    """Editar una cuenta. Sin contraseña: la de otra persona el superadmin la
+    cambia con el código que le llega a ella (``/users/{id}/password/...``)."""
+
     username: str | None = Field(
         default=None, min_length=3, max_length=80, pattern=r"^[A-Za-z0-9._-]+$"
     )

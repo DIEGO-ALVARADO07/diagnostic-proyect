@@ -15,7 +15,6 @@ Reglas:
   otros, pero no superadmins, ni usuarios, roles, contraseñas o alcance.
 """
 
-from pydantic import SecretStr
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -113,10 +112,6 @@ class UserService:
         if user_id == actor.id:
             if changes.keys() & {"username", "role", "faculty_ids", "program_ids"}:
                 raise ForbiddenError("No puedes cambiar tu usuario, tu rol ni tu alcance.")
-            if "password_hash" in changes or "password" in changes:
-                raise ForbiddenError(
-                    "Tu contraseña se cambia con un código que llega a tu correo."
-                )
             self._apply_profile_changes(actor, changes)
             return self._commit(actor)
 
@@ -235,9 +230,6 @@ class UserService:
 
     @staticmethod
     def _apply_profile_changes(account: Account, changes: dict[str, object]) -> None:
-        password = changes.pop("password", None)
-        if isinstance(password, SecretStr):
-            changes["password_hash"] = hash_password(password.get_secret_value())
         for field, value in changes.items():
             setattr(account, field, value)
 

@@ -8,6 +8,9 @@
  * Cambios:    POST ?resource=change  con JSON {entity, action, id, data}
  *             entity: users|roles|permissions|faculties
  *             action: create|update|deactivate|reactivate|delete
+ *             y, solo en users, password_code|password_verify|password_reset:
+ *             la contraseña de otra cuenta se cambia con el código que le
+ *             llega a esa persona (ella se lo dicta al superadmin).
  *
  * Solo deja pasar esta lista fija de rutas y, en cada entidad, los campos que
  * la API acepta. La API vuelve a revisar todo (permisos, reglas y formatos).
@@ -100,7 +103,14 @@ $action = $payload['action'] ?? '';
 if (!is_string($entity) || !isset(ADMIN_FIELDS[$entity])) {
     adminJson(400, ['detail' => 'El tipo de registro no es válido.']);
 }
-if (!in_array($action, ['create', 'update', 'deactivate', 'reactivate', 'delete'], true)) {
+// Cambiar la contraseña de otra cuenta, con el código que le llega a esa persona.
+const ADMIN_PASSWORD_FIELDS = [
+    'password_code' => [],
+    'password_verify' => ['code'],
+    'password_reset' => ['code', 'password'],
+];
+$passwordAction = $entity === 'users' && is_string($action) && isset(ADMIN_PASSWORD_FIELDS[$action]);
+if (!$passwordAction && !in_array($action, ['create', 'update', 'deactivate', 'reactivate', 'delete'], true)) {
     adminJson(400, ['detail' => 'La acción no es válida.']);
 }
 
@@ -113,6 +123,16 @@ if ($action !== 'create') {
 }
 
 $data = [];
+if ($passwordAction) {
+    $input = is_array($payload['data'] ?? null) ? $payload['data'] : [];
+    foreach (ADMIN_PASSWORD_FIELDS[$action] as $field) {
+        $value = $input[$field] ?? null;
+        if (!is_string($value) || $value === '' || strlen($value) > 256) {
+            adminJson(422, ['detail' => $field === 'code' ? 'Escribe el código de 6 dígitos.' : 'Escribe la contraseña nueva.']);
+        }
+        $data[$field] = $value;
+    }
+}
 if (in_array($action, ['create', 'update'], true)) {
     $input = $payload['data'] ?? [];
     if (!is_array($input)) {
@@ -152,6 +172,9 @@ $rutas = [
     'deactivate' => ['DELETE', $path],
     'reactivate' => ['POST', $path . '/reactivate'],
     'delete' => ['DELETE', $path . '/permanent'],
+    'password_code' => ['POST', $path . '/password/code'],
+    'password_verify' => ['POST', $path . '/password/verify'],
+    'password_reset' => ['POST', $path . '/password/reset'],
 ];
 [$metodo, $endpoint] = $rutas[$action];
 adminForward(llamarBackend($metodo, $endpoint, $data));

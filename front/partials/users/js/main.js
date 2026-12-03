@@ -107,6 +107,112 @@ if (root) {
     const done = (message) => load().then(() => setStatus(status, message, false));
     const failed = (error) => setStatus(status, error.message, true);
 
+    /** "laura@x.edu" → "l***@x.edu". */
+    const maskEmail = (value) => {
+        const [name, domain] = String(value || '').split('@');
+        return domain ? name.charAt(0) + '***@' + domain : '***';
+    };
+
+    /**
+     * Contraseña de otra cuenta, en tres pasos y sin escribirla directamente:
+     * "Cambiar contraseña" envía un código al correo de la persona → ella se lo
+     * dicta al superadmin → con el código verificado se pone la nueva. La API
+     * cierra las sesiones de esa cuenta.
+     */
+    function passwordSection(user) {
+        const message = el('p', { class: 'admin-password-status', role: 'status', 'aria-live': 'polite' });
+        const say = (text, isError) => {
+            message.textContent = text || '';
+            message.classList.toggle('is-error', Boolean(isError));
+        };
+        // Enter en estos campos no debe enviar el formulario de la ventana.
+        const noSubmit = (input) => {
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                }
+            });
+            return input;
+        };
+        const send = el('button', { type: 'button', class: 'button button-secondary' }, 'Cambiar contraseña');
+        const code = noSubmit(el('input', { inputmode: 'numeric', maxlength: 6, autocomplete: 'off', placeholder: 'Código de 6 dígitos', 'aria-label': 'Código que llegó al correo' }));
+        const verify = el('button', { type: 'button', class: 'button button-secondary' }, 'Verificar código');
+        const codeRow = el('div', { class: 'admin-password-row', hidden: true }, code, verify);
+        const first = noSubmit(el('input', { type: 'password', maxlength: 256, autocomplete: 'new-password', placeholder: 'Contraseña nueva (mínimo 12)', 'aria-label': 'Contraseña nueva' }));
+        const second = noSubmit(el('input', { type: 'password', maxlength: 256, autocomplete: 'new-password', placeholder: 'Repite la contraseña', 'aria-label': 'Repite la contraseña' }));
+        const save = el('button', { type: 'button', class: 'button button-primary' }, 'Guardar contraseña');
+        const passwordRow = el('div', { class: 'admin-password-row', hidden: true }, first, second, save);
+        let verifiedCode = '';
+
+        const busy = (button, text, work) => {
+            const label = button.textContent;
+            button.disabled = true;
+            button.textContent = text;
+            return work().finally(() => {
+                button.disabled = false;
+                // Si el paso cambió el texto (por ejemplo, "Enviar otro código"), se respeta.
+                if (button.textContent === text) {
+                    button.textContent = label;
+                }
+            });
+        };
+
+        send.addEventListener('click', () => busy(send, 'Enviando…', () =>
+            adminChange(csrfToken, 'users', 'password_code', user.id).then((result) => {
+                say(result.message || 'Enviamos el código.');
+                verifiedCode = '';
+                code.value = '';
+                codeRow.hidden = false;
+                passwordRow.hidden = true;
+                send.textContent = 'Enviar otro código';
+                code.focus();
+            }).catch((error) => say(error.message, true))));
+
+        verify.addEventListener('click', () => {
+            const value = code.value.replace(/\D/g, '');
+            if (value.length !== 6) {
+                say('Escribe los 6 dígitos que le llegaron a la persona.', true);
+                return;
+            }
+            busy(verify, 'Verificando…', () =>
+                adminChange(csrfToken, 'users', 'password_verify', user.id, { code: value }).then(() => {
+                    verifiedCode = value;
+                    say('Código correcto. Escribe la contraseña nueva dos veces.');
+                    codeRow.hidden = true;
+                    passwordRow.hidden = false;
+                    first.focus();
+                }).catch((error) => say(error.message, true)));
+        });
+
+        save.addEventListener('click', () => {
+            if (first.value.length < 12) {
+                say('La contraseña debe tener al menos 12 caracteres.', true);
+                return;
+            }
+            if (first.value !== second.value) {
+                say('Las dos contraseñas no coinciden.', true);
+                return;
+            }
+            busy(save, 'Guardando…', () =>
+                adminChange(csrfToken, 'users', 'password_reset', user.id, { code: verifiedCode, password: first.value })
+                    .then(() => {
+                        say('Listo: la contraseña de ' + user.full_name + ' se cambió y se cerraron sus sesiones.');
+                        passwordRow.hidden = true;
+                        first.value = '';
+                        second.value = '';
+                        send.textContent = 'Cambiar contraseña';
+                    }).catch((error) => say(error.message, true)));
+        });
+
+        return el('div', { class: 'field field-wide admin-password' },
+            el('span', {}, 'Contraseña'),
+            el('small', {}, 'Le llega un código al correo de la persona (' + maskEmail(user.email) + '). Pídele que te lo dicte; con él podrás poner la contraseña nueva.'),
+            el('div', { class: 'admin-password-row' }, send),
+            codeRow,
+            passwordRow,
+            message);
+    }
+
     function edit(user) {
         const own = user.id === currentUserId;
         const lockedRole = own || user.role === 'superadmin';
@@ -117,7 +223,6 @@ if (root) {
             // El guion va escapado: los navegadores evalúan pattern con la bandera v.
             pattern: '[A-Za-z0-9._\\-]+', value: user.username, disabled: own
         });
-        const password = el('input', { name: 'password', type: 'password', minlength: 12, maxlength: 256, autocomplete: 'new-password', placeholder: 'Déjala vacía para no cambiarla' });
         const scope = lockedRole ? null : accountScope(state, user);
 
         const body = [el('div', { class: 'form-grid' },
@@ -126,11 +231,11 @@ if (root) {
             field('Nombre de usuario', username, own ? 'No puedes cambiar tu propio usuario.' : null),
             scope ? scope.roleField : field('Rol', el('input', { value: user.role_name || user.role, disabled: true }),
                 own ? 'No puedes cambiar tu propio rol.' : 'El rol de un superadmin no se cambia.'),
-            // La propia se cambia con un código al correo (Mi perfil); la de
-            // otra cuenta sí la puede poner el superadmin, como respaldo.
+            // La propia se cambia desde Mi perfil; la de otra cuenta, con el
+            // código que le llega a esa persona.
             own
                 ? field('Contraseña', el('p', { class: 'muted' }, 'La tuya se cambia desde Mi perfil, con un código que llega a tu correo.'), null, true)
-                : field('Contraseña nueva (opcional)', password, 'Solo si la persona no puede recibir el código. Al menos 12 caracteres; entrégala por un canal privado y pídele que la cambie con el código.', true))];
+                : passwordSection(user))];
         if (scope) {
             body.push(scope.scopeNode);
         }
@@ -152,9 +257,6 @@ if (root) {
                 }
                 if (!own && username.value.trim().toLocaleLowerCase() !== user.username) {
                     changes.username = username.value.trim();
-                }
-                if (!own && password.value) {
-                    changes.password = password.value;
                 }
                 if (scope) {
                     const value = scope.value();

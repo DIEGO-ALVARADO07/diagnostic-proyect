@@ -1,6 +1,8 @@
 """Cambiar la contraseña con un código enviado al correo registrado.
 
-Flujo (Mi perfil y "¿Olvidaste tu contraseña?" del login):
+Flujo (Mi perfil, "¿Olvidaste tu contraseña?" del login y, para otra cuenta,
+el superadmin en Seguridad → Usuarios → Editar: la persona le dicta el código
+que le llegó):
 
 1. ``request_code(email)``: si hay una cuenta activa con ese correo, se le
    envía un código de 6 dígitos que vence en ``CODE_TTL_MINUTES``. La
@@ -24,8 +26,8 @@ from hashlib import sha256
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from core.exceptions import InvalidDataError
-from core.mailer import send_email
+from core.exceptions import ForbiddenError, InvalidDataError, NotFoundError
+from core.mailer import mask_email, send_email
 from core.orm import utcnow
 from modules.security.dependencies import can_log_in
 from modules.security.entities import Account, PasswordCode
@@ -60,12 +62,38 @@ class PasswordCodeService:
 
     def request_code(self, email: str) -> str:
         account = self._account(email)
-        if account is None:
-            return SENT_MESSAGE
+        if account is not None:
+            self._send(account)
+        return SENT_MESSAGE
+
+    # --- El superadmin, para otra cuenta --------------------------------------
+
+    def request_code_for(self, user_id: int, actor: Account) -> str:
+        account = self._target(user_id, actor)
+        self._send(account)
+        return f"Enviamos un código a {mask_email(account.email)}. Pídele a la persona que te lo dicte."
+
+    def verify_code_for(self, user_id: int, code: str, actor: Account) -> None:
+        self.verify_code(self._target(user_id, actor).email, code)
+
+    def reset_password_for(self, user_id: int, code: str, password: str, actor: Account) -> None:
+        self.reset_password(self._target(user_id, actor).email, code, password)
+
+    def _target(self, user_id: int, actor: Account) -> Account:
+        if user_id == actor.id:
+            raise ForbiddenError("Tu contraseña se cambia desde Mi perfil.")
+        account = self.accounts.get_active_by_id(user_id)
+        if account is None or not can_log_in(account):
+            raise NotFoundError("La cuenta no existe, está desactivada o no inicia sesión.")
+        return account
+
+    # --- Envío ------------------------------------------------------------------
+
+    def _send(self, account: Account) -> None:
         now = utcnow()
         latest = self._latest(account.id)
         if latest is not None and latest.created_at > now - timedelta(seconds=RESEND_SECONDS):
-            return SENT_MESSAGE  # Ya se envió uno hace menos de un minuto.
+            return  # Ya se envió uno hace menos de un minuto.
 
         for pending in self._pending(account.id):
             pending.used_at = now
@@ -84,10 +112,10 @@ class PasswordCodeService:
             f"Tu código para cambiar la contraseña del Diagnóstico académico es:\n\n"
             f"    {code}\n\n"
             f"Vence en {CODE_TTL_MINUTES} minutos y solo sirve una vez.\n"
-            "Si no lo pediste, ignora este correo: tu contraseña no cambia.\n",
+            "Si no lo pediste, ignora este correo: tu contraseña no cambia.\n"
+            "Si el administrador te lo pide para cambiar tu contraseña, díctaselo solo a él.\n",
         )
         self.db.commit()
-        return SENT_MESSAGE
 
     def verify_code(self, email: str, code: str) -> None:
         self._check(email, code)

@@ -251,7 +251,7 @@ class UserServiceTests(_SecurityCase):
         )
         self.assertEqual(updated.full_name, "Rector General")
 
-        for change in (UserUpdate(password=SecretStr("new-secure-password")), UserUpdate(role=R.DECANO)):
+        for change in (UserUpdate(username="otro"), UserUpdate(role=R.DECANO)):
             with self.subTest(change=change.model_dump(exclude_unset=True).keys()):
                 with self.assertRaises(ForbiddenError):
                     self.service.update_user(self.rector.id, change, self.curriculo)

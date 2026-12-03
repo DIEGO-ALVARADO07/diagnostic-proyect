@@ -76,6 +76,15 @@
 
 .admin-heading-actions { display: flex; gap: 8px; }
 
+/* Editar cuenta → Contraseña: botón, código y contraseña nueva. */
+.admin-password { border-top: 1px solid var(--line); gap: 8px; padding-top: 12px; }
+.admin-password-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-password-row[hidden] { display: none; }
+.admin-password-row input { flex: 1 1 160px; min-width: 0; }
+.admin-password-status { color: var(--green-dark); font-size: 11px; margin: 0; }
+.admin-password-status:empty { display: none; }
+.admin-password-status.is-error { color: #b34b55; }
+
 @media (max-width: 760px) {
     .checklist.is-columns { grid-template-columns: 1fr; }
     .admin-tabs { overflow-x: auto; }

@@ -19,3 +19,13 @@ class PasswordCodeVerifyRequest(PasswordCodeRequest):
 
 class PasswordResetRequest(PasswordCodeVerifyRequest):
     password: SecretStr = Field(min_length=12, max_length=256)
+
+
+class CodeRequest(BaseModel):
+    """El superadmin, para otra cuenta: el código que la persona le dictó."""
+
+    code: str = Field(pattern=r"^\s*\d{6}\s*$")
+
+
+class CodeResetRequest(CodeRequest):
+    password: SecretStr = Field(min_length=12, max_length=256)

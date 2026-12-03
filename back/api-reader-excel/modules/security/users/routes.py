@@ -5,7 +5,7 @@ permanentemente es solo del superadmin. Ver y editar a otros pide permisos
 (``read_users``, ``update_users``); el servicio aplica las demás reglas.
 """
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from core.db_session import DbSession
 from modules.security.dependencies import (
@@ -18,8 +18,11 @@ from modules.security.dtos.requests.users import (
     UserCreateRequest,
     UserUpdateRequest,
 )
+from modules.security.dtos.requests.auth import CodeRequest, CodeResetRequest
+from modules.security.dtos.responses.auth import MessageResponse
 from modules.security.dtos.responses.users import MyProfileResponse, UserResponse
 from modules.security.entities.permission import PermissionCode
+from modules.security.services.password_code_service import PasswordCodeService
 from modules.security.services.user_service import UserService
 
 _ADMIN = [Depends(require_superadmin)]
@@ -77,6 +80,47 @@ def update_my_profile(
     db: DbSession,
 ) -> MyProfileResponse:
     return UserService(db).update_my_profile(payload, account)
+
+
+# --- Contraseña de otra cuenta: solo con el código que le llega a esa persona ---
+
+
+@router.post(
+    "/{user_id}/password/code",
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=_ADMIN,
+)
+def send_user_password_code(
+    user_id: int, account: CurrentAccount, db: DbSession
+) -> MessageResponse:
+    """Envía el código al correo de la cuenta; la persona se lo dicta al superadmin."""
+    return MessageResponse(message=PasswordCodeService(db).request_code_for(user_id, account))
+
+
+@router.post("/{user_id}/password/verify", response_model=MessageResponse, dependencies=_ADMIN)
+def verify_user_password_code(
+    user_id: int, payload: CodeRequest, account: CurrentAccount, db: DbSession
+) -> MessageResponse:
+    """Confirma el código sin gastarlo. ``422`` si no es válido o venció."""
+    PasswordCodeService(db).verify_code_for(user_id, payload.code, account)
+    return MessageResponse(message="Código correcto. Ya puedes escribir la contraseña nueva.")
+
+
+@router.post(
+    "/{user_id}/password/reset",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    dependencies=_ADMIN,
+)
+def reset_user_password(
+    user_id: int, payload: CodeResetRequest, account: CurrentAccount, db: DbSession
+) -> Response:
+    """Cambia la contraseña con el código y cierra las sesiones de esa cuenta."""
+    PasswordCodeService(db).reset_password_for(
+        user_id, payload.code, payload.password.get_secret_value(), account
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{user_id}", response_model=UserResponse)

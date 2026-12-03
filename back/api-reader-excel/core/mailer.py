@@ -45,9 +45,9 @@ def send_email(to: str, subject: str, body: str) -> None:
                 smtp.login(settings.SMTP_USER, settings.SMTP_PASSWORD or "")
             smtp.send_message(message)
     except (OSError, smtplib.SMTPException) as error:
-        logger.error("No se pudo enviar el correo a %s: %s", _mask(to), error)
+        logger.error("No se pudo enviar el correo a %s: %s", mask_email(to), error)
         raise MailDeliveryError() from None
-    logger.info("Correo enviado a %s: %s", _mask(to), subject)
+    logger.info("Correo enviado a %s: %s", mask_email(to), subject)
 
 
 def _save_to_outbox(message: EmailMessage) -> None:
@@ -58,7 +58,7 @@ def _save_to_outbox(message: EmailMessage) -> None:
     logger.warning("SMTP_HOST no está configurado: el correo se guardó en %s", path)
 
 
-def _mask(email: str) -> str:
-    """``laura@x.edu`` → ``l***@x.edu`` (para el log)."""
+def mask_email(email: str) -> str:
+    """``laura@x.edu`` → ``l***@x.edu`` (para el log y los avisos)."""
     user, _, domain = email.partition("@")
     return (user[:1] + "***@" + domain) if domain else "***"

@@ -134,18 +134,38 @@ class OwnPasswordTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             ProfileUpdateRequest(password="una-clave-cualquiera")
 
-    def test_nobody_sets_their_own_password_but_the_superadmin_can_set_another(self) -> None:
-        with self.assertRaises(ForbiddenError):
-            self.users.update_user(
-                self.superadmin.id, UserUpdateRequest(password=SecretStr(NEW_PASSWORD)), self.superadmin
-            )
-        self.users.update_user(self.other.id, UserUpdateRequest(password=SecretStr(NEW_PASSWORD)), self.superadmin)
+    def test_editing_an_account_does_not_take_a_password(self) -> None:
+        with self.assertRaises(ValidationError):
+            UserUpdateRequest(password=SecretStr(NEW_PASSWORD))
+
+    def test_superadmin_changes_another_password_only_with_its_code(self) -> None:
+        sent: list[str] = []
+        codes = PasswordCodeService(self.db)
+        with patch.object(service_module, "send_email", side_effect=lambda to, subject, body: sent.append((to, body))):
+            message = codes.request_code_for(self.other.id, self.superadmin)
+        self.assertIn("l***@example.com", message)
+        self.assertEqual(sent[0][0], "laura@example.com")
+        code = re.search(r"\b(\d{6})\b", sent[0][1]).group(1)
+
+        with self.assertRaises(InvalidDataError):
+            codes.verify_code_for(self.other.id, "000000" if code != "000000" else "111111", self.superadmin)
+        codes.verify_code_for(self.other.id, code, self.superadmin)
+        codes.reset_password_for(self.other.id, code, NEW_PASSWORD, self.superadmin)
         self.db.refresh(self.other)
         self.assertTrue(verify_password(NEW_PASSWORD, self.other.password_hash))
 
-    def test_password_routes_are_public(self) -> None:
+        # La propia no: va por Mi perfil.
+        with self.assertRaises(ForbiddenError):
+            codes.request_code_for(self.superadmin.id, self.superadmin)
+
+    def test_password_routes_are_public_and_the_admin_ones_superadmin_only(self) -> None:
         from modules.security.routes import router
+        from modules.security.users.routes import router as users_router
+        from tests.support import SUPERADMIN_ONLY
 
         for path in ("/auth/password/code", "/auth/password/verify", "/auth/password/reset"):
             with self.subTest(path=path):
                 self.assertIsNone(required_access(find_route(router.routes, "POST", path)))
+        for path in ("/users/{user_id}/password/code", "/users/{user_id}/password/verify", "/users/{user_id}/password/reset"):
+            with self.subTest(path=path):
+                self.assertEqual(required_access(find_route(users_router.routes, "POST", path)), SUPERADMIN_ONLY)
