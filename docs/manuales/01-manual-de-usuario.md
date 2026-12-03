@@ -112,7 +112,7 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 
 **Si una prueba no tiene archivo en ese periodo**, su mitad dice **"A la espera del archivo"** cuando el periodo todavía se puede cargar (el actual o el anterior) y, si tienes permiso, ofrece el botón para subirlo. En periodos más viejos dice **"Sin datos en este periodo"**: ese archivo nunca se cargó, por ejemplo CORHUILA antes de 2026.
 
-**Abajo** aparecen el **programa más bajo** de cada prueba, el de ESE y el de CORHUILA lado a lado, con su nivel y su promedio, y la **competencia más baja en común**. Si el programa más bajo de ESE no presentó CORHUILA, igual ves cuál es el más bajo de CORHUILA.
+**Abajo** aparecen el **programa más bajo** de cada prueba, el de ESE y el de CORHUILA lado a lado, con su nivel y su promedio, y la **competencia más baja en común**, también en dos columnas: su promedio en ESE, en CORHUILA y el de las dos. Si el programa más bajo de ESE no presentó CORHUILA, igual ves cuál es el más bajo de CORHUILA.
 
 **Ver módulo** abre ESE o CORHUILA con los mismos filtros que tenías. Ejemplo: si estabas en 2026 · Periodo 1 · Momento 2, ESE abre así.
 

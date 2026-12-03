@@ -2,7 +2,7 @@
 
 **Fecha:** 3 de diciembre de 2026
 **Fase:** Arreglos tras la revisión del usuario
-**Rama de código:** `dev` (commits `e013394` y `fdb6610`)
+**Rama de código:** `dev` (commits `e013394`, `fdb6610` y `8215a77`)
 
 ## Por qué
 
@@ -20,6 +20,10 @@
 - `GET /excel/dashboard/compare` devuelve también `worst_program_ese` y `worst_program_corhuila`: el programa con el menor nivel promedio dentro de cada prueba, con su nivel y su promedio. "Sin programa" no compite.
 - `worst_program`, que une las dos pruebas, se conserva.
 - El recuadro "Programa más bajo" tiene dos columnas, ESE y CORHUILA; en el celular quedan una debajo de la otra. Si una prueba no tiene archivo en el periodo, lo dice.
+- Después, a pedido del usuario (`8215a77`), el recuadro **"Competencia más baja en común"** tomó la misma forma para que los dos se vean iguales:
+  - Una columna para ESE y otra para CORHUILA, cada una con la competencia, su promedio en esa prueba y "Promedio de las dos".
+  - En los dos recuadros, el título, los textos y la línea que divide las columnas quedan **centrados**.
+  - Los dos miden lo mismo: 187 px en una ventana de 1400 px.
 
 Ejemplo, 2026-2:
 
