@@ -40,6 +40,7 @@ if (empty($_SESSION['csrf_token'])) {
 }
 $estado = $_SESSION['password_change'] ?? ['step' => 'email'];
 $error = '';
+$correoEscrito = null;
 $aviso = $_SESSION['password_change_notice'] ?? '';
 unset($_SESSION['password_change_notice']);
 
@@ -54,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     } elseif ($accion === 'send_code') {
         $correo = trim((string) ($_POST['email'] ?? ($estado['email'] ?? '')));
+        $correoEscrito = $correo;  // Si se rechaza, se deja escrito para corregirlo.
         if ($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
             $error = 'Escribe un correo electrónico válido.';
         } else {
@@ -132,7 +134,7 @@ $volver = !empty($_SESSION['token']) ? 'index.php?view=profile' : 'login.php';
             <input type="hidden" name="action" value="send_code">
             <div style="margin-bottom: 15px;">
                 <label>Correo electrónico:</label><br>
-                <input type="email" name="email" required maxlength="255" value="<?= h($estado['email'] ?? '') ?>" style="width: 100%; padding: 8px;" autocomplete="email">
+                <input type="email" name="email" required maxlength="255" value="<?= h($correoEscrito ?? ($estado['email'] ?? '')) ?>" style="width: 100%; padding: 8px;" autocomplete="email">
             </div>
             <button type="submit" style="padding: 10px 20px;">Enviar código</button>
         </form>

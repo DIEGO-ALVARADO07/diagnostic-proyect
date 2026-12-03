@@ -5,9 +5,10 @@ el superadmin en Seguridad → Usuarios → Editar: la persona le dicta el códi
 que le llegó):
 
 1. ``request_code(email)``: si hay una cuenta activa con ese correo, se le
-   envía un código de 6 dígitos que vence en ``CODE_TTL_MINUTES``. La
-   respuesta es la misma exista o no la cuenta, para no revelar qué correos
-   están registrados. Un código nuevo anula los anteriores, y no se envía
+   envía un código de 6 dígitos que vence en ``CODE_TTL_MINUTES``. Si no la
+   hay, se avisa (``404``) y no se envía nada: el usuario prefirió decirlo
+   claramente, aunque así se puede saber qué correos están registrados (es una
+   aplicación interna). Un código nuevo anula los anteriores, y no se envía
    otro antes de ``RESEND_SECONDS``.
 2. ``verify_code(email, code)``: confirma el código sin gastarlo (la pantalla
    pasa entonces a pedir la contraseña nueva). Cada intento fallido cuenta; con
@@ -40,10 +41,12 @@ RESEND_SECONDS = 60
 MAX_ATTEMPTS = 5
 
 INVALID_CODE = "El código no es válido o ya venció. Pide uno nuevo."
-SENT_MESSAGE = (
-    "Si el correo está registrado, te enviamos un código. Revisa tu bandeja "
-    "de entrada (y la de correo no deseado)."
+UNKNOWN_EMAIL = (
+    "No hay una cuenta activa con ese correo. Revisa que esté bien escrito o "
+    "pídele ayuda al administrador."
 )
+RECENT_CODE = "Ya enviamos un código a {email} hace menos de un minuto. Revisa tu correo (también el de no deseado)."
+SENT_CODE = "Te enviamos un código a {email}. Revisa tu correo (también el de no deseado)."
 
 
 def _hash(user_id: int, code: str) -> str:
@@ -62,15 +65,17 @@ class PasswordCodeService:
 
     def request_code(self, email: str) -> str:
         account = self._account(email)
-        if account is not None:
-            self._send(account)
-        return SENT_MESSAGE
+        if account is None:
+            raise NotFoundError(UNKNOWN_EMAIL)
+        template = SENT_CODE if self._send(account) else RECENT_CODE
+        return template.format(email=mask_email(account.email))
 
     # --- El superadmin, para otra cuenta --------------------------------------
 
     def request_code_for(self, user_id: int, actor: Account) -> str:
         account = self._target(user_id, actor)
-        self._send(account)
+        if not self._send(account):
+            return f"Ya se envió un código a {mask_email(account.email)} hace menos de un minuto. Pídele a la persona que te lo dicte."
         return f"Enviamos un código a {mask_email(account.email)}. Pídele a la persona que te lo dicte."
 
     def verify_code_for(self, user_id: int, code: str, actor: Account) -> None:
@@ -89,11 +94,12 @@ class PasswordCodeService:
 
     # --- Envío ------------------------------------------------------------------
 
-    def _send(self, account: Account) -> None:
+    def _send(self, account: Account) -> bool:
+        """Envía un código nuevo; ``False`` si ya se envió uno hace menos de un minuto."""
         now = utcnow()
         latest = self._latest(account.id)
         if latest is not None and latest.created_at > now - timedelta(seconds=RESEND_SECONDS):
-            return  # Ya se envió uno hace menos de un minuto.
+            return False
 
         for pending in self._pending(account.id):
             pending.used_at = now
@@ -116,6 +122,7 @@ class PasswordCodeService:
             "Si el administrador te lo pide para cambiar tu contraseña, díctaselo solo a él.\n",
         )
         self.db.commit()
+        return True
 
     def verify_code(self, email: str, code: str) -> None:
         self._check(email, code)

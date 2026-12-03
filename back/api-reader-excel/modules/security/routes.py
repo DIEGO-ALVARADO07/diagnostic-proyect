@@ -30,9 +30,9 @@ def login(payload: LoginRequest, db: DbSession) -> LoginResponse:
     status_code=status.HTTP_202_ACCEPTED,
 )
 def request_password_code(payload: PasswordCodeRequest, db: DbSession) -> MessageResponse:
-    """Envía un código al correo, si es de una cuenta activa.
+    """Envía un código al correo de una cuenta activa.
 
-    La respuesta es la misma exista o no la cuenta.
+    ``404`` si el correo no es de ninguna cuenta activa (no se envía nada).
     """
     return MessageResponse(message=PasswordCodeService(db).request_code(payload.email))
 

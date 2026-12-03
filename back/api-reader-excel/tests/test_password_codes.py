@@ -8,7 +8,7 @@ from unittest.mock import patch
 from pydantic import SecretStr, ValidationError
 from sqlalchemy import func, select
 
-from core.exceptions import ForbiddenError, InvalidDataError
+from core.exceptions import ForbiddenError, InvalidDataError, NotFoundError
 from core.orm import utcnow
 from modules.security.dtos.requests.users import (
     ProfileUpdateRequest,
@@ -20,7 +20,7 @@ from modules.security.security import verify_password
 from modules.security.services import password_code_service as service_module
 from modules.security.services.password_code_service import (
     MAX_ATTEMPTS,
-    SENT_MESSAGE,
+    UNKNOWN_EMAIL,
     PasswordCodeService,
 )
 from modules.security.services.user_service import UserService
@@ -52,15 +52,18 @@ class PasswordCodeTests(unittest.TestCase):
     def _codes(self) -> int:
         return self.db.scalar(select(func.count()).select_from(PasswordCode))
 
-    def test_unknown_or_inactive_email_gets_the_same_answer_and_no_mail(self) -> None:
-        self.assertEqual(self.service.request_code("nadie@example.com"), SENT_MESSAGE)
+    def test_unknown_or_inactive_email_is_rejected_and_nothing_is_sent(self) -> None:
+        with self.assertRaises(NotFoundError) as error:
+            self.service.request_code("nadie@example.com")
+        self.assertEqual(error.exception.detail, UNKNOWN_EMAIL)
         self.account.is_active = False
         self.db.commit()
-        self.assertEqual(self.service.request_code("laura@example.com"), SENT_MESSAGE)
+        with self.assertRaises(NotFoundError):
+            self.service.request_code("laura@example.com")
         self.assertEqual((self.sent, self._codes()), ([], 0))
 
     def test_code_is_mailed_and_only_its_hash_is_stored(self) -> None:
-        self.assertEqual(self.service.request_code("  LAURA@example.com "), SENT_MESSAGE)
+        self.assertIn("l***@example.com", self.service.request_code("  LAURA@example.com "))
         self.assertEqual(self.sent[0][0], "laura@example.com")
         code = self._code()
         stored = self.db.scalar(select(PasswordCode))
@@ -70,7 +73,7 @@ class PasswordCodeTests(unittest.TestCase):
     def test_no_new_code_within_a_minute_and_a_new_one_cancels_the_old(self) -> None:
         self.service.request_code("laura@example.com")
         first = self._code()
-        self.service.request_code("laura@example.com")
+        self.assertIn("hace menos de un minuto", self.service.request_code("laura@example.com"))
         self.assertEqual((len(self.sent), self._codes()), (1, 1))
 
         # Un minuto después sí sale otro, y el anterior deja de servir.
