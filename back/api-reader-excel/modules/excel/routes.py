@@ -333,6 +333,7 @@ async def get_student_trace(
 )
 async def list_students_by_level(
     db: DbSession,
+    account: CurrentAccount,
     period: str | None = Query(default=None, pattern=r"^(\d{4}-[12]|all)$"),
     level: str | None = Query(default=None, pattern=r"^([1-4]|sin-resultado)$"),
     program_id: str | None = Query(default=None, max_length=40),
@@ -346,7 +347,11 @@ async def list_students_by_level(
     periodo; sin él, el último con datos; ``all`` es el histórico (cada uno con
     su periodo más reciente con puntajes). ``groups`` cuenta cuántos hay en Nivel 1–4 y "Sin resultado" (con la
     búsqueda y el programa aplicados); ``level`` deja la lista en un grupo.
+
+    El decano y el director de programa solo reciben los estudiantes de sus
+    programas (y solo esos programas en el filtro).
     """
+    scope = await run_in_threadpool(program_scope, db, account)
     return await run_in_threadpool(
         dashboard_service.list_students,
         db,
@@ -356,6 +361,7 @@ async def list_students_by_level(
         page,
         page_size,
         period,
+        scope,
     )
 
 

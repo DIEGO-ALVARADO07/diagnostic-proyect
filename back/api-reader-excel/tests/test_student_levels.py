@@ -119,6 +119,34 @@ class StudentLevelsTests(unittest.TestCase):
         by_document = self.service.list_students(self.db, period="all", search="501")
         self.assertEqual([s.name for s in by_document.students], ["Elena Mora"])
 
+    def test_scope_keeps_only_the_programs_of_the_account(self) -> None:
+        self._import_ese("2026-1")
+        self._import_corhuila("2026-2")
+        program_b = str(self.base._program_id("programa b"))
+
+        everyone = self.service.list_students(self.db, period="all")
+        scoped = self.service.list_students(self.db, period="all", scope=frozenset({program_b}))
+
+        self.assertTrue(0 < scoped.total < everyone.total)
+        self.assertEqual({s.program_id for s in scoped.students}, {program_b})
+        self.assertEqual([p.program_id for p in scoped.programs], [program_b])
+        self.assertEqual(sum(self._groups(scoped).values()), scoped.total)
+        # Otro programa, fuera del alcance: nada.
+        other = next(p.program_id for p in everyone.programs if p.program_id != program_b)
+        self.assertEqual(
+            self.service.list_students(self.db, period="all", program_id=other, scope=frozenset({program_b})).total,
+            0,
+        )
+        # Sin programas asignados: lista vacía.
+        self.assertEqual(self.service.list_students(self.db, period="all", scope=frozenset()).total, 0)
+
+    def test_students_route_applies_the_scope(self) -> None:
+        import inspect
+
+        from modules.excel.routes import list_students_by_level
+
+        self.assertIn("account", inspect.signature(list_students_by_level).parameters)
+
     def test_pagination(self) -> None:
         self._import_ese("2026-1")
         self._import_corhuila("2026-2")

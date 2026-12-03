@@ -423,9 +423,16 @@ function vistasDelMenu(array $menu): array {
     return $vistasMenu;
 }
 $vistasPermitidas = vistasDelMenu($menu);
-// Sin vista en la URL se abre la primera del menú: el Dashboard, o Progreso
-// por programa para el decano y el director de programa.
+// Pantalla de inicio (sin vista en la URL): el Dashboard; si no lo tiene,
+// Progreso por programa (decano y director de programa); si tampoco, la
+// primera del menú.
 $vistaInicio = $vistasPermitidas[0] ?? 'profile';
+foreach (['dashboard', 'programs'] as $preferida) {
+    if (in_array($preferida, $vistasPermitidas, true)) {
+        $vistaInicio = $preferida;
+        break;
+    }
+}
 $vistaSolicitada = $_GET['view'] ?? $vistaInicio;
 $vistaSolicitada = is_string($vistaSolicitada) ? $vistaSolicitada : $vistaInicio;
 if (!in_array($vistaSolicitada, $vistasPermitidas, true)) {

@@ -82,15 +82,16 @@ class RolePermissionTests(_SecurityCase):
         for permission in (P.MANAGE_COURSES, P.UPLOAD_EXCEL, P.READ_USERS, P.MANAGE_IMPORTS):
             self.assertFalse(has_permission(self.db, directivo, permission))
 
-    def test_scoped_roles_see_only_programs(self) -> None:
-        # Programas filtra por su alcance en la API; Estudiantes llega en el paso 4.
+    def test_scoped_roles_see_only_programs_and_students(self) -> None:
+        # Trazabilidad y Estudiantes filtran por su alcance en la API.
         for code in (R.DECANO, R.DIRECTOR_PROGRAMA):
             account = make_account(self.db, code, code)
             with self.subTest(role=code):
                 self.assertTrue(has_permission(self.db, account, P.VIEW_PROGRAMS))
+                self.assertTrue(has_permission(self.db, account, P.VIEW_STUDENTS))
                 self.assertTrue(has_permission(self.db, account, P.UPDATE_OWN_PROFILE))
                 self.assertFalse(has_permission(self.db, account, P.VIEW_RESULTS))
-                self.assertFalse(has_permission(self.db, account, P.VIEW_STUDENTS))
+                self.assertFalse(has_permission(self.db, account, P.VIEW_COURSES))
 
     def test_my_profile_lists_the_permissions_of_my_role(self) -> None:
         service = UserService(self.db)

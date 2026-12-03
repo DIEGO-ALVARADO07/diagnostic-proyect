@@ -118,9 +118,10 @@ class DashboardService:
         page: int = 1,
         page_size: int = 50,
         period: str | None = None,
+        scope: frozenset[str] | None = None,
     ) -> StudentLevelsResponse:
         return self.student_levels.list(
-            db, level, program_id, search, page, page_size, period
+            db, level, program_id, search, page, page_size, period, scope
         )
 
     def program_catalog(self, db: Session) -> ProgramCatalogResponse:

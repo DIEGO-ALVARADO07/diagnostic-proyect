@@ -129,8 +129,17 @@ class StudentLevelsService:
         page: int = 1,
         page_size: int = 50,
         period: str | None = None,
+        scope: frozenset[str] | None = None,
     ) -> StudentLevelsResponse:
+        """``scope``: programas que la cuenta puede ver (``None`` = todos).
+
+        Con alcance (decano y director de programa) solo quedan las filas de
+        esos programas: conteos, filtro de programa y totales salen ya
+        filtrados. Quien tiene doble programa aparece solo en la fila del suyo.
+        """
         period, periods, students = self.students_in(db, period)
+        if scope is not None:
+            students = [item for item in students if item.program_id in scope]
         programs = {item.program_id: item.program for item in students}
 
         if program_id is not None:

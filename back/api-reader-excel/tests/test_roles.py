@@ -25,9 +25,9 @@ class CatalogTests(unittest.TestCase):
     def test_migration_seeds_the_same_catalog(self) -> None:
         # La migración tiene su propia copia: si el catálogo cambia, hace
         # falta una migración nueva que lo lleve a las bases existentes.
-        # 0015 le da Programas al decano y al director de programa.
+        # 0015 y 0016 le dan Programas y Estudiantes al decano y al director de programa.
         migration = load_migration("0014_roles_and_faculties.py")
-        scoped = load_migration("0015_scoped_programs.py")
+        later = [load_migration("0015_scoped_programs.py"), load_migration("0016_scoped_students.py")]
         self.assertEqual(
             {code: (name, description) for code, name, description in migration._PERMISSIONS},
             {code.value: value for code, value in SYSTEM_PERMISSIONS.items()},
@@ -36,7 +36,7 @@ class CatalogTests(unittest.TestCase):
             {
                 code: (
                     name, description, can_login,
-                    set(granted) | ({scoped._PERMISSION} if code in scoped._ROLES else set()),
+                    set(granted) | {m._PERMISSION for m in later if code in m._ROLES},
                 )
                 for code, name, description, can_login, granted in migration._ROLES
             },

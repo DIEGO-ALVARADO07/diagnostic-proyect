@@ -121,6 +121,7 @@ class SecurityMigrationTests(unittest.TestCase):
         matching_migration = load_migration("0013_enrollment_matching.py")
         roles_migration = load_migration("0014_roles_and_faculties.py")
         scoped_migration = load_migration("0015_scoped_programs.py")
+        students_migration = load_migration("0016_scoped_students.py")
 
         engine = create_engine("sqlite://")
         try:
@@ -142,12 +143,14 @@ class SecurityMigrationTests(unittest.TestCase):
                     matching_migration.upgrade()
                     roles_migration.upgrade()
                     scoped_migration.upgrade()
+                    students_migration.upgrade()
 
                 granted = set(connection.execute(sa_text(
                     "SELECT r.code FROM role_permissions rp"
                     " JOIN roles r ON r.id = rp.role_id"
                     " JOIN permissions p ON p.id = rp.permission_id"
-                    " WHERE p.code = 'view_programs'"
+                    " WHERE p.code IN ('view_programs', 'view_students')"
+                    " GROUP BY r.code HAVING COUNT(*) = 2"
                 )).scalars())
                 self.assertTrue({"decano", "director_programa"} <= granted)
 
@@ -160,6 +163,7 @@ class SecurityMigrationTests(unittest.TestCase):
                 )
 
                 with Operations.context(context):
+                    students_migration.downgrade()
                     scoped_migration.downgrade()
                     roles_migration.downgrade()
                     matching_migration.downgrade()
