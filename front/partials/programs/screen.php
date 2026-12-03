@@ -7,6 +7,13 @@
 // con su gráfica. Es la pantalla de inicio del decano y del director de
 // programa: la API solo les devuelve sus programas. Lo llena js/main.js.
 ?>
+<?php
+// Qué es el promedio estricto: una métrica de este sistema, no de los archivos.
+$notaEstricto = '<p class="programs-strict-note"><strong>¿Qué es el promedio «Estricto»?</strong> '
+    . 'Es una métrica de este sistema, no viene en los archivos de ESE ni de CORHUILA. Es el promedio real del programa: '
+    . 'cuenta con <strong>0</strong> a los estudiantes que debían presentar la prueba (según matriculados) y no lo hicieron. '
+    . 'Muestra cuánto baja el resultado por quienes no presentan, para incentivar que todos los estudiantes presenten la prueba.</p>';
+?>
 <div class="dashboard-app programs-app"
      data-programs
      data-period="<?= h($_GET['period'] ?? '') ?>"
@@ -59,6 +66,7 @@
     <!-- Vista general: un periodo, todos los programas. -->
     <section class="panel module-panel programs-panel" data-programs-content hidden>
         <p class="programs-info" data-programs-enrollment></p>
+        <?= $notaEstricto ?>
         <div class="table-wrap">
             <table class="programs-table">
                 <thead><tr data-programs-head></tr></thead>
@@ -75,6 +83,7 @@
             <button type="button" class="button button-secondary" data-program-back>← Todos los programas</button>
             <a class="button button-primary" data-program-students href="index.php?view=student_trace">Ver sus estudiantes <span>→</span></a>
         </div>
+        <?= $notaEstricto ?>
         <div class="program-chart-wrap">
             <svg class="program-chart" data-program-chart role="img"></svg>
             <p class="programs-empty-search" data-program-chart-empty hidden>Este programa todavía no tiene promedios para graficar.</p>
