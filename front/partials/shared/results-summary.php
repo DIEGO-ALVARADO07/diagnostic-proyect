@@ -13,8 +13,8 @@ if (!function_exists('renderResultsSummary')) {
     <div class="dashboard-kpis results-summary-kpis">
         <article class="kpi-card"><span class="kpi-icon">▥</span><div><span>Promedio general</span><strong data-summary-average>—</strong><small>4 competencias comunes</small></div></article>
         <article class="kpi-card"><span class="kpi-icon">▤</span><div><span>Nivel promedio</span><strong data-summary-level>—</strong><small>Escala N1 a N4</small></div></article>
-        <article class="kpi-card"><span class="kpi-icon">♧</span><div><span>Estudiantes evaluados</span><strong data-summary-students>—</strong><small>Personas distintas</small></div></article>
-        <article class="kpi-card"><span class="kpi-icon">✓</span><div><span>Presentaciones</span><strong data-summary-presentations>—</strong><small>Intentos presentados</small></div></article>
+        <article class="kpi-card"><span class="kpi-icon">✓</span><div><span>Presentaron</span><strong data-summary-presented>—</strong><small data-summary-enabled>de — habilitados</small></div></article>
+        <article class="kpi-card kpi-card-missing"><span class="kpi-icon">!</span><div><span>Faltaron por presentar</span><strong data-summary-missing>—</strong><small data-summary-missing-note>Habilitados que no presentaron</small></div></article>
     </div>
     <div class="chart-card-heading">
         <div><p class="eyebrow">COMPETENCIAS</p><h3>Promedio por competencia</h3></div>

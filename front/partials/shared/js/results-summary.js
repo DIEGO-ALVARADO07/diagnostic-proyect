@@ -9,6 +9,7 @@ import { drawBars } from './charts/bars.js';
 import { setText } from './dom.js';
 import { GLOBAL_SUBJECT } from './filters-panel.js';
 import { formatNumber, numberOrNull } from './format.js';
+import { participation } from './participation.js';
 
 function levelText(value) {
     const level = numberOrNull(value);
@@ -46,8 +47,12 @@ export function renderResultsSummary(element, data) {
     setText(element, '[data-summary-file]', data.file);
     setText(element, '[data-summary-average]', formatNumber(generalAverage(metrics)));
     setText(element, '[data-summary-level]', levelText(metrics.average_level));
-    setText(element, '[data-summary-students]', formatNumber(metrics.unique_students));
-    setText(element, '[data-summary-presentations]', formatNumber(metrics.presentations));
+    // Presentaron, habilitados y faltaron (las filas "no presentó" también cuentan).
+    const turnout = participation(metrics);
+    setText(element, '[data-summary-presented]', turnout.presented);
+    setText(element, '[data-summary-enabled]', turnout.presentedNote);
+    setText(element, '[data-summary-missing]', turnout.missing);
+    setText(element, '[data-summary-missing-note]', turnout.missingNote);
 
     const entries = competencyEntries(metrics);
     const lowest = weakest(entries);

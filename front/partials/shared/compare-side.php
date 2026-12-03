@@ -26,8 +26,8 @@ if (!function_exists('renderCompareSide')) {
             <div class="compare-kpis">
                 <article class="kpi-card"><span class="kpi-icon">▥</span><div><span>Promedio general</span><strong data-side-average>—</strong><small>4 competencias comunes</small></div></article>
                 <article class="kpi-card"><span class="kpi-icon">▤</span><div><span>Nivel promedio</span><strong data-side-level>—</strong><small>Escala N1 a N4</small></div></article>
-                <article class="kpi-card"><span class="kpi-icon">♧</span><div><span>Estudiantes evaluados</span><strong data-side-students>—</strong><small>Personas distintas</small></div></article>
-                <article class="kpi-card"><span class="kpi-icon">✓</span><div><span>Presentaciones</span><strong data-side-presentations>—</strong><small>Intentos presentados</small></div></article>
+                <article class="kpi-card"><span class="kpi-icon">✓</span><div><span>Presentaron</span><strong data-side-presented>—</strong><small data-side-enabled>de — habilitados</small></div></article>
+                <article class="kpi-card kpi-card-missing"><span class="kpi-icon">!</span><div><span>Faltaron por presentar</span><strong data-side-missing>—</strong><small data-side-missing-note>Habilitados que no presentaron</small></div></article>
             </div>
 
             <div class="compare-block">

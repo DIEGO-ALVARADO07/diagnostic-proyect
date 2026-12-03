@@ -44,6 +44,9 @@
 .kpi-card:nth-child(2) .kpi-icon { background: #eef3f6; color: #516e7e; }
 .kpi-card:nth-child(3) .kpi-icon { background: #e8f4f6; color: #397982; }
 .kpi-card:nth-child(4) .kpi-icon { background: #edf7f0; color: #438763; }
+/* Faltaron por presentar: en tono de alerta. */
+.kpi-card.kpi-card-missing .kpi-icon { background: #fdf1ec; color: #b4572f; font-weight: 800; }
+.kpi-card.kpi-card-missing strong { color: #b4572f; }
 .kpi-card > div > span, .kpi-card small { color: #81909b; display: block; font-size: 9px; }
 .kpi-card strong { color: #1d3b4e; display: block; font: 700 18px 'Manrope', sans-serif; margin: 2px 0 0; }
 .kpi-card small { font-size: 8px; margin-top: 1px; }

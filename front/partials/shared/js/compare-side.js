@@ -3,6 +3,7 @@
 import { drawBars } from './charts/bars.js';
 import { addCell, setText } from './dom.js';
 import { formatNumber, numberOrNull } from './format.js';
+import { participation } from './participation.js';
 
 const SIN_PROGRAMA_ID = 'sin-programa';
 
@@ -93,8 +94,12 @@ export function renderSide(element, side, options) {
     const kpis = side.kpis;
     setText(element, '[data-side-average]', formatNumber(kpis.average_general));
     setText(element, '[data-side-level]', levelText(kpis.average_level));
-    setText(element, '[data-side-students]', formatNumber(kpis.unique_students));
-    setText(element, '[data-side-presentations]', formatNumber(kpis.presentations));
+    // Presentaron, habilitados y faltaron (las filas "no presentó" también cuentan).
+    const turnout = participation(kpis);
+    setText(element, '[data-side-presented]', turnout.presented);
+    setText(element, '[data-side-enabled]', turnout.presentedNote);
+    setText(element, '[data-side-missing]', turnout.missing);
+    setText(element, '[data-side-missing-note]', turnout.missingNote);
 
     const weakest = side.weakest_competency;
     setText(element, '[data-side-weakest]', weakest ? 'Más baja: ' + weakest.label : '');
