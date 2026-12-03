@@ -106,7 +106,7 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 **Volver al último periodo** regresa al periodo más reciente. Al entrar, siempre se ve el último periodo cargado.
 
 **Cada mitad** muestra:
-- el promedio, el nivel promedio, los estudiantes evaluados y las presentaciones;
+- el promedio, el nivel promedio, cuántos **presentaron** (de cuántos estaban habilitados) y cuántos **faltaron por presentar**;
 - las barras de las 4 competencias, con la más baja marcada;
 - la tabla de programas.
 
@@ -132,6 +132,8 @@ Cada celda trae:
 - **Promedio:** el del archivo, de los que presentaron (el mismo del Dashboard).
 - **Estricto:** los que debían presentar y no lo hicieron cuentan 0. Ejemplo: si 15 presentaron con 142,9 y faltó 1 de los que debían, el estricto es 142,9 × 15 / 16 = 134,0.
 - **Presentaron X de Y:** Y son los que debían presentar.
+
+El recuadro **"¿Qué es el promedio «Estricto»?"** lo recuerda en la pantalla: es una métrica de este sistema, no viene en los archivos de ESE ni de CORHUILA, y es el promedio real del programa. Muestra cuánto baja el resultado por quienes no presentan, para incentivar que todos presenten la prueba.
 
 Quién "debía presentar" sale del **archivo de matriculados de ese periodo**. Si el periodo no tiene matriculados, solo aparece el promedio del archivo. Si una prueba no tiene archivo en el periodo, dice **"A la espera"** cuando ese periodo todavía se puede cargar (el actual o el anterior) y **"Sin datos"** en los periodos más viejos; si el programa no aparece, **"Sin resultados"**.
 
@@ -175,7 +177,7 @@ ESE y CORHUILA se ven igual: **Filtros**, **Resumen** con la gráfica por compet
   - Al cambiar de año o de periodo, el momento vuelve a "Todos".
   - **Asignatura** no vuelve a cargar los datos: resalta esa competencia en la gráfica y cambia el valor de las tarjetas.
   - **Restablecer** vuelve al último periodo y a Global.
-- **Resumen:** promedio general, nivel promedio, estudiantes evaluados y presentaciones, y las barras de las 4 competencias con la más baja marcada.
+- **Resumen:** promedio general, nivel promedio, **Presentaron** ("de N habilitados") y **Faltaron por presentar**, y las barras de las 4 competencias con la más baja marcada. Habilitados son todos los del archivo de la prueba en ese periodo, presentaran o no.
 - **TD PROGRAMAS:** tarjetas de los programas, seis por página. Pulsa una para abrir su detalle.
 - **Abrir un programa:** muestra sus estudiantes, con búsqueda por nombre.
 - **Abrir un estudiante:** muestra su historial (último intento, evolución y puntaje por asignatura), con los filtros que estén activos.
@@ -196,7 +198,7 @@ Son los mismos que en ESE:
 
 ### Vista general
 
-- **Resumen:** promedio general, nivel promedio, estudiantes evaluados y presentaciones, y las barras de las 4 competencias con la más baja marcada.
+- **Resumen:** promedio general, nivel promedio, **Presentaron** ("de N habilitados") y **Faltaron por presentar**, y las barras de las 4 competencias con la más baja marcada. Los habilitados coinciden con las filas de la lista de estudiantes.
 - **Programas:** tarjetas de seis en seis. Pulsa una para entrar a su detalle.
 
 ### Detalle de un programa
@@ -244,6 +246,7 @@ Lista a **todos los estudiantes de los Excel** (ESE y CORHUILA juntos), en **5 g
   - En ese modo, cada estudiante aparece con el nivel que tuvo **en ese periodo**.
   - La opción **"Todo el histórico"** (al final de la lista de años) muestra a todos, cada uno con el nivel de su periodo más reciente con puntajes.
 - **Pulsar un grupo** deja la lista solo con ese nivel, **sin cambiar el periodo**. Pulsarlo otra vez muestra todos; también sirve **Ver todos los niveles**.
+- Si cambias de año o de periodo con un nivel elegido y ese nivel no tiene a nadie en el periodo nuevo, la lista pasa sola al primer nivel que sí tenga. Si ningún nivel tiene registros, dice que ese periodo no tiene registros.
 - **Búsqueda** por nombre, documento o correo, y filtro por **Programa**.
 - El **decano** y el **director de programa** solo ven a los estudiantes de sus programas; los grupos, el filtro de programa y los totales cuentan solo a esos.
 - **Cada fila** trae el nombre y correo, documento con su tipo (por ejemplo `C 1075…`), programa, nivel general, nivel por competencia, promedio y "Según" (el periodo y la prueba de los que sale el nivel).
