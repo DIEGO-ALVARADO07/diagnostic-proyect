@@ -112,7 +112,7 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 
 **Si una prueba no tiene archivo en ese periodo**, su mitad dice **"A la espera del archivo"** cuando el periodo todavía se puede cargar (el actual o el anterior) y, si tienes permiso, ofrece el botón para subirlo. En periodos más viejos dice **"Sin datos en este periodo"**: ese archivo nunca se cargó, por ejemplo CORHUILA antes de 2026.
 
-**Abajo** aparecen el **programa con el nivel más bajo** y la **competencia más baja en común**.
+**Abajo** aparecen el **programa más bajo** de cada prueba, el de ESE y el de CORHUILA lado a lado, con su nivel y su promedio, y la **competencia más baja en común**. Si el programa más bajo de ESE no presentó CORHUILA, igual ves cuál es el más bajo de CORHUILA.
 
 **Ver módulo** abre ESE o CORHUILA con los mismos filtros que tenías. Ejemplo: si estabas en 2026 · Periodo 1 · Momento 2, ESE abre así.
 
@@ -282,7 +282,21 @@ No se puede repetir el mismo nombre en el mismo nivel y materia. El mismo nombre
 
 ## 10. Mi perfil
 
-Puedes cambiar tu **nombre completo**, tu **correo** y tu **contraseña**. La contraseña es opcional y, si la cambias, debe tener al menos 12 caracteres. Pulsa **Guardar cambios**.
+Puedes cambiar tu **nombre completo** y tu **correo**. Pulsa **Guardar cambios**.
+
+### Cambiar la contraseña
+
+Por seguridad, la contraseña no se cambia directamente en la aplicación: se hace con un **código que llega a tu correo registrado**.
+
+1. En **Mi perfil**, en "Cambiar contraseña", pulsa **Enviarme un código**. Si no puedes entrar, usa **¿Olvidaste tu contraseña?** en la pantalla de inicio de sesión y escribe tu correo.
+2. Revisa tu correo (también el de no deseado): llega un **código de 6 dígitos** que vence en **15 minutos**.
+3. Escríbelo y pulsa **Confirmar código**.
+4. Escribe tu contraseña nueva dos veces (al menos 12 caracteres) y pulsa **Guardar contraseña**.
+5. Se cierran todas tus sesiones: entra de nuevo con la contraseña nueva.
+
+- Si no llega, pulsa **Enviar otro código** (pasado un minuto). El código anterior deja de servir.
+- Con 5 intentos fallidos el código ya no sirve: pide otro.
+- Si no puedes recibir correos, pídele al administrador que te ponga una contraseña temporal y luego cámbiala con el código.
 
 ## 11. Confirmaciones
 

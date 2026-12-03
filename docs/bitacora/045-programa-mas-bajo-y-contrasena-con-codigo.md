@@ -1,0 +1,85 @@
+# 045. Programa más bajo por prueba, y contraseña con código al correo
+
+**Fecha:** 3 de diciembre de 2026
+**Fase:** Arreglos tras la revisión del usuario
+**Rama de código:** `dev` (commits `e013394` y `fdb6610`)
+
+## Por qué
+
+1. **Dashboard.** En "Programa más bajo" aparecía Ingeniería Agronómica como si no tuviera registros, porque no presentó CORHUILA, y no se veía cuál era el más bajo de CORHUILA. El usuario pidió ver en ese mismo recuadro el más bajo de ESE y el de CORHUILA. La "competencia más baja en común" se deja como estaba.
+2. **Contraseña.** Nadie debe cambiar su contraseña directamente desde su menú. El usuario lo definió así:
+   - Hay que pedir un **código** que llega al correo registrado, y al ingresarlo se puede poner la nueva. Funciona desde Mi perfil y desde el login ("¿Olvidaste tu contraseña?").
+   - El campo del superadmin en Usuarios → Editar **sigue funcionando**: sirve por si la persona no recuerda la contraseña. Después, ella misma la cambia con el código.
+   - La contraseña inicial al crear la cuenta **se mantiene**.
+   - Por ahora lo funcional; después se pule. En desarrollo, el correo va a Mailpit.
+
+## Qué cambió
+
+### Dashboard
+
+- `GET /excel/dashboard/compare` devuelve también `worst_program_ese` y `worst_program_corhuila`: el programa con el menor nivel promedio dentro de cada prueba, con su nivel y su promedio. "Sin programa" no compite.
+- `worst_program`, que une las dos pruebas, se conserva.
+- El recuadro "Programa más bajo" tiene dos columnas, ESE y CORHUILA; en el celular quedan una debajo de la otra. Si una prueba no tiene archivo en el periodo, lo dice.
+
+Ejemplo, 2026-2:
+
+| Prueba | Programa más bajo | Nivel promedio | Promedio |
+|---|---|---|---|
+| ESE | Ingeniería Agronómica | N1,08 | 89,33 |
+| CORHUILA | Ingeniería Industrial–Pitalito | N2,09 | 139,09 |
+
+### Contraseña con código
+
+**API**
+
+| Pieza | Qué hace |
+|---|---|
+| `password_code_service.py` | Pedir, confirmar y usar el código (reglas abajo). |
+| `POST /auth/password/code` | Envía el código. Responde igual exista o no el correo. |
+| `POST /auth/password/verify` | Confirma el código sin gastarlo. |
+| `POST /auth/password/reset` | Cambia la contraseña, gasta el código y cierra todas las sesiones. |
+| Tabla `password_codes` (migración `0017`) | Solo el hash del código. |
+| `core/mailer.py` | Envía por SMTP con `SMTP_*` de `core/.env`. Sin `SMTP_HOST`, guarda el `.eml` en `outbox/` (ignorado en git). |
+| `PATCH /users/me` | Ya no acepta `password` (`ProfileUpdateRequest` con `extra="forbid"`). |
+| `PATCH /users/{id}` | Sobre la cuenta propia rechaza `password`. El superadmin sí se la pone a otra cuenta. |
+| `scripts/reset_db.py` | Vacía `password_codes` junto con las cuentas. |
+
+Reglas del código:
+
+- Son 6 dígitos, vencen en **15 minutos** y se gastan al usarlos.
+- Admiten **5 intentos** fallidos.
+- Uno nuevo anula los anteriores, y no se envía otro antes de **60 segundos**.
+
+**Frontend**
+
+| Pieza | Qué cambió |
+|---|---|
+| **Mi perfil** | Sin campo de contraseña. Recuadro "Cambiar contraseña" con el correo enmascarado (`p***@…`) y el botón **Enviarme un código**; la acción `request_password_code` envía el código y sigue en `recuperar.php`. |
+| **`recuperar.php`** (página nueva, sin sesión) | Correo → código → contraseña nueva y confirmación. El estado va en la sesión del servidor. Al terminar se limpia la sesión y vuelve al login con "Tu contraseña se cambió". Tiene "Enviar otro código" y "Usar otro correo". |
+| **Login** | Enlace "¿Olvidaste tu contraseña?" y el aviso de contraseña cambiada. |
+| **Usuarios → Editar** | En la cuenta propia ya no hay campo de contraseña, solo una nota. En otra cuenta el campo sigue, como respaldo. |
+
+**Configuración local:** `core/.env` recibió `SMTP_HOST=127.0.0.1` y `SMTP_PORT=1025`, el Mailpit que trae Laragon; ahí no van contraseñas. `core/.env.example` documenta las variables.
+
+## Verificación
+
+- **Pruebas:** 226 pasan (eran 218). Las nuevas cubren:
+  - el correo desconocido o la cuenta inactiva, sin correo enviado;
+  - que solo se guarde el hash;
+  - la espera de un minuto y que el código nuevo anule el anterior;
+  - el cambio con cierre de sesiones y el código gastado;
+  - los intentos agotados y el vencimiento;
+  - que el perfil no acepte contraseña;
+  - que nadie ponga la suya y el superadmin sí la de otro;
+  - que las rutas sean públicas;
+  - los programas más bajos por prueba;
+  - la migración `0017` en la cadena.
+- **MySQL local:** respaldo `antes-0017` y migración `0017` aplicada.
+- **Navegador y Mailpit**, con cuentas de prueba:
+  - **Mi perfil** sin campo de contraseña. "Enviarme un código" llega a Mailpit.
+  - Un código errado lo rechaza; el correcto lleva a la contraseña nueva; si no coinciden, lo avisa.
+  - Al guardar vuelve al login con el aviso: la contraseña vieja ya no entra y la nueva sí.
+  - **Login:** "¿Olvidaste tu contraseña?" envía el código. Un correo no registrado recibe el mismo mensaje y no se envía nada; en Mailpit solo quedaron los 2 correos de las cuentas reales de prueba.
+  - **Usuarios → Editar:** en la cuenta propia no hay campo de contraseña; en otra, sí.
+  - **Dashboard:** el recuadro muestra los dos programas más bajos.
+- **Limpieza:** se eliminaron las cuentas de prueba y sus códigos, y los 2 correos de Mailpit. `deletion_log` suma 2 registros, a nombre de "Limpieza de pruebas (Claude, código de contraseña)". Tu facultad y tus cuentas no se tocaron.

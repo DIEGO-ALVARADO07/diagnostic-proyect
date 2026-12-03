@@ -91,6 +91,8 @@ notepad core\.env
 | `DB_PORT` | Sí | Puerto, p. ej. `3306`. |
 | `DB_NAME` | Sí | Nombre de la base/schema ya creada. |
 | `LOG_LEVEL` | No | `DEBUG`, `INFO` (por defecto), `WARNING` o `ERROR`. |
+| `SMTP_HOST`, `SMTP_PORT` | No | Servidor de correo para el código de cambio de contraseña. En desarrollo, **Mailpit** de Laragon: `127.0.0.1` y `1025`; los correos se ven en http://127.0.0.1:8025. Sin `SMTP_HOST`, los correos se guardan en `outbox/` y no salen. |
+| `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_STARTTLS`, `SMTP_FROM` | No | Para un servidor real (por ejemplo, el correo institucional): usuario, contraseña, `true` si pide STARTTLS y el remitente. |
 
 Variables de la **terminal** (no van en el archivo):
 
@@ -225,6 +227,7 @@ El servidor nunca crea ni modifica tablas por sí solo. Usa siempre `.\tasks.ps1
 | `0014_roles_and_faculties` | Roles y permisos en tablas, facultades, alcance de las cuentas y registro de eliminaciones. `instructor` pasa a `director_curriculo`. | **Obligatorio** |
 | `0015_scoped_programs` | Programas para el decano y el director de programa (`view_programs`). | **Obligatorio** |
 | `0016_scoped_students` | Estudiantes para el decano y el director de programa (`view_students`). | **Obligatorio** |
+| `0017_password_codes` | Códigos para cambiar la contraseña por correo. Configura también `SMTP_*`. | **Obligatorio** |
 
 
 > **Pendiente en las bases existentes:** la migración `0004` se publicó el 22/11/2026. Hasta aplicarla, los programas de las importaciones anteriores siguen separados por escritura y la base no impide duplicados nuevos.

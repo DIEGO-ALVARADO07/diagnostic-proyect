@@ -66,7 +66,7 @@ Si falta la facultad o el programa, la pantalla lo avisa antes de enviar.
 
 | Pestaña | Acciones |
 |---|---|
-| **Activas** | **Editar:** nombre, correo, usuario, rol, facultades o programas, y una contraseña nueva (opcional). **Desactivar:** pide confirmación; la persona pierde el acceso y sus sesiones se cierran, pero la cuenta se conserva. |
+| **Activas** | **Editar:** nombre, correo, usuario, rol, facultades o programas, y una contraseña nueva (opcional, solo para **otra** cuenta: es el respaldo si la persona no puede recibir el código; pídele que luego la cambie con el código). Tu propia contraseña se cambia desde Mi perfil, con el código al correo. **Desactivar:** pide confirmación; la persona pierde el acceso y sus sesiones se cierran, pero la cuenta se conserva. |
 | **Desactivadas** | Cuándo se desactivó. **Reactivar:** vuelve a entrar con su contraseña de antes. **Eliminar para siempre:** pide escribir el usuario exacto. |
 
 - Tu propia cuenta no se desactiva ni se elimina, y no puedes cambiarte el usuario ni el rol.

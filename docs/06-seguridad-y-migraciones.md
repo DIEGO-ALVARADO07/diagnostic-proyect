@@ -4,7 +4,9 @@
 
 - Las contraseñas de cuentas se guardan con PBKDF2-HMAC-SHA256, salt aleatorio y 600 000 iteraciones. No se almacenan en texto claro.
 - El login produce un token aleatorio opaco. En la tabla solo se conserva su hash SHA-256, vencimiento y estado de revocación.
-- El token vence a las 8 horas. Logout y desactivación de cuenta revocan tokens.
+- El token vence a las 8 horas. Logout, desactivación de cuenta y cambio de contraseña con código revocan tokens.
+- **Nadie cambia su propia contraseña desde la aplicación.** Se pide un código de 6 dígitos al correo registrado (`/auth/password/code`), se confirma (`/verify`) y con él se pone la nueva (`/reset`). Solo se guarda el hash del código (tabla `password_codes`); vence en 15 minutos, se gasta al usarlo, admite 5 intentos fallidos y uno nuevo anula los anteriores. Pedir un código responde igual exista o no la cuenta. El superadmin puede ponerle una contraseña a **otra** cuenta, como respaldo, pero no a la suya.
+- El correo sale por SMTP (`core/mailer.py`, variables `SMTP_*` de `core/.env`). Sin `SMTP_HOST`, se guarda como `.eml` en `outbox/` y no sale.
 - Las respuestas de usuario no incluyen contraseña ni hash.
 - El acceso a endpoints protegidos usa `Authorization: Bearer <access_token>`. Sin token o con uno inválido o vencido, la API responde `401` con la cabecera `WWW-Authenticate: Bearer`; sin permisos, `403`.
 
@@ -89,6 +91,7 @@ Las variables `BOOTSTRAP_SUPERADMIN_*` se usan solo durante el aprovisionamiento
 | `0013_enrollment_matching` | `academic_students.document_type` y la tabla `academic_result_programs` (los programas extra de un resultado, para el doble programa). |
 | `0015_scoped_programs` | Da `view_programs` a `decano` y `director_programa`, si el rol existe y aún no lo tiene. |
 | `0016_scoped_students` | Da `view_students` a `decano` y `director_programa`, igual que la anterior. |
+| `0017_password_codes` | Tabla `password_codes`: el hash de cada código para cambiar la contraseña, su vencimiento, intentos y uso. |
 | `0014_roles_and_faculties` | Tablas `permissions`, `roles` y `role_permissions` con los datos del sistema; `instructor` pasa a `director_curriculo` (aborta si encuentra un rol desconocido); `api_users.role` pasa a ser llave foránea de `roles.code` y gana `deactivated_at` y `deactivated_by_user_id`; tablas `faculties`, `faculty_programs`, `account_faculties`, `account_programs` y `deletion_log`. |
 
 ### Base nueva
@@ -116,6 +119,7 @@ La importación registra contenido personal de estudiantes (documento, nombre, c
 
 | Revisión | Efecto del `downgrade` |
 |---|---|
+| `0017_password_codes` | Borra la tabla de códigos (los códigos pendientes dejan de servir). |
 | `0016_scoped_students` | Quita `view_students` al decano y al director de programa. |
 | `0015_scoped_programs` | Quita `view_programs` al decano y al director de programa. |
 | `0014_roles_and_faculties` | Borra roles, permisos, facultades, vínculos y `deletion_log`. `director_curriculo` vuelve a `instructor`; directivos, decanos, directores de programa y los roles creados a mano pasan a `estudiante`. Se pierden los permisos personalizados y quién desactivó cada cuenta. |

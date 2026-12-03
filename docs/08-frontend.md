@@ -1,6 +1,6 @@
 # Frontend PHP
 
-> Actualizado el 3 de diciembre de 2026 (rama `dev`, roles 4).
+> Actualizado el 3 de diciembre de 2026 (rama `dev`, arreglos 045).
 
 ## Propósito
 
@@ -15,7 +15,8 @@ Interfaz web para que el director de currículo (antes instructor) y el superadm
 |---|---|
 | `front/index.php` | Verifica la sesión, consulta el perfil, arma el menú por módulos según el rol, valida la vista pedida (`?view=`) y carga su pantalla, su CSS y su JS. Procesa los formularios de perfil, carga de Excel e importaciones. Define `periodosDeCarga()` y `vistasDelMenu()`. |
 | `front/api_client.php` | Sesión PHP (8 horas, cookie `HttpOnly` y `SameSite=Lax`), token Bearer y llamadas cURL (JSON y multipart). Define `API_BASE_URL`. |
-| `front/login.php`, `front/logout.php` | Inicio y cierre de sesión. |
+| `front/login.php`, `front/logout.php` | Inicio y cierre de sesión. El login enlaza "¿Olvidaste tu contraseña?" y muestra el aviso después de cambiarla. |
+| `front/recuperar.php` | **Cambiar contraseña con código**, sin sesión: correo → código (6 dígitos, se confirma con la API) → contraseña nueva y su confirmación. El estado va en la sesión del servidor; al terminar la limpia (la API cerró las sesiones) y vuelve al login. "Enviar otro código" y "Usar otro correo". |
 | `front/dashboard.css` | Estilos globales: colores, barra lateral con scroll y módulos desplegables, botones, tablas, ventana de confirmación y versión móvil. |
 | `front/dashboard.js` | Menú móvil (abrir un módulo no lo cierra; elegir una pantalla sí), la ventana de confirmación `window.appConfirm` y los formularios con `data-confirm`. |
 | `front/partials/shared/` | Lo que comparten varias pantallas (tabla siguiente). |
@@ -49,7 +50,7 @@ Contenido de `front/partials/shared/`:
 |---|---|---|
 | `enrollment` | `enrollment/` | **Solo superadmin; primera opción de su menú.** Carga del archivo de matriculados por periodo (el actual o el anterior), tarjetas con las cargas y la lista completa con filtros (periodo, programa, semestre, tipo de documento, género y estrato) y búsqueda. |
 | `programs` | `programs/` | **Trazabilidad → Progreso por programa** (`view_programs`). Vista general: un periodo, una fila por programa y una columna por etapa (M1 · semestre 1, M2 · 4, CORHUILA · 5 y 6, M3 · 7), cada celda con el promedio, el **estricto** y "presentaron X de Y" (si la prueba no tiene archivo: "A la espera" en los periodos que todavía se pueden cargar —`data-waiting-periods`, de `periodosDeCarga()`— y "Sin datos" en los anteriores; "Sin resultados" si el programa no aparece). Filtros Año → Periodo y búsqueda por nombre. Pulsar un programa abre su **detalle** (`&program=ID`, con `pushState`): gráfica de líneas por etapa (`js/chart.js`) y tabla periodo a periodo. Usa `progress` y `progress_history`. **Inicio del decano y del director de programa**, que solo ven los suyos. Sin archivos, avisa que se espera al director de currículo; sin programas asignados, pide hablar con el administrador. |
-| `dashboard` | `dashboard/` | **Inicio.** ESE y CORHUILA lado a lado en un periodo. Filtros en cascada Año → Periodo → Momento (solo ESE) → Programa, que arrancan en el último periodo. Abajo, el programa y la competencia más bajos en común. "Ver módulo" abre ESE o CORHUILA con los mismos filtros. Una prueba sin archivo dice "A la espera del archivo" en los periodos que todavía se pueden cargar y "Sin datos en este periodo" en los anteriores. |
+| `dashboard` | `dashboard/` | **Inicio.** ESE y CORHUILA lado a lado en un periodo. Filtros en cascada Año → Periodo → Momento (solo ESE) → Programa, que arrancan en el último periodo. Abajo, el **programa más bajo de ESE y el de CORHUILA, lado a lado** (si una prueba no tiene archivo, lo dice) y la competencia más baja en común. "Ver módulo" abre ESE o CORHUILA con los mismos filtros. Una prueba sin archivo dice "A la espera del archivo" en los periodos que todavía se pueden cargar y "Sin datos en este periodo" en los anteriores. |
 | `ese` | `ese/` | **Histórico de ESE.** Los tres componentes compartidos: filtros (Año → Periodo o "Todo el año" → Momento y Asignatura), resumen con la gráfica por competencia, y TD PROGRAMAS con las tarjetas de programas. Vista de programa y vista de estudiante. |
 | `corhuila` | `corhuila/` | Resultados de CORHUILA por periodo, con los mismos tres componentes que ESE: filtros (solo periodos con archivo; Momento fijo en "Momento único"), resumen con la gráfica y tarjetas de programas. Pulsar una tarjeta abre el detalle del programa. Tabla de estudiantes de 25 en 25 con semestre y búsqueda en su cabecera, y lista **"Sin programa"** con asignación manual y "Recalcular cruce" (sin `manage_corhuila_programs`, la lista es de consulta y dice "Por asignar"). |
 | `report` | `report/` | **Importar Excel:** prueba (ESE o CORHUILA), periodo (solo el actual o el anterior) y archivo. |
@@ -63,7 +64,7 @@ Contenido de `front/partials/shared/`:
 | `permissions` | `permissions/` | **Solo superadmin (Seguridad).** Permisos con su código, grupo y los roles que los tienen. Crear y renombrar; los propios se desactivan y, si ningún rol los tiene, se eliminan para siempre. |
 | `faculties` | `faculties/` | **Solo superadmin (Seguridad).** Facultades con sus programas y decanos. Crear o editar con la lista de programas; un programa que ya es de otra facultad aparece bloqueado con su nombre. En Desactivadas, Reactivar y Eliminar para siempre (bloqueado si tiene decanos). |
 | `student_trace` | `student_trace/` | **Trazabilidad → Por estudiante** (`view_programs`). **Lista** como la de Progreso por programa: una fila por estudiante (nombre y documento, programa, semestre actual) y una columna por etapa (promedio y periodo si la presentó; si no, su estado), de 25 en 25 con **flechas ‹ › a los lados** que acompañan al desplazarse (`position: sticky`). Primero los de pruebas más recientes. Filtros: búsqueda por nombre, documento o correo (3 letras o más, con espera de 300 ms), programa (`&program=ID`, también desde el detalle de Progreso por programa), **año y periodo** (los que tienen alguna prueba en él); "Ver todos" los quita. Filtros, página, año y periodo van en la URL. Detalle (`&student=ID`, con `pushState`): documento, programa, semestre actual (matriculados), siguiente prueba, tarjetas de las 4 etapas con su estado, gráfica de su promedio en cada prueba (`charts/trend.js`) y tabla de evaluaciones con momento, semestre (marca "matriculados" si no lo trae la prueba), promedio, nivel y las 4 competencias. Usa `trace_search` y `trace_student`. |
-| `profile` | `profile/` | Perfil propio y cambio de contraseña. |
+| `profile` | `profile/` | Perfil propio: nombre y correo. **Sin campo de contraseña**: "Enviarme un código" (acción `request_password_code` de `index.php`) manda el código al correo registrado y sigue en `recuperar.php`. |
 
 ## Navegación y permisos
 

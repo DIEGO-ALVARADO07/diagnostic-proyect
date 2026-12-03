@@ -71,4 +71,5 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 042 | Roles 3b | [Trazabilidad por estudiante](042-trazabilidad-por-estudiante.md) |
 | 043 | Roles 4 | [Estudiantes con el alcance del decano y del director de programa](043-estudiantes-con-alcance.md) |
 | 044 | Ajustes de trazabilidad | ["A la espera" frente a "Sin datos" y Por estudiante como tabla](044-a-la-espera-y-por-estudiante-como-tabla.md) |
+| 045 | Arreglos | [Programa más bajo por prueba y contraseña con código al correo](045-programa-mas-bajo-y-contrasena-con-codigo.md) |
 
