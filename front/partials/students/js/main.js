@@ -54,7 +54,10 @@ if (root) {
         search: root.dataset.search || '',
         page: parsePositiveInteger(new URL(window.location.href).searchParams.get('page'), 1),
         requestNumber: 0,
-        searchTimer: null
+        searchTimer: null,
+        // Al cambiar de año o periodo: si el nivel elegido queda vacío, se pasa
+        // al primero que tenga registros.
+        followData: false
     };
     elements.search.value = state.search;
 
@@ -235,6 +238,19 @@ if (root) {
                 load();
                 return;
             }
+            if (state.followData) {
+                state.followData = false;
+                const counts = {};
+                response.groups.forEach((group) => { counts[group.key] = group.count; });
+                const withData = LEVEL_KEYS.find((key) => counts[key] > 0);
+                if (state.level && !counts[state.level] && withData) {
+                    // El nivel elegido no tiene a nadie en este periodo: se muestra uno que sí.
+                    state.level = withData;
+                    state.page = 1;
+                    load();
+                    return;
+                }
+            }
             elements.total.textContent = studentsText(response.total);
             elements.rule.textContent = response.rule;
             renderGroups(response);
@@ -243,12 +259,15 @@ if (root) {
 
             if (!response.students.length) {
                 const nobody = response.total === 0 && !state.search && !state.programId;
-                setText(root, '[data-students-empty-title]', nobody
-                    ? 'Aún no hay estudiantes'
-                    : 'No hay estudiantes con estos filtros');
-                setText(root, '[data-students-empty-copy]', nobody
-                    ? 'Los estudiantes aparecen aquí al importar los Excel de ESE o de CORHUILA.'
-                    : 'Prueba con otro nivel, otro programa u otra búsqueda.');
+                const emptyPeriod = nobody && response.periods.length > 0 && response.period !== ALL_PERIODS;
+                setText(root, '[data-students-empty-title]', emptyPeriod
+                    ? 'El periodo ' + response.period + ' no tiene registros'
+                    : (nobody ? 'Aún no hay estudiantes' : 'No hay estudiantes con estos filtros'));
+                setText(root, '[data-students-empty-copy]', emptyPeriod
+                    ? 'Ningún estudiante tiene resultados de ESE o CORHUILA en este periodo. Elige otro año o periodo.'
+                    : (nobody
+                        ? 'Los estudiantes aparecen aquí al importar los Excel de ESE o de CORHUILA.'
+                        : 'Prueba con otro nivel, otro programa u otra búsqueda.'));
                 show('empty');
                 return;
             }
@@ -278,14 +297,17 @@ if (root) {
             const semester = semestersOf(state.periods, year)[0];
             state.period = semester ? year + '-' + semester : '';
         }
+        state.followData = true;
         reload();
     });
     elements.semester.addEventListener('change', () => {
         state.period = elements.year.value + '-' + elements.semester.value;
+        state.followData = true;
         reload();
     });
     elements.reset.addEventListener('click', () => {
         state.period = '';
+        state.followData = true;
         reload();
     });
     elements.groups.forEach((button) => {
