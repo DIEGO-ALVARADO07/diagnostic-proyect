@@ -249,7 +249,7 @@ Lista a **todos los estudiantes de los Excel** (ESE y CORHUILA juntos), en **5 g
 - Si cambias de año o de periodo con un nivel elegido y ese nivel no tiene a nadie en el periodo nuevo, la lista pasa sola al primer nivel que sí tenga. Si ningún nivel tiene registros, dice que ese periodo no tiene registros.
 - **Búsqueda** por nombre, documento o correo, y filtro por **Programa**.
 - El **decano** y el **director de programa** solo ven a los estudiantes de sus programas; los grupos, el filtro de programa y los totales cuentan solo a esos.
-- **Cada fila** trae el nombre y correo, documento con su tipo (por ejemplo `C 1075…`), programa, nivel general, nivel por competencia, promedio y "Según" (el periodo y la prueba de los que sale el nivel).
+- **Cada fila** trae el nombre y correo, documento con su tipo (por ejemplo `C 1075…`), programa, nivel general, nivel por competencia, promedio y "Según" (el periodo y la prueba de los que sale el nivel). En los **Sin resultado**, "Según" dice qué prueba no presentó y en qué periodo, por ejemplo "No presentó CORHUILA · 2026-2" o "No presentó ESE M1 · 2026-1".
 - Quien está matriculado en **dos programas** aparece **dos veces**, con los mismos datos y el mismo nivel; solo cambia el programa.
 - La lista va de 50 en 50, con **Anterior** y **Siguiente**.
 
