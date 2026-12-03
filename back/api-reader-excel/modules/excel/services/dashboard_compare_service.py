@@ -38,6 +38,7 @@ from modules.excel.dtos.responses.dashboard import (
     DashboardCompareResponse,
     ProgramOptionResponse,
     ProgramSummaryResponse,
+    SideWorstProgramResponse,
     WorstProgramResponse,
 )
 from modules.excel.entities.academic import AcademicProgram, ExcelImport
@@ -180,6 +181,8 @@ class DashboardCompareService:
             ese=side_responses.get(Source.ESE),
             corhuila=side_responses.get(Source.CORHUILA),
             worst_program=_worst_program(filtered, program_names),
+            worst_program_ese=_worst_in_side(filtered.get(Source.ESE, []), program_names),
+            worst_program_corhuila=_worst_in_side(filtered.get(Source.CORHUILA, []), program_names),
             lowest_common_competency=_lowest_common_competency(side_responses),
             note=COMPETENCY_NOTE,
             scope_programs=scope_program_options(db, scope),
@@ -253,6 +256,32 @@ def _weakest(competencies) -> CompetencyHighlightResponse | None:
         return None
     key, item = min(available, key=lambda pair: pair[1].average)
     return CompetencyHighlightResponse(key=key, label=item.label, average=item.average)
+
+
+def _worst_in_side(
+    records: Sequence[DashboardRecord], names: dict[str, str]
+) -> SideWorstProgramResponse | None:
+    """Programa con el menor nivel promedio (1–4) dentro de una prueba.
+
+    Así, si el más bajo de todo no presentó una de las pruebas, en el
+    Dashboard igual se ve cuál es el más bajo de la otra. "Sin programa" no
+    compite.
+    """
+    by_program: dict[str, list[DashboardRecord]] = {}
+    for record in records:
+        if record.program_id != SIN_PROGRAMA_ID:
+            by_program.setdefault(record.program_id, []).append(record)
+    metrics = {key: mappers.metrics_response(items) for key, items in by_program.items()}
+    levels = {key: m.average_level for key, m in metrics.items() if m.average_level is not None}
+    if not levels:
+        return None
+    key = min(levels, key=lambda item: (levels[item], normalized_key(names[item])))
+    return SideWorstProgramResponse(
+        program_id=key,
+        name=names[key],
+        average_level=levels[key],
+        average=metrics[key].average_general,
+    )
 
 
 def _worst_program(

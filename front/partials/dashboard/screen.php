@@ -65,9 +65,21 @@ require __DIR__ . '/../shared/compare-side.php';
         <section class="compare-highlights" aria-label="Hallazgos en común">
             <article class="panel compare-highlight" data-worst-program>
                 <p class="eyebrow">PROGRAMA MÁS BAJO</p>
-                <h3 data-worst-name>—</h3>
-                <p class="compare-highlight-value"><span>Nivel promedio</span><strong data-worst-level>—</strong></p>
-                <p class="compare-highlight-split"><span data-worst-ese></span><span data-worst-corhuila></span></p>
+                <!-- Uno por prueba: si el más bajo de ESE no presentó CORHUILA, igual se ve el de CORHUILA. -->
+                <div class="compare-worst-sides">
+                    <div class="compare-worst-side" data-worst-side="ese">
+                        <span class="compare-worst-test">ESE</span>
+                        <h3 data-worst-name>—</h3>
+                        <p class="compare-highlight-value"><span>Nivel promedio</span><strong data-worst-level>—</strong></p>
+                        <p class="compare-highlight-split"><span data-worst-average></span></p>
+                    </div>
+                    <div class="compare-worst-side" data-worst-side="corhuila">
+                        <span class="compare-worst-test">CORHUILA</span>
+                        <h3 data-worst-name>—</h3>
+                        <p class="compare-highlight-value"><span>Nivel promedio</span><strong data-worst-level>—</strong></p>
+                        <p class="compare-highlight-split"><span data-worst-average></span></p>
+                    </div>
+                </div>
             </article>
             <article class="panel compare-highlight" data-lowest-competency>
                 <p class="eyebrow">COMPETENCIA MÁS BAJA EN COMÚN</p>

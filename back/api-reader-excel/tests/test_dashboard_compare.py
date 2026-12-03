@@ -106,6 +106,10 @@ class CompareDashboardTests(unittest.TestCase):
         self.assertIsNone(response.lowest_common_competency.corhuila_average)
         self.assertEqual(response.worst_program.name.upper(), "PROGRAMA B")
         self.assertEqual(response.worst_program.ese_average_level, 2)
+        # El más bajo de cada prueba: sin CORHUILA en el periodo, ese lado va vacío.
+        self.assertEqual(response.worst_program_ese.name.upper(), "PROGRAMA B")
+        self.assertEqual(response.worst_program_ese.average_level, 2)
+        self.assertIsNone(response.worst_program_corhuila)
 
     def test_both_tests_of_the_same_period(self) -> None:
         self._import_ese("2026-1")
@@ -125,6 +129,10 @@ class CompareDashboardTests(unittest.TestCase):
         self.assertEqual(response.filters.programs[-1].program_id, SIN_PROGRAMA_ID)
         self.assertIsNotNone(response.lowest_common_competency.corhuila_average)
         self.assertNotEqual(response.worst_program.program_id, SIN_PROGRAMA_ID)
+        # Cada prueba tiene su propio programa más bajo, sin "Sin programa".
+        self.assertIsNotNone(response.worst_program_corhuila)
+        self.assertNotEqual(response.worst_program_corhuila.program_id, SIN_PROGRAMA_ID)
+        self.assertNotEqual(response.worst_program_ese.program_id, SIN_PROGRAMA_ID)
 
     def test_new_period_shows_only_what_was_uploaded(self) -> None:
         self._import_ese("2026-1")

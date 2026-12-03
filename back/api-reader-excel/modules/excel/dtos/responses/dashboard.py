@@ -412,6 +412,17 @@ class WorstProgramResponse(BaseModel):
     corhuila_average_level: float | None
 
 
+class SideWorstProgramResponse(BaseModel):
+    """El programa con el nivel promedio más bajo dentro de una sola prueba."""
+
+    program_id: str
+    name: str
+    average_level: float
+    """Nivel promedio (1–4) en esa prueba."""
+    average: float | None
+    """Promedio de las 4 competencias comunes en esa prueba."""
+
+
 class CommonCompetencyResponse(BaseModel):
     key: str
     label: str
@@ -447,6 +458,11 @@ class DashboardCompareResponse(BaseModel):
     corhuila: CompareSideResponse | None
     """``None`` = a la espera del archivo de CORHUILA de este periodo."""
     worst_program: WorstProgramResponse | None
+    """El más bajo uniendo ESE y CORHUILA."""
+    worst_program_ese: SideWorstProgramResponse | None = None
+    """El más bajo solo en ESE (``None`` sin datos de ESE)."""
+    worst_program_corhuila: SideWorstProgramResponse | None = None
+    """El más bajo solo en CORHUILA (``None`` sin datos de CORHUILA)."""
     lowest_common_competency: CommonCompetencyResponse | None
     note: str
     scope_programs: list[ProgramOptionResponse] | None = None
