@@ -39,6 +39,7 @@
 .students-person .students-trace-link:hover { text-decoration: underline; }
 .students-table .students-competency { color: #445a6b; font-weight: 600; text-align: center; }
 .students-table .students-source { color: #81909b; white-space: nowrap; }
+.students-table .students-missed { color: #a8662a; font-weight: 600; }
 .students-table .is-sin-programa { color: #b4572f; font-style: italic; }
 
 .level-badge { border-radius: 20px; display: inline-block; font-size: 9px; font-weight: 700; padding: 4px 9px; white-space: nowrap; }

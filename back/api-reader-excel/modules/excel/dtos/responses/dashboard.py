@@ -670,6 +670,11 @@ class StudentLevelItemResponse(BaseModel):
     """Promedio de las 4 competencias comunes en ``level_period``."""
     last_period: str | None
     """Último periodo en que aparece, haya presentado o no."""
+    missed_tests: list[str] = []
+    """Solo en "Sin resultado": pruebas que no presentó en ``missed_period``
+    (``"ESE M1"``, ``"CORHUILA"``…)."""
+    missed_period: str | None = None
+    """Periodo de ``missed_tests``: el elegido o, en el histórico, el último."""
 
 
 class StudentLevelGroupResponse(BaseModel):

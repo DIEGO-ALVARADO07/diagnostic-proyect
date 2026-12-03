@@ -87,6 +87,11 @@ class StudentLevelsTests(unittest.TestCase):
         self.assertIsNone(luis.level)
         self.assertIsNone(luis.level_period)
         self.assertEqual(luis.last_period, "2025-1")
+        # Sin resultado dice qué prueba no presentó y en qué periodo.
+        self.assertEqual(luis.missed_tests, ["ESE M1"])
+        self.assertEqual(luis.missed_period, "2025-1")
+        self.assertEqual(ana.missed_tests, [])
+        self.assertIsNone(ana.missed_period)
 
         nueva = students["NUEVA PERSONA"]
         self.assertEqual(nueva.level, 1)
@@ -176,6 +181,9 @@ class StudentLevelsTests(unittest.TestCase):
             {"1": 1, "2": 2, "3": 0, "4": 0, "sin-resultado": 1},
         )
         self.assertNotIn("Ana Pérez", self._by_name(response))
+        mario = next(s for s in response.students if s.level is None)
+        self.assertEqual(mario.missed_tests, ["CORHUILA"])
+        self.assertEqual(mario.missed_period, "2026-2")
 
     def test_other_period_uses_that_period_level(self) -> None:
         self._import_ese("2026-1")

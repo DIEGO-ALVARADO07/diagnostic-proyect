@@ -15,7 +15,9 @@ Reglas (decisión del 26/11/2026):
   entran ambas), se clasifica cada una con la escala común (1–4) y el nivel del
   estudiante es el promedio de esos niveles **redondeado hacia abajo**.
   Ejemplo: 2, 3, 2 y 3 → 2,5 → Nivel 2.
-- **Sin resultado:** nunca presentó o nunca tuvo puntajes.
+- **Sin resultado:** nunca presentó o nunca tuvo puntajes. Se dice qué
+  prueba no presentó (``ESE M1``, ``CORHUILA``…) en el periodo elegido o, en
+  el histórico, en su último periodo.
 - Se usan las 4 competencias comunes (sin Comunicación escrita).
 - **Doble programa** (fase 14b): si en su periodo más reciente el estudiante
   está en dos programas (matriculados), aparece **una vez por programa**, con
@@ -303,6 +305,11 @@ class StudentLevelsService:
         )
         averages = _competency_averages(level_rows)
         values = [value for value in averages.values() if value is not None]
+        missed_period = (
+            max(_period_key(entry.record) for entry in candidates)
+            if level is None
+            else None
+        )
         identity = latest.record.identity
         key = f"s{identity[1]}" if isinstance(identity, tuple) else str(identity)
         return StudentLevelItemResponse(
@@ -329,7 +336,28 @@ class StudentLevelsService:
             },
             average=fmean(values) if values else None,
             last_period=max(_period_key(e.record) for e in all_entries),
+            missed_tests=_missed_tests(candidates, missed_period),
+            missed_period=missed_period,
         )
+
+
+def _test_label(record: DashboardRecord) -> str:
+    """``ESE M1``…``ESE M3`` o ``CORHUILA``."""
+    if record.source == Source.ESE.value and record.moment_number:
+        return f"ESE M{record.moment_number}"
+    return record.source
+
+
+def _missed_tests(entries: list[_Entry], period: str | None) -> list[str]:
+    """Pruebas de ``period`` en las que el estudiante aparece sin presentar."""
+    if period is None:
+        return []
+    labels = {
+        _test_label(entry.record)
+        for entry in entries
+        if _period_key(entry.record) == period
+    }
+    return sorted(labels, key=lambda label: (label == Source.CORHUILA.value, label))
 
 
 def _current_programs(entries: list[_Entry]) -> list[str]:

@@ -21,6 +21,18 @@ const LEVEL_KEYS = ['1', '2', '3', '4', 'sin-resultado'];
 const SEARCH_DELAY_MS = 350;
 const ALL_PERIODS = 'all';
 
+/** Columna "Según": de dónde sale el nivel o, si no presentó, qué prueba faltó. */
+function sourceText(student) {
+    if (student.level_period) {
+        return student.level_period + ' · ' + student.level_sources.join(' + ');
+    }
+    const missed = student.missed_tests || [];
+    if (missed.length) {
+        return 'No presentó ' + missed.join(' ni ') + ' · ' + student.missed_period;
+    }
+    return 'Último: ' + (student.last_period || '—');
+}
+
 const root = document.querySelector('[data-students]');
 
 if (root) {
@@ -171,9 +183,7 @@ if (root) {
                 addCell(row, value || '—', 'students-competency');
             });
             addCell(row, student.average === null ? '—' : formatNumber(Math.round(student.average * 10) / 10));
-            addCell(row, student.level_period
-                ? student.level_period + ' · ' + student.level_sources.join(' + ')
-                : 'Último: ' + (student.last_period || '—'), 'students-source');
+            addCell(row, sourceText(student), student.level_period ? 'students-source' : 'students-source students-missed');
             elements.rows.appendChild(row);
         });
     };
