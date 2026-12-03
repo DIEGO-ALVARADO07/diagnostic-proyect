@@ -1,0 +1,141 @@
+"""Cambiar la contraseña con un código enviado al correo registrado.
+
+Flujo (Mi perfil y "¿Olvidaste tu contraseña?" del login):
+
+1. ``request_code(email)``: si hay una cuenta activa con ese correo, se le
+   envía un código de 6 dígitos que vence en ``CODE_TTL_MINUTES``. La
+   respuesta es la misma exista o no la cuenta, para no revelar qué correos
+   están registrados. Un código nuevo anula los anteriores, y no se envía
+   otro antes de ``RESEND_SECONDS``.
+2. ``verify_code(email, code)``: confirma el código sin gastarlo (la pantalla
+   pasa entonces a pedir la contraseña nueva). Cada intento fallido cuenta; con
+   ``MAX_ATTEMPTS`` el código deja de servir.
+3. ``reset_password(email, code, password)``: vuelve a revisar el código,
+   cambia la contraseña, gasta el código y cierra todas las sesiones de la
+   cuenta.
+
+Solo se guarda el hash del código (SHA-256 con el id de la cuenta).
+"""
+
+import secrets
+from datetime import timedelta
+from hashlib import sha256
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from core.exceptions import InvalidDataError
+from core.mailer import send_email
+from core.orm import utcnow
+from modules.security.dependencies import can_log_in
+from modules.security.entities import Account, PasswordCode
+from modules.security.repositories.account_repository import AccountRepository
+from modules.security.repositories.token_repository import TokenRepository
+from modules.security.security import hash_password
+
+CODE_TTL_MINUTES = 15
+RESEND_SECONDS = 60
+MAX_ATTEMPTS = 5
+
+INVALID_CODE = "El código no es válido o ya venció. Pide uno nuevo."
+SENT_MESSAGE = (
+    "Si el correo está registrado, te enviamos un código. Revisa tu bandeja "
+    "de entrada (y la de correo no deseado)."
+)
+
+
+def _hash(user_id: int, code: str) -> str:
+    return sha256(f"{user_id}:{code}".encode("utf-8")).hexdigest()
+
+
+def _normalize(email: str) -> str:
+    return email.strip().casefold()
+
+
+class PasswordCodeService:
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        self.accounts = AccountRepository(db)
+        self.tokens = TokenRepository(db)
+
+    def request_code(self, email: str) -> str:
+        account = self._account(email)
+        if account is None:
+            return SENT_MESSAGE
+        now = utcnow()
+        latest = self._latest(account.id)
+        if latest is not None and latest.created_at > now - timedelta(seconds=RESEND_SECONDS):
+            return SENT_MESSAGE  # Ya se envió uno hace menos de un minuto.
+
+        for pending in self._pending(account.id):
+            pending.used_at = now
+        code = f"{secrets.randbelow(10**6):06d}"
+        self.db.add(PasswordCode(
+            user_id=account.id,
+            code_hash=_hash(account.id, code),
+            expires_at=now + timedelta(minutes=CODE_TTL_MINUTES),
+            attempts=0,
+        ))
+        # Se envía antes de guardar: si el correo falla, no queda un código huérfano.
+        send_email(
+            account.email,
+            "Código para cambiar tu contraseña",
+            f"Hola, {account.full_name}.\n\n"
+            f"Tu código para cambiar la contraseña del Diagnóstico académico es:\n\n"
+            f"    {code}\n\n"
+            f"Vence en {CODE_TTL_MINUTES} minutos y solo sirve una vez.\n"
+            "Si no lo pediste, ignora este correo: tu contraseña no cambia.\n",
+        )
+        self.db.commit()
+        return SENT_MESSAGE
+
+    def verify_code(self, email: str, code: str) -> None:
+        self._check(email, code)
+        self.db.commit()
+
+    def reset_password(self, email: str, code: str, password: str) -> None:
+        account, entry = self._check(email, code)
+        account.password_hash = hash_password(password)
+        account.updated_at = utcnow()
+        entry.used_at = utcnow()
+        self.tokens.revoke_for_user(account.id)
+        self.db.commit()
+
+    # --- Apoyo ------------------------------------------------------------
+
+    def _account(self, email: str) -> Account | None:
+        account = self.accounts.get_by_email(_normalize(email))
+        return account if account is not None and can_log_in(account) else None
+
+    def _latest(self, user_id: int) -> PasswordCode | None:
+        return self.db.scalar(
+            select(PasswordCode)
+            .where(PasswordCode.user_id == user_id)
+            .order_by(PasswordCode.created_at.desc(), PasswordCode.id.desc())
+            .limit(1)
+        )
+
+    def _pending(self, user_id: int) -> list[PasswordCode]:
+        return list(self.db.scalars(
+            select(PasswordCode).where(
+                PasswordCode.user_id == user_id, PasswordCode.used_at.is_(None)
+            )
+        ))
+
+    def _check(self, email: str, code: str) -> tuple[Account, PasswordCode]:
+        """La cuenta y su código vigente; si el código no coincide, suma un intento."""
+        account = self._account(email)
+        entry = self._latest(account.id) if account is not None else None
+        now = utcnow()
+        if (
+            entry is None
+            or entry.used_at is not None
+            or entry.expires_at <= now
+            or entry.attempts >= MAX_ATTEMPTS
+        ):
+            raise InvalidDataError(INVALID_CODE)
+        if not secrets.compare_digest(entry.code_hash, _hash(account.id, code.strip())):
+            entry.attempts += 1
+            self.db.commit()
+            raise InvalidDataError(INVALID_CODE)
+        return account, entry

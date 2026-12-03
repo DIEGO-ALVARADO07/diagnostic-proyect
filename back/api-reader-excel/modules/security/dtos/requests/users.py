@@ -1,6 +1,6 @@
 import re
 
-from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 
 def _normalize_email(value: str) -> str:
@@ -44,9 +44,13 @@ class UserCreateRequest(BaseModel):
 
 
 class ProfileUpdateRequest(BaseModel):
+    """Mi perfil: nombre y correo. La contraseña propia solo se cambia con
+    un código enviado al correo (``/auth/password/...``); por eso aquí no va."""
+
+    model_config = ConfigDict(extra="forbid")
+
     email: str | None = Field(default=None, min_length=3, max_length=255)
     full_name: str | None = Field(default=None, min_length=1, max_length=200)
-    password: SecretStr | None = Field(default=None, min_length=12, max_length=256)
 
     @field_validator("email")
     @classmethod
@@ -60,6 +64,9 @@ class ProfileUpdateRequest(BaseModel):
 
 
 class UserUpdateRequest(ProfileUpdateRequest):
+    password: SecretStr | None = Field(default=None, min_length=12, max_length=256)
+    """Solo el superadmin, para otra cuenta (por ejemplo, si la persona no
+    puede recibir el código). Nadie cambia la suya por aquí."""
     username: str | None = Field(
         default=None, min_length=3, max_length=80, pattern=r"^[A-Za-z0-9._-]+$"
     )

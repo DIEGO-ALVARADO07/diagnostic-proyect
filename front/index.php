@@ -68,14 +68,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $accion = $_POST['action'] ?? '';
     if ($accion === 'update_profile') {
+        // La contraseña no va aquí: se cambia con un código al correo (recuperar.php).
         $datos = [
             'full_name' => trim($_POST['full_name'] ?? ''),
             'email' => trim($_POST['email'] ?? ''),
         ];
-        $password = $_POST['password'] ?? '';
-        if ($password !== '') {
-            $datos['password'] = $password;
-        }
 
         $respuesta = llamarBackend('PATCH', 'users/me', $datos);
         if ($respuesta['status'] === 200) {
@@ -84,6 +81,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $_SESSION['flash'] = ['type' => 'error', 'message' => mensajeDeRespuesta($respuesta, 'No se pudo actualizar el perfil.')];
         }
+        redirigir('profile');
+    }
+
+    // Cambiar contraseña desde Mi perfil: se envía el código al correo registrado
+    // y se sigue en recuperar.php (código y luego la contraseña nueva).
+    if ($accion === 'request_password_code') {
+        $correo = (string) ($_SESSION['user']['email'] ?? '');
+        $respuesta = llamarBackend('POST', 'auth/password/code', ['email' => $correo], false);
+        if ($correo !== '' && $respuesta['status'] === 202) {
+            $_SESSION['password_change'] = ['step' => 'code', 'email' => $correo];
+            $_SESSION['password_change_notice'] = (string) ($respuesta['data']['message'] ?? 'Te enviamos un código.');
+            header('Location: recuperar.php');
+            exit;
+        }
+        $_SESSION['flash'] = ['type' => 'error', 'message' => mensajeDeRespuesta($respuesta, 'No fue posible enviar el código.')];
         redirigir('profile');
     }
 

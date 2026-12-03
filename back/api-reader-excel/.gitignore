@@ -21,3 +21,6 @@ htmlcov/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Correos guardados cuando no hay servidor SMTP (core/mailer.py)
+outbox/

@@ -113,6 +113,10 @@ class UserService:
         if user_id == actor.id:
             if changes.keys() & {"username", "role", "faculty_ids", "program_ids"}:
                 raise ForbiddenError("No puedes cambiar tu usuario, tu rol ni tu alcance.")
+            if "password_hash" in changes or "password" in changes:
+                raise ForbiddenError(
+                    "Tu contraseña se cambia con un código que llega a tu correo."
+                )
             self._apply_profile_changes(actor, changes)
             return self._commit(actor)
 

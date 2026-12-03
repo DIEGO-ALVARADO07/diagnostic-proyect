@@ -8,6 +8,7 @@ llaves (facultades, programas y el registro de eliminaciones), para que
 from modules.audit.entities import DeletionRecord
 from modules.security.entities.access_token import AccessToken
 from modules.security.entities.account import Account, AccountFaculty, AccountProgram
+from modules.security.entities.password_code import PasswordCode
 from modules.security.entities.permission import Permission, PermissionCode
 from modules.security.entities.role import Role, RoleCode, RolePermission
 
@@ -17,6 +18,7 @@ __all__ = [
     "AccountFaculty",
     "AccountProgram",
     "DeletionRecord",
+    "PasswordCode",
     "Permission",
     "PermissionCode",
     "Role",

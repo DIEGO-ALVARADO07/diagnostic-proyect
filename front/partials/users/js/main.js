@@ -126,8 +126,11 @@ if (root) {
             field('Nombre de usuario', username, own ? 'No puedes cambiar tu propio usuario.' : null),
             scope ? scope.roleField : field('Rol', el('input', { value: user.role_name || user.role, disabled: true }),
                 own ? 'No puedes cambiar tu propio rol.' : 'El rol de un superadmin no se cambia.'),
-            field(own ? 'Nueva contraseña' : 'Contraseña nueva (opcional)', password,
-                own ? 'Para tu contraseña también puedes usar Mi perfil.' : 'Al menos 12 caracteres. Entrégala por un canal privado.', true))];
+            // La propia se cambia con un código al correo (Mi perfil); la de
+            // otra cuenta sí la puede poner el superadmin, como respaldo.
+            own
+                ? field('Contraseña', el('p', { class: 'muted' }, 'La tuya se cambia desde Mi perfil, con un código que llega a tu correo.'), null, true)
+                : field('Contraseña nueva (opcional)', password, 'Solo si la persona no puede recibir el código. Al menos 12 caracteres; entrégala por un canal privado y pídele que la cambie con el código.', true))];
         if (scope) {
             body.push(scope.scopeNode);
         }
@@ -150,7 +153,7 @@ if (root) {
                 if (!own && username.value.trim().toLocaleLowerCase() !== user.username) {
                     changes.username = username.value.trim();
                 }
-                if (password.value) {
+                if (!own && password.value) {
                     changes.password = password.value;
                 }
                 if (scope) {

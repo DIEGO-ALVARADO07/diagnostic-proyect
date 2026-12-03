@@ -122,6 +122,7 @@ class SecurityMigrationTests(unittest.TestCase):
         roles_migration = load_migration("0014_roles_and_faculties.py")
         scoped_migration = load_migration("0015_scoped_programs.py")
         students_migration = load_migration("0016_scoped_students.py")
+        codes_migration = load_migration("0017_password_codes.py")
 
         engine = create_engine("sqlite://")
         try:
@@ -144,6 +145,7 @@ class SecurityMigrationTests(unittest.TestCase):
                     roles_migration.upgrade()
                     scoped_migration.upgrade()
                     students_migration.upgrade()
+                    codes_migration.upgrade()
 
                 granted = set(connection.execute(sa_text(
                     "SELECT r.code FROM role_permissions rp"
@@ -163,6 +165,7 @@ class SecurityMigrationTests(unittest.TestCase):
                 )
 
                 with Operations.context(context):
+                    codes_migration.downgrade()
                     students_migration.downgrade()
                     scoped_migration.downgrade()
                     roles_migration.downgrade()

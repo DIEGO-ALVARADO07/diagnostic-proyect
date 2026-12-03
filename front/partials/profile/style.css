@@ -2,6 +2,14 @@
 .module-heading .profile-avatar { margin-left: 12px; }
 .profile-panel { margin: 0 auto; max-width: 930px; }
 .profile-meta { border-bottom: 1px solid var(--line); margin-bottom: 21px; padding-bottom: 17px; }
+.profile-password { align-items: center; display: flex; gap: 20px; justify-content: space-between; margin-top: 18px; }
+.profile-password h2 { font-size: 15px; margin: 2px 0 6px; }
+.profile-password p { color: #5c6f7c; font-size: 11.5px; margin: 0; max-width: 560px; }
+.profile-password form { flex: 0 0 auto; }
+
+@media (max-width: 760px) {
+    .profile-password { align-items: flex-start; flex-direction: column; }
+}
 
 @media (max-width: 420px) {
     .module-heading .profile-avatar { margin: -4px 0 0; }

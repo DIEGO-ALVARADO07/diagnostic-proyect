@@ -48,7 +48,7 @@ ACADEMIC_TABLES = (
 )
 """Datos que se vacían, en orden seguro para las llaves foráneas."""
 
-USER_TABLES = ("api_access_tokens", "account_faculties", "api_users")
+USER_TABLES = ("api_access_tokens", "password_codes", "account_faculties", "api_users")
 """Solo con ``--include-users``."""
 
 KEPT_TABLES = (

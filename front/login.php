@@ -8,6 +8,9 @@ if (!empty($_SESSION['token'])) {
 }
 
 $error = '';
+// Aviso de recuperar.php después de cambiar la contraseña.
+$aviso = $_SESSION['login_notice'] ?? '';
+unset($_SESSION['login_notice']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? ''); // Agregamos trim() para limpiar espacios accidentales
@@ -44,6 +47,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body style="font-family: sans-serif; max-width: 400px; margin: 60px auto;">
     <h2>Iniciar Sesión</h2>
     
+    <?php if ($aviso): ?>
+        <p style="color: #1f6b48;"><?= htmlspecialchars($aviso) ?></p>
+    <?php endif; ?>
     <?php if ($error): ?>
         <p style="color: red;"><?= htmlspecialchars($error) ?></p>
     <?php endif; ?>
@@ -59,5 +65,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <button type="submit" style="padding: 10px 20px;">Entrar</button>
     </form>
+    <p style="margin-top: 16px; font-size: 14px;"><a href="recuperar.php">¿Olvidaste tu contraseña?</a></p>
 </body>
 </html>

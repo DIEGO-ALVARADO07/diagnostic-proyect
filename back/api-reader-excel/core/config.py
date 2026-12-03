@@ -33,6 +33,16 @@ class Settings(BaseSettings):
     DB_PORT: int
     DB_NAME: str
 
+    # Correo (código para cambiar la contraseña). Ver core/mailer.py.
+    SMTP_HOST: str | None = None
+    """Sin servidor, los correos se guardan en SMTP_OUTBOX_DIR."""
+    SMTP_PORT: int = 25
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = Field(default=None, repr=False)
+    SMTP_STARTTLS: bool = False
+    SMTP_FROM: str = "Diagnóstico académico <no-responder@diagnostico.local>"
+    SMTP_OUTBOX_DIR: str | None = None
+
     # Descifrado automático de las credenciales
     @field_validator("DB_USER", "DB_PASSWORD", mode="before")
     @classmethod

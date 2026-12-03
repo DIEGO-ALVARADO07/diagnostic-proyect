@@ -15,6 +15,9 @@ class AccountRepository:
     def get_by_username(self, username: str) -> Account | None:
         return self.db.scalar(select(Account).where(Account.username == username))
 
+    def get_by_email(self, email: str) -> Account | None:
+        return self.db.scalar(select(Account).where(Account.email == email))
+
     def get_active_by_id(self, user_id: int) -> Account | None:
         return self.db.scalar(
             select(Account).where(Account.id == user_id, Account.is_active.is_(True))
