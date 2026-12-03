@@ -296,15 +296,23 @@ async def search_student_trace(
     account: CurrentAccount,
     search: str | None = Query(default=None, max_length=120),
     program_id: str | None = Query(default=None, max_length=40),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=50),
+    year: int | None = Query(default=None, ge=2000, le=2100),
+    period: str | None = Query(default=None, pattern=PERIOD_PATTERN),
 ) -> StudentTraceSearchResponse:
-    """Buscar estudiantes por nombre, documento o correo (3 letras o más) o por programa.
+    """Todos los estudiantes por páginas, cada uno con su semestre actual y sus
+    4 etapas (M1, M2, CORHUILA y M3).
 
-    Devuelve hasta 50. El decano y el director de programa solo encuentran
-    estudiantes de sus programas.
+    Primero los de pruebas más recientes. ``search`` (3 letras o más) filtra
+    por nombre, documento o correo; ``program_id``, por programa; ``year`` o
+    ``period``, los que tienen alguna prueba en él. El decano y el director de
+    programa solo reciben estudiantes de sus programas.
     """
     scope = await run_in_threadpool(program_scope, db, account)
     return await run_in_threadpool(
-        dashboard_service.student_trace.search, db, search, program_id, scope
+        dashboard_service.student_trace.search,
+        db, search, program_id, scope, page, page_size, year, period,
     )
 
 

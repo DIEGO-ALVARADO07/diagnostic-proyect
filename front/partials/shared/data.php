@@ -319,6 +319,27 @@ if ($resource === 'active') {
         }
         $params['program_id'] = $programId;
     }
+    $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+    if ($page === false || $page < 1) {
+        dashboardJson(422, ['detail' => 'El número de página no es válido.']);
+    }
+    $params['page'] = $page;
+    $params['page_size'] = 25;
+    // Año (2026) o periodo (2026-2): los que tienen alguna prueba en él.
+    $period = $_GET['period'] ?? '';
+    if ($period !== '') {
+        if (!dashboardIdentifier($period, DASHBOARD_PERIOD_PATTERN)) {
+            dashboardJson(422, ['detail' => 'El periodo seleccionado no es válido.']);
+        }
+        $params['period'] = $period;
+    }
+    $year = $_GET['year'] ?? '';
+    if ($year !== '' && $period === '') {
+        if (!dashboardIdentifier($year, '/^\d{4}$/')) {
+            dashboardJson(422, ['detail' => 'El año seleccionado no es válido.']);
+        }
+        $params['year'] = (int) $year;
+    }
     $endpoint = 'excel/dashboard/trace/students';
 } elseif ($resource === 'trace_student') {
     $studentId = $_GET['student_id'] ?? '';

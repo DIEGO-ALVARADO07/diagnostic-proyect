@@ -99,18 +99,54 @@ class StudentTraceTests(unittest.TestCase):
         self.assertEqual([e.stage for e in beto.evaluations], ["M4", "M1"])
         self.assertIsNone(beto.evaluations[1].average)
 
-    def test_search_by_text_or_program_and_scope(self) -> None:
-        self.assertEqual(self.service.search(self.db, "an").total, 0)  # Menos de 3 letras.
-        self.assertEqual([i.student_id for i in self.service.search(self.db, "estudiante").items], [10, 20])
-        found = self.service.search(self.db, "ANA")
-        self.assertEqual([i.student_id for i in found.items], [10])
-        self.assertEqual(found.items[0].last_test, "CORHUILA · 2026-2")
-        self.assertEqual(found.items[0].tests, 3)
-        self.assertEqual([i.student_id for i in self.service.search(self.db, None, program_id="2").items], [20])
+    def test_list_is_paginated_with_stages_and_filters(self) -> None:
+        everyone = self.service.search(self.db)
+        # Primero Ana (su prueba más reciente es de 2026-2), luego Beto (2025-1).
+        self.assertEqual([i.student_id for i in everyone.items], [10, 20])
+        self.assertEqual(everyone.periods, ["2026-2", "2026-1", "2025-1", "2024-2", "2024-1"])
+        self.assertEqual((everyone.total, everyone.page, everyone.total_pages), (2, 1, 1))
+        self.assertEqual([p.program_id for p in everyone.programs], ["1", "2"])
+        ana = everyone.items[0]
+        self.assertEqual((ana.current_period, ana.current_semester), ("2026-2", 5))
+        self.assertEqual(
+            [(s.key, s.status) for s in ana.stages],
+            [("M1", "presented"), ("M2", "presented"), ("CORHUILA", "presented"), ("M3", "upcoming")],
+        )
+        self.assertEqual(ana.last_test, "CORHUILA · 2026-2")
+        self.assertEqual(ana.tests, 3)
 
+        # Páginas de 1: la segunda es Beto; una página de más se ajusta a la última.
+        second = self.service.search(self.db, page=2, page_size=1)
+        self.assertEqual(([i.student_id for i in second.items], second.total_pages), ([20], 2))
+        self.assertEqual(self.service.search(self.db, page=9, page_size=1).page, 2)
+
+        # Búsqueda de 3 letras o más; con menos, no filtra.
+        self.assertEqual([i.student_id for i in self.service.search(self.db, "ANA").items], [10])
+        self.assertEqual(self.service.search(self.db, "an").total, 2)
+        self.assertEqual([i.student_id for i in self.service.search(self.db, program_id="2").items], [20])
+
+        # Por año o periodo: los que tienen alguna prueba en él.
+        self.assertEqual([i.student_id for i in self.service.search(self.db, year=2025).items], [20])
+        self.assertEqual([i.student_id for i in self.service.search(self.db, year=2024).items], [10, 20])
+        self.assertEqual([i.student_id for i in self.service.search(self.db, period="2026-1").items], [10])
+        self.assertEqual(self.service.search(self.db, period="2023-1").total, 0)
+
+    def test_latest_tests_first_even_before_the_alphabet(self) -> None:
+        # Aarón va primero por nombre, pero su única prueba es de 2024-1: queda al final.
+        ese = dataset([
+            traced("aaron", 30, period="2024-1", moment=3, score=100),
+            traced("zoe", 40, period="2026-2", moment=1, score=100),
+            traced("mia", 50, period="2026-1", moment=2, score=100),
+        ])
+        service = StudentTraceService(_Service(ese, {}))
+        self.assertEqual([i.student_id for i in service.search(self.db).items], [40, 50, 30])
+
+    def test_list_and_detail_respect_the_scope(self) -> None:
         scoped = frozenset({"2"})
-        self.assertEqual([i.student_id for i in self.service.search(self.db, "estudiante", scope=scoped).items], [20])
-        self.assertEqual(self.service.search(self.db, None, program_id="1", scope=scoped).total, 0)
+        found = self.service.search(self.db, scope=scoped)
+        self.assertEqual([i.student_id for i in found.items], [20])
+        self.assertEqual([p.program_id for p in found.programs], ["2"])
+        self.assertEqual(self.service.search(self.db, program_id="1", scope=scoped).total, 0)
         with self.assertRaises(NotFoundError):
             self.service.student(self.db, 10, scope=scoped)
         with self.assertRaises(NotFoundError):

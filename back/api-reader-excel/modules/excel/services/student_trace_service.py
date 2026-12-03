@@ -14,6 +14,12 @@
   (le toca en su semestre actual) o pendiente (le toca más adelante).
 - **Alcance:** el decano y el director de programa solo ven estudiantes con
   alguna prueba, o matrícula, en sus programas.
+- **Lista:** todos los estudiantes (con alcance), de a ``PAGE_SIZE``, cada uno
+  con su semestre actual y sus 4 etapas, como una tabla de Progreso por
+  programa. Primero los de pruebas más recientes (2026-2, 2026-1… y así
+  hacia atrás) y, en cada periodo, por nombre. La búsqueda (3 letras o más),
+  el programa y el año o periodo la filtran: con año o periodo quedan los que
+  presentaron (o tienen registro de) alguna prueba en él.
 """
 
 import re
@@ -47,7 +53,8 @@ from modules.excel.services.program_progress_service import (
     record_key,
 )
 
-SEARCH_LIMIT = 50
+PAGE_SIZE = 25
+MAX_PAGE_SIZE = 50
 MIN_QUERY = 3
 _SEMESTER = re.compile(r"(\d+)")
 
@@ -111,31 +118,68 @@ class StudentTraceService:
     def search(
         self,
         db: Session,
-        query: str | None,
+        query: str | None = None,
         program_id: str | None = None,
         scope: frozenset[str] | None = None,
+        page: int = 1,
+        page_size: int = PAGE_SIZE,
+        year: int | None = None,
+        period: str | None = None,
     ) -> StudentTraceSearchResponse:
-        """Por nombre, documento o correo (3 letras o más) y/o por programa."""
+        """Todos los estudiantes, de a ``page_size``, con su semestre y sus etapas.
+
+        ``query`` (3 letras o más; con menos no filtra) busca en nombre,
+        documento y correo; ``program_id`` deja los de un programa; ``year``
+        (``2026``) o ``period`` (``2026-2``), los que tienen alguna prueba en él.
+        """
         text = normalized_key(query or "")
-        if len(text) < MIN_QUERY and not program_id:
-            return StudentTraceSearchResponse(items=[], total=0, truncated=False)
-        if scope is not None and program_id is not None and program_id not in scope:
-            return StudentTraceSearchResponse(items=[], total=0, truncated=False)
-        matches = []
-        for student in self._students(db).values():
-            programs = {r.program_id for r in student.records}
-            if scope is not None and not programs & scope:
-                continue
-            if program_id is not None and program_id not in programs:
-                continue
-            if text and not any(text in _haystack(r) for r in student.records):
-                continue
-            matches.append(student)
-        matches.sort(key=lambda s: normalized_key(s.latest.name))
+        if len(text) < MIN_QUERY:
+            text = ""
+        visible = [
+            student for student in self._students(db).values()
+            if scope is None or {r.program_id for r in student.records} & scope
+        ]
+        options = {
+            r.program_id: r.program_name
+            for student in visible for r in student.records
+            if scope is None or r.program_id in scope
+        }
+        periods = sorted({r.period for s in visible for r in s.records if r.period}, reverse=True)
+
+        def in_time(student: _Student) -> bool:
+            if period is not None:
+                return any(r.period == period for r in student.records)
+            if year is not None:
+                return any((r.period or "").startswith(f"{year}-") for r in student.records)
+            return True
+
+        matches = [
+            student for student in visible
+            if (program_id is None or any(r.program_id == program_id for r in student.records))
+            and (not text or any(text in _haystack(r) for r in student.records))
+            and in_time(student)
+        ]
+        # Primero los de pruebas más recientes; en el mismo periodo, por nombre.
+        matches.sort(key=lambda s: (normalized_key(s.latest.name), s.student_id))
+        matches.sort(key=_last_period, reverse=True)
+        total_pages = max(1, -(-len(matches) // page_size))
+        page = min(max(1, page), total_pages)
+        shown = matches[(page - 1) * page_size : page * page_size]
+        enrollments = self._enrollments(db, shown)
         return StudentTraceSearchResponse(
-            items=[_item(student) for student in matches[:SEARCH_LIMIT]],
+            items=[_item(student, enrollments.get(student.student_id, [])) for student in shown],
             total=len(matches),
-            truncated=len(matches) > SEARCH_LIMIT,
+            page=page,
+            page_size=page_size,
+            total_pages=total_pages,
+            periods=periods,
+            programs=[
+                ProgramOptionResponse(program_id=key, name=name)
+                for key, name in sorted(
+                    options.items(),
+                    key=lambda item: (item[0] == SIN_PROGRAMA_ID, normalized_key(item[1])),
+                )
+            ],
         )
 
     def student(
@@ -144,20 +188,14 @@ class StudentTraceService:
         student = self._students(db).get(student_id)
         if student is None:
             raise NotFoundError(NOT_FOUND)
-        enrollments = self._enrollments(db, student)
+        enrollments = self._enrollments(db, [student]).get(student.student_id, [])
         programs = {r.program_id for r in student.records} | {
             e.program_id for e in enrollments if e.program_id
         }
         if scope is not None and not programs & scope:
             raise NotFoundError(NOT_FOUND)
 
-        by_period = {e.period: e for e in enrollments}
-        current = max(enrollments, key=lambda e: e.period) if enrollments else None
-        evaluations = [
-            _evaluation(record, by_period.get(record.period))
-            for record in sorted(student.records, key=_record_order)
-        ]
-        stages = _stages(evaluations, current.semester if current else None)
+        current, evaluations, stages = _trace(student, enrollments)
         upcoming = next((s for s in stages if s.status in ("current", "upcoming")), None)
         latest = student.latest
         names = {r.program_id: r.program_name for r in student.records}
@@ -198,20 +236,26 @@ class StudentTraceService:
         return students
 
     @staticmethod
-    def _enrollments(db: Session, student: _Student) -> list[_Enrollment]:
-        """Sus filas en los archivos de matriculados activos (una por periodo)."""
-        keys = {record_key(r) for r in student.records} - {None}
-        if not keys:
-            return []
+    def _enrollments(db: Session, students: list[_Student]) -> dict[int, list[_Enrollment]]:
+        """Filas de cada estudiante en los matriculados activos (una por periodo)."""
+        owners: dict[str, set[int]] = {}
+        for student in students:
+            for record in student.records:
+                key = record_key(record)
+                if key is not None:
+                    owners.setdefault(key, set()).add(student.student_id)
+        if not owners:
+            return {}
         rows = db.execute(
             select(
+                EnrollmentRecord.document_key,
                 EnrollmentRecord.period, EnrollmentRecord.semester,
                 EnrollmentRecord.program_key, EnrollmentRecord.program_name,
             )
             .join(EnrollmentUpload, EnrollmentUpload.id == EnrollmentRecord.upload_id)
             .where(
                 EnrollmentUpload.status == UPLOAD_ACTIVE,
-                EnrollmentRecord.document_key.in_(keys),
+                EnrollmentRecord.document_key.in_(owners),
             )
             .order_by(EnrollmentRecord.source_row_number)
         ).all()
@@ -222,19 +266,25 @@ class StudentTraceService:
                 )
             ).all()
         ) if rows else {}
-        enrollments: dict[str, _Enrollment] = {}
-        for period, semester, program_key, program_name in rows:
-            # Doble programa: queda el primero del archivo como programa actual.
-            enrollments.setdefault(period, _Enrollment(
-                period=period,
-                semester=semester,
-                program_id=str(catalog[program_key]) if program_key in catalog else None,
-                program_name=program_name,
-            ))
-        return list(enrollments.values())
+        by_student: dict[int, dict[str, _Enrollment]] = {}
+        for document_key, period, semester, program_key, program_name in rows:
+            for student_id in owners[document_key]:
+                # Doble programa: queda el primero del archivo como programa actual.
+                by_student.setdefault(student_id, {}).setdefault(period, _Enrollment(
+                    period=period,
+                    semester=semester,
+                    program_id=str(catalog[program_key]) if program_key in catalog else None,
+                    program_name=program_name,
+                ))
+        return {student_id: list(items.values()) for student_id, items in by_student.items()}
 
 
 # --- Funciones de apoyo -------------------------------------------------------
+
+
+def _last_period(student: _Student) -> str:
+    """Periodo de su prueba más reciente (``""`` si ninguna trae periodo)."""
+    return max((r.period for r in student.records if r.period), default="")
 
 
 def _haystack(record: DashboardRecord) -> str:
@@ -243,10 +293,22 @@ def _haystack(record: DashboardRecord) -> str:
     ))
 
 
-def _item(student: _Student) -> StudentTraceItemResponse:
+def _trace(student: _Student, enrollments: list[_Enrollment]):
+    """Matrícula más reciente, evaluaciones en orden y estado de las 4 etapas."""
+    by_period = {e.period: e for e in enrollments}
+    current = max(enrollments, key=lambda e: e.period) if enrollments else None
+    evaluations = [
+        _evaluation(record, by_period.get(record.period))
+        for record in sorted(student.records, key=_record_order)
+    ]
+    return current, evaluations, _stages(evaluations, current.semester if current else None)
+
+
+def _item(student: _Student, enrollments: list[_Enrollment]) -> StudentTraceItemResponse:
     latest = student.latest
     _, label = _stage_key_and_label(latest)
     programs = sorted({r.program_name for r in student.records if r.program_id != SIN_PROGRAMA_ID})
+    current, _, stages = _trace(student, enrollments)
     return StudentTraceItemResponse(
         student_id=student.student_id,
         name=latest.name,
@@ -255,6 +317,9 @@ def _item(student: _Student) -> StudentTraceItemResponse:
         programs=programs,
         tests=len(student.records),
         last_test=f"{label} · {latest.period}" if latest.period else label,
+        current_period=current.period if current else None,
+        current_semester=current.semester if current else None,
+        stages=stages,
     )
 
 

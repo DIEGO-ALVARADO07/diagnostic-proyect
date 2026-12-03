@@ -1,15 +1,20 @@
 // Trazabilidad por estudiante (roles, paso 3b).
 //
-// Búsqueda (GET /trace/students): por nombre, documento o correo (3 letras o
-// más) o por programa (?program=ID, desde Progreso por programa). Detalle
-// (GET /trace/students/{id}, ?student=ID): semestre actual, siguiente prueba,
-// las etapas M1 → M2 → CORHUILA → M3 y cada evaluación con su momento.
+// Lista (GET /trace/students): todos los estudiantes, de 25 en 25, como una
+// tabla de Progreso por programa: una fila por estudiante con su semestre
+// actual y M1 → M2 → CORHUILA → M3. Primero los de pruebas más recientes
+// (2026-2, 2026-1… hacia atrás). Flechas ‹ › a los lados para pasar de página.
+// Filtros: nombre, documento o correo (3 letras o más), programa, año y
+// periodo (con año o periodo, los que tienen alguna prueba en él).
+// Detalle (GET /trace/students/{id}, ?student=ID): semestre actual, siguiente
+// prueba, las 4 etapas y cada evaluación con su momento.
 // Para el decano y el director de programa la API ya filtra sus estudiantes.
 
 import { apiRequest, errorMessage } from '../../shared/js/api.js';
 import { drawStudentTrend } from '../../shared/js/charts/trend.js';
-import { addCell, setText } from '../../shared/js/dom.js';
-import { formatNumber, numberOrNull } from '../../shared/js/format.js';
+import { addCell, populateSelect, setText } from '../../shared/js/dom.js';
+import { formatNumber, numberOrNull, parsePositiveInteger } from '../../shared/js/format.js';
+import { semestersOf, splitPeriod, yearsOf } from '../../shared/js/periods.js';
 
 const MIN_QUERY = 3;
 
@@ -41,14 +46,21 @@ const documentText = (item) => item.document
     ? (item.document_type ? item.document_type + ' ' : '') + item.document
     : 'Sin documento';
 
+const stageName = (key) => (key === 'CORHUILA' ? 'CORHUILA' : key);
+
 const root = document.querySelector('[data-trace]');
 
 if (root) {
     const elements = {
         query: root.querySelector('[data-trace-query]'),
+        program: root.querySelector('[data-trace-program-filter]'),
+        year: root.querySelector('[data-trace-year]'),
+        semester: root.querySelector('[data-trace-semester]'),
         searchPanel: root.querySelector('[data-trace-search-panel]'),
         results: root.querySelector('[data-trace-results]'),
         rows: root.querySelector('[data-trace-rows]'),
+        prev: root.querySelector('[data-trace-prev]'),
+        next: root.querySelector('[data-trace-next]'),
         loading: root.querySelector('[data-trace-loading]'),
         error: root.querySelector('[data-trace-error]'),
         detail: root.querySelector('[data-trace-detail]')
@@ -57,18 +69,22 @@ if (root) {
         studentId: root.dataset.student || '',
         programId: root.dataset.program || '',
         query: root.dataset.search || '',
+        page: parsePositiveInteger(root.dataset.page, 1),
+        year: root.dataset.year || '',
+        period: root.dataset.period || '',
+        list: null,
         requestNumber: 0,
         timer: null,
         retry: null
     };
     elements.query.value = state.query;
 
-    /** search | results | loading | error | detail */
+    /** list | loading-list | loading | error | detail */
     const show = (name) => {
-        const searching = name === 'search' || name === 'results' || name === 'loading-search';
-        elements.searchPanel.hidden = !searching;
-        elements.results.hidden = name !== 'results';
-        elements.loading.hidden = name !== 'loading' && name !== 'loading-search';
+        const listing = name === 'list' || name === 'loading-list';
+        elements.searchPanel.hidden = !listing;
+        elements.results.hidden = name !== 'list';
+        elements.loading.hidden = name !== 'loading' && name !== 'loading-list';
         elements.error.hidden = name !== 'error';
         elements.detail.hidden = name !== 'detail';
     };
@@ -85,6 +101,14 @@ if (root) {
             if (state.query) {
                 url.searchParams.set('search', state.query);
             }
+            if (state.period) {
+                url.searchParams.set('period', state.period);
+            } else if (state.year) {
+                url.searchParams.set('year', state.year);
+            }
+            if (state.page > 1) {
+                url.searchParams.set('page', state.page);
+            }
         }
         window.history[push ? 'pushState' : 'replaceState']({}, '', url);
     };
@@ -95,66 +119,144 @@ if (root) {
         show('error');
     };
 
-    // --- Búsqueda --------------------------------------------------------------
+    const setTotal = (text) => {
+        const total = root.querySelector('[data-trace-total]');
+        total.hidden = !text;
+        total.textContent = text || '';
+    };
 
-    const renderResults = (response) => {
+    // --- Lista ---------------------------------------------------------------
+
+    /** Una etapa en la tabla: promedio si la presentó; si no, su estado. */
+    const listCell = (stage) => {
+        const status = STATUS[stage.status] || { label: stage.status, tone: 'later' };
+        const td = element('td', 'trace-cell trace-cell-' + status.tone);
+        if (stage.status === 'presented') {
+            td.append(element('strong', '', decimal(stage.average)), element('small', '', stage.period || ''));
+        } else {
+            td.appendChild(element('span', '', status.label));
+            if (stage.period) {
+                td.appendChild(element('small', '', stage.period));
+            }
+        }
+        td.title = stage.label + ' · semestre ' + stage.semesters + ': ' + status.label;
+        return td;
+    };
+
+    const renderList = (response) => {
+        const head = root.querySelector('[data-trace-list-head]');
+        const stages = response.items.length ? response.items[0].stages : [];
+        head.replaceChildren(
+            element('th', '', 'ESTUDIANTE'),
+            element('th', '', 'PROGRAMA'),
+            element('th', '', 'SEMESTRE ACTUAL'),
+            ...(stages.length ? stages : ['M1', 'M2', 'CORHUILA', 'M3'].map((key) => ({ key: key, semesters: '' })))
+                .map((stage) => {
+                    const th = element('th', 'programs-stage-head');
+                    th.append(element('span', 'programs-stage-name', stageName(stage.key)));
+                    if (stage.semesters) {
+                        th.appendChild(element('small', '', 'Semestre ' + stage.semesters));
+                    }
+                    return th;
+                })
+        );
+
         elements.rows.replaceChildren();
         response.items.forEach((item) => {
             const row = document.createElement('tr');
-            const person = element('td', 'programs-name');
+            const person = element('td', 'programs-name trace-person');
             const open = element('button', 'programs-open', item.name);
             open.type = 'button';
+            open.title = 'Ver sus pruebas una por una';
             open.addEventListener('click', () => openStudent(item.student_id));
-            person.appendChild(open);
+            person.append(open, element('small', '', documentText(item)));
             row.appendChild(person);
-            addCell(row, documentText(item));
             addCell(row, item.programs.join(', ') || 'Sin programa');
-            addCell(row, formatNumber(item.tests));
-            addCell(row, item.last_test || '—');
+            addCell(row, item.current_semester
+                ? item.current_semester + ' (' + item.current_period + ')'
+                : 'Sin matriculados');
+            item.stages.forEach((stage) => row.appendChild(listCell(stage)));
             elements.rows.appendChild(row);
         });
+
+        const from = response.total ? (response.page - 1) * response.page_size + 1 : 0;
+        const to = Math.min(response.total, response.page * response.page_size);
+        setText(root, '[data-trace-page-label]', response.total
+            ? 'Página ' + response.page + ' de ' + response.total_pages + ' · ' +
+                formatNumber(from) + '–' + formatNumber(to) + ' de ' + formatNumber(response.total)
+            : '');
         root.querySelector('[data-trace-no-match]').hidden = response.items.length > 0;
-        const truncated = root.querySelector('[data-trace-truncated]');
-        truncated.hidden = !response.truncated;
-        truncated.textContent = 'Se muestran 50 de ' + formatNumber(response.total) + '. Escribe más del nombre o el documento para afinar.';
-        const total = root.querySelector('[data-trace-total]');
-        total.hidden = false;
-        total.textContent = formatNumber(response.total) + (response.total === 1 ? ' estudiante' : ' estudiantes');
+        elements.prev.disabled = response.page <= 1;
+        elements.next.disabled = response.page >= response.total_pages;
+        setTotal(formatNumber(response.total) + (response.total === 1 ? ' estudiante' : ' estudiantes'));
     };
 
-    const search = () => {
-        const query = elements.query.value.trim();
-        state.query = query;
-        updateUrl(false);
-        if (query.length < MIN_QUERY && !state.programId) {
-            root.querySelector('[data-trace-total]').hidden = true;
-            show('search');
-            return;
-        }
+    const loadList = () => {
         const requestNumber = ++state.requestNumber;
-        show('loading-search');
-        apiRequest({ resource: 'trace_search', search: query, program_id: state.programId }).then((response) => {
+        show('loading-list');
+        setText(root, '[data-trace-title]', 'Por estudiante');
+        setText(root, '[data-trace-intro]', 'Cada estudiante en las cuatro pruebas de la carrera, hasta el semestre que cursa.');
+        const query = state.query.length >= MIN_QUERY ? state.query : '';
+        apiRequest({
+            resource: 'trace_search', search: query, program_id: state.programId, page: state.page,
+            year: state.period ? '' : state.year, period: state.period
+        }).then((response) => {
             if (requestNumber !== state.requestNumber) {
                 return;
             }
-            renderResults(response);
-            show('results');
+            state.list = response;
+            state.page = response.page;
+            populateSelect(
+                elements.program,
+                response.programs.map((program) => ({ value: program.program_id, label: program.name })),
+                state.programId,
+                'Todos los programas'
+            );
+            fillPeriodFilters(response.periods || []);
+            renderList(response);
+            show('list');
+            updateUrl(false);
         }).catch((error) => {
             if (requestNumber === state.requestNumber) {
-                fail(error, search);
+                fail(error, loadList);
             }
         });
     };
 
-    const prepareSearch = () => {
-        setText(root, '[data-trace-title]', 'Por estudiante');
-        setText(root, '[data-trace-intro]', 'Busca a un estudiante para ver cuánto sacó en cada prueba hasta el semestre que cursa.');
-        root.querySelector('[data-trace-clear-program]').hidden = !state.programId;
-        setText(root, '[data-trace-search-title]', state.programId ? 'Estudiantes del programa' : 'Estudiante');
-        setText(root, '[data-trace-hint]', state.programId
-            ? 'Todos los estudiantes con alguna prueba en el programa. Escribe para filtrarlos.'
-            : 'Escribe al menos 3 letras del nombre, el documento o el correo.');
-        search();
+    /** Año → Periodo del año, con los periodos que tienen pruebas. */
+    const fillPeriodFilters = (periods) => {
+        const year = state.period ? splitPeriod(state.period).year : state.year;
+        populateSelect(
+            elements.year,
+            yearsOf(periods).map((item) => ({ value: item, label: item })),
+            year,
+            'Todos los años'
+        );
+        populateSelect(
+            elements.semester,
+            year
+                ? semestersOf(periods, year).map((semester) => ({
+                    value: year + '-' + semester,
+                    label: 'Periodo ' + semester + ' (' + year + '-' + semester + ')'
+                }))
+                : [],
+            state.period,
+            'Todo el año'
+        );
+        elements.semester.disabled = !year;
+    };
+
+    const goToPage = (delta) => {
+        if (!state.list) {
+            return;
+        }
+        const page = state.page + delta;
+        if (page < 1 || page > state.list.total_pages) {
+            return;
+        }
+        state.page = page;
+        loadList();
+        elements.results.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
 
     // --- Detalle ----------------------------------------------------------------
@@ -166,7 +268,7 @@ if (root) {
             const status = STATUS[stage.status] || { label: stage.status, tone: 'later' };
             const card = element('article', 'trace-stage trace-stage-' + status.tone);
             card.append(
-                element('span', 'trace-stage-key', stage.key === 'CORHUILA' ? 'CORHUILA' : stage.key),
+                element('span', 'trace-stage-key', stageName(stage.key)),
                 element('small', '', 'Semestre ' + stage.semesters),
                 element('strong', '', decimal(stage.average)),
                 element('em', '', stage.period ? status.label + ' · ' + stage.period : status.label)
@@ -217,9 +319,7 @@ if (root) {
     const renderDetail = (trace) => {
         setText(root, '[data-trace-title]', trace.name);
         setText(root, '[data-trace-intro]', trace.emails.join(' · ') || 'Sin correo registrado');
-        const total = root.querySelector('[data-trace-total]');
-        total.hidden = false;
-        total.textContent = formatNumber(trace.evaluations.length) + (trace.evaluations.length === 1 ? ' prueba' : ' pruebas');
+        setTotal(formatNumber(trace.evaluations.length) + (trace.evaluations.length === 1 ? ' prueba' : ' pruebas'));
         setText(root, '[data-trace-document]', documentText(trace));
         setText(root, '[data-trace-program]', trace.current
             ? trace.current.program
@@ -234,7 +334,7 @@ if (root) {
             trace.evaluations
                 .filter((evaluation) => evaluation.presented)
                 .map((evaluation) => ({
-                    label: (evaluation.period || '') + ' · ' + (evaluation.stage === 'CORHUILA' ? 'CORHUILA' : evaluation.stage),
+                    label: (evaluation.period || '') + ' · ' + stageName(evaluation.stage),
                     value: evaluation.average
                 })),
             trace.name,
@@ -266,18 +366,55 @@ if (root) {
         loadStudent();
     }
 
-    const load = () => (state.studentId ? loadStudent() : prepareSearch());
+    const load = () => (state.studentId ? loadStudent() : loadList());
 
     // --- Eventos ---------------------------------------------------------------
 
     elements.query.addEventListener('input', () => {
         window.clearTimeout(state.timer);
-        state.timer = window.setTimeout(search, 300);
+        state.timer = window.setTimeout(() => {
+            const query = elements.query.value.trim();
+            // Con 1 o 2 letras no se filtra: solo se recarga si cambia lo que se busca.
+            const effective = query.length >= MIN_QUERY ? query : '';
+            const before = state.query.length >= MIN_QUERY ? state.query : '';
+            state.query = query;
+            if (effective !== before) {
+                state.page = 1;
+                loadList();
+            }
+        }, 300);
+    });
+    elements.program.addEventListener('change', () => {
+        state.programId = elements.program.value;
+        state.page = 1;
+        loadList();
+    });
+    elements.year.addEventListener('change', () => {
+        state.year = elements.year.value;
+        state.period = '';
+        state.page = 1;
+        loadList();
+    });
+    elements.semester.addEventListener('change', () => {
+        state.period = elements.semester.value;
+        state.page = 1;
+        loadList();
+    });
+    elements.prev.addEventListener('click', () => goToPage(-1));
+    elements.next.addEventListener('click', () => goToPage(1));
+    root.querySelector('[data-trace-reset]').addEventListener('click', () => {
+        state.query = '';
+        state.programId = '';
+        state.year = '';
+        state.period = '';
+        state.page = 1;
+        elements.query.value = '';
+        loadList();
     });
     root.querySelector('[data-trace-back]').addEventListener('click', () => {
         state.studentId = '';
         updateUrl(true);
-        prepareSearch();
+        loadList();
     });
     root.querySelector('[data-trace-retry]').addEventListener('click', () => (state.retry || load)());
     window.addEventListener('popstate', () => {
@@ -285,6 +422,9 @@ if (root) {
         state.studentId = params.get('student') || '';
         state.programId = params.get('program') || '';
         state.query = params.get('search') || '';
+        state.page = parsePositiveInteger(params.get('page'), 1);
+        state.year = params.get('year') || '';
+        state.period = params.get('period') || '';
         elements.query.value = state.query;
         load();
     });

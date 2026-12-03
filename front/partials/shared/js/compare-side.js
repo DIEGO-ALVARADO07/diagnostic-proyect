@@ -19,11 +19,17 @@ function competencyEntries(metrics) {
     }));
 }
 
-/** Sin archivo de esta prueba en el periodo: "a la espera" y, si se puede, botón para subirlo. */
+/**
+ * Sin archivo de esta prueba en el periodo. "A la espera" solo si el periodo
+ * todavía se puede cargar (el actual o el anterior); en los demás, "Sin datos".
+ * Con permiso de carga, botón para subirlo.
+ */
 function renderWaiting(element, options) {
     element.querySelector('[data-side-body]').hidden = true;
     element.querySelector('[data-side-waiting]').hidden = false;
     setText(element, '[data-side-file]', options.period ? 'Periodo ' + options.period : '');
+    const waiting = Boolean(options.period) && (options.waitingPeriods || []).includes(options.period);
+    setText(element, '[data-side-waiting-title]', waiting ? 'A la espera del archivo' : 'Sin datos en este periodo');
 
     const upload = element.querySelector('[data-side-upload]');
     const canUpload = options.period && options.uploadPeriods.includes(options.period);
@@ -73,7 +79,7 @@ function renderPrograms(element, programs, onOpen) {
 /**
  * @param {HTMLElement} element  La sección [data-side].
  * @param {object|null} side     `ese` o `corhuila` de /compare; null = a la espera.
- * @param {{label: string, source: string, period: string|null, uploadPeriods: string[], onOpenProgram?: Function}} options
+ * @param {{label: string, source: string, period: string|null, uploadPeriods: string[], waitingPeriods?: string[], onOpenProgram?: Function}} options
  */
 export function renderSide(element, side, options) {
     if (!side) {

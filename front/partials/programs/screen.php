@@ -10,7 +10,8 @@
 <div class="dashboard-app programs-app"
      data-programs
      data-period="<?= h($_GET['period'] ?? '') ?>"
-     data-program="<?= h($_GET['program'] ?? '') ?>">
+     data-program="<?= h($_GET['program'] ?? '') ?>"
+     data-waiting-periods="<?= h(json_encode(periodosDeCarga())) ?>">
     <section class="module-heading">
         <div>
             <p class="eyebrow">TRAZABILIDAD</p>

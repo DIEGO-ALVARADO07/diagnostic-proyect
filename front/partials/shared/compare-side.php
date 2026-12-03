@@ -17,7 +17,7 @@ if (!function_exists('renderCompareSide')) {
 
         <div class="compare-waiting" data-side-waiting hidden>
             <span class="compare-waiting-mark" aria-hidden="true">⏳</span>
-            <strong>A la espera del archivo</strong>
+            <strong data-side-waiting-title>A la espera del archivo</strong>
             <p data-side-waiting-text></p>
             <a class="button button-primary" data-side-upload hidden href="#"><span>↑</span> Subir archivo de <?= h($title) ?></a>
         </div>

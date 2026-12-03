@@ -4,8 +4,9 @@
 // columna por etapa. Cada celda trae el promedio del archivo, el estricto (los
 // que debían presentar según matriculados y no lo hicieron cuentan 0) y
 // "presentaron X de Y". Una etapa sin archivo en el periodo no viene en
-// `stages` ("A la espera"); una con archivo pero sin datos del programa viene
-// en null ("Sin resultados").
+// `stages`: dice "A la espera" si el periodo todavía se puede cargar (el
+// actual o el anterior) y "Sin datos" en los demás. Una con archivo pero sin
+// datos del programa viene en null ("Sin resultados").
 //
 // Detalle (GET /progress/{id}): el programa periodo a periodo, con la gráfica.
 // Para el decano y el director de programa la API ya filtra sus programas.
@@ -51,11 +52,22 @@ const renderHead = (row, firstLabel, stages) => {
     });
 };
 
+/** Periodos que todavía se pueden cargar (el actual y el anterior). */
+const WAITING_PERIODS = JSON.parse((document.querySelector('[data-programs]') || document.body).dataset.waitingPeriods || '[]');
+
+/** Prueba sin archivo: "A la espera" si aún se puede cargar; si no, "Sin datos". */
+const missingLabel = (period) => (WAITING_PERIODS.includes(period) ? 'A la espera' : 'Sin datos');
+
 /** Una celda de etapa: promedio, estricto y presentaron de los que debían. */
-const stageCell = (cell, loaded) => {
+const stageCell = (cell, loaded, period) => {
     const td = element('td', 'programs-cell');
     if (!loaded) {
-        td.appendChild(element('span', 'programs-waiting-cell', 'A la espera'));
+        const label = missingLabel(period);
+        const span = element('span', 'programs-waiting-cell', label);
+        span.title = label === 'A la espera'
+            ? 'Todavía no se ha cargado el archivo de esta prueba para ' + period + '.'
+            : 'No hay archivo de esta prueba para ' + period + '.';
+        td.appendChild(span);
         return td;
     }
     if (!cell) {
@@ -169,7 +181,7 @@ if (root) {
             }
             tr.appendChild(name);
             response.stages.forEach((stage) => {
-                tr.appendChild(stageCell(program.stages[stage.key], loaded.has(stage.key)));
+                tr.appendChild(stageCell(program.stages[stage.key], loaded.has(stage.key), response.period));
             });
             elements.rows.appendChild(tr);
         });
@@ -188,7 +200,7 @@ if (root) {
             : 'Cada programa en las cuatro pruebas de la carrera: M1 → M2 → CORHUILA → M3.');
         const waiting = response.stages.filter((stage) => !stage.loaded).map((stage) => stage.key);
         setText(root, '[data-programs-context]', 'Periodo: ' + response.period +
-            (waiting.length ? ' · A la espera: ' + waiting.join(', ') : ''));
+            (waiting.length ? ' · ' + missingLabel(response.period) + ': ' + waiting.join(', ') : ''));
 
         let info = response.has_enrollment
             ? 'Con matriculados de ' + response.period + ': se muestra quiénes debían presentar y el promedio estricto.'
@@ -266,7 +278,7 @@ if (root) {
             }
             tr.appendChild(period);
             history.stages.forEach((stage) => {
-                tr.appendChild(stageCell(row.stages[stage.key], row.loaded.includes(stage.key)));
+                tr.appendChild(stageCell(row.stages[stage.key], row.loaded.includes(stage.key), row.period));
             });
             body.appendChild(tr);
         });

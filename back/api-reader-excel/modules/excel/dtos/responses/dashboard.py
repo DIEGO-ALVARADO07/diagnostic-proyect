@@ -524,6 +524,18 @@ class ProgramProgressHistoryResponse(BaseModel):
 # --- Trazabilidad por estudiante -----------------------------------------------
 
 
+class StudentTraceStageResponse(BaseModel):
+    key: str
+    label: str
+    semesters: str
+    status: str
+    """``presented``, ``not_presented``, ``missing`` (ya le tocaba y no hay
+    registro), ``current`` (le toca en su semestre actual) o ``upcoming``."""
+    period: str | None
+    average: float | None
+    level: float | None
+
+
 class StudentTraceItemResponse(BaseModel):
     student_id: int
     name: str
@@ -534,13 +546,23 @@ class StudentTraceItemResponse(BaseModel):
     """Evaluaciones registradas (ESE y CORHUILA)."""
     last_test: str | None
     """La más reciente: ``"ESE · Momento 1 · 2026-2"``."""
+    current_period: str | None = None
+    current_semester: int | None = None
+    """Del archivo de matriculados más reciente donde está."""
+    stages: list[StudentTraceStageResponse] = []
+    """M1, M2, CORHUILA y M3, como en el detalle."""
 
 
 class StudentTraceSearchResponse(BaseModel):
     items: list[StudentTraceItemResponse]
     total: int
-    truncated: bool
-    """Hay más coincidencias que las devueltas (50): hay que afinar la búsqueda."""
+    page: int
+    page_size: int
+    total_pages: int
+    periods: list[str] = []
+    """Periodos con pruebas, del más reciente al más antiguo (para el filtro)."""
+    programs: list[ProgramOptionResponse]
+    """Programas para el filtro (con alcance, solo los de la cuenta)."""
 
 
 class StudentTraceCompetencyResponse(BaseModel):
@@ -566,18 +588,6 @@ class StudentTraceEvaluationResponse(BaseModel):
     average: float | None
     level: float | None
     competencies: list[StudentTraceCompetencyResponse]
-
-
-class StudentTraceStageResponse(BaseModel):
-    key: str
-    label: str
-    semesters: str
-    status: str
-    """``presented``, ``not_presented``, ``missing`` (ya le tocaba y no hay
-    registro), ``current`` (le toca en su semestre actual) o ``upcoming``."""
-    period: str | None
-    average: float | None
-    level: float | None
 
 
 class StudentTraceCurrentResponse(BaseModel):

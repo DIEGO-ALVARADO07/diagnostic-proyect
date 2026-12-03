@@ -7,7 +7,8 @@ require __DIR__ . '/../shared/compare-side.php';
      data-period="<?= h($_GET['period'] ?? '') ?>"
      data-moment="<?= h($_GET['moment'] ?? '') ?>"
      data-program-id="<?= h($_GET['program_id'] ?? '') ?>"
-     data-upload-periods="<?= h(json_encode(tienePermiso('upload_excel') ? periodosDeCarga() : [])) ?>">
+     data-upload-periods="<?= h(json_encode(tienePermiso('upload_excel') ? periodosDeCarga() : [])) ?>"
+     data-waiting-periods="<?= h(json_encode(periodosDeCarga())) ?>">
     <section class="dashboard-welcome">
         <div>
             <p class="eyebrow">TU ESPACIO DE TRABAJO</p>

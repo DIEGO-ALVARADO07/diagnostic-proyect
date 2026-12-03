@@ -28,6 +28,7 @@ if (root) {
         moment: root.dataset.moment || '',
         programId: root.dataset.programId || '',
         uploadPeriods: JSON.parse(root.dataset.uploadPeriods || '[]'),
+        waitingPeriods: JSON.parse(root.dataset.waitingPeriods || '[]'),
         response: null,
         requestNumber: 0
     };
@@ -116,10 +117,12 @@ if (root) {
         fillFilters(response);
         updateModuleLinks(response);
         renderSide(root.querySelector('[data-side="ese"]'), response.ese, {
-            label: 'ESE', source: 'ESE', period: response.period, uploadPeriods: state.uploadPeriods
+            label: 'ESE', source: 'ESE', period: response.period,
+            uploadPeriods: state.uploadPeriods, waitingPeriods: state.waitingPeriods
         });
         renderSide(root.querySelector('[data-side="corhuila"]'), response.corhuila, {
-            label: 'CORHUILA', source: 'CORHUILA', period: response.period, uploadPeriods: state.uploadPeriods
+            label: 'CORHUILA', source: 'CORHUILA', period: response.period,
+            uploadPeriods: state.uploadPeriods, waitingPeriods: state.waitingPeriods
         });
         renderHighlights(root, response);
     };

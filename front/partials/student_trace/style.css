@@ -1,7 +1,24 @@
 /* Trazabilidad por estudiante. Usa también programs/style.css (tablas y etiquetas). */
 
-.trace-search { max-width: 520px; }
-.trace-hint { color: #81909c; font-size: 10.5px; margin: 8px 2px 0; }
+.trace-filter-controls { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); }
+
+/* Lista con flechas a los lados para pasar de página. */
+.trace-page-label { color: #6f808d; font-size: 10.5px; font-weight: 600; margin: 0 0 10px; text-align: center; }
+.trace-pager { align-items: stretch; display: flex; gap: 8px; }
+.trace-pager .table-wrap { flex: 1 1 auto; min-width: 0; }
+/* Las flechas acompañan al desplazarse por la tabla: quedan a media pantalla. */
+.trace-side-arrow { align-self: flex-start; background: #fff; border: 1px solid #dfe7ea; border-radius: 50%; box-shadow: 0 2px 6px rgba(37, 64, 79, .08); color: #25404f; cursor: pointer; flex: 0 0 auto; font-size: 22px; height: 40px; line-height: 1; margin-top: 40px; position: sticky; top: 50vh; width: 40px; }
+.trace-side-arrow:hover:not(:disabled) { background: #f3f8f6; border-color: #b9d8c8; color: #14996a; }
+.trace-side-arrow:disabled { cursor: not-allowed; opacity: .35; }
+.trace-results .trace-person small { color: #8b99a4; display: block; font-size: 9.5px; font-weight: 400; margin-top: 2px; }
+.trace-cell { min-width: 96px; }
+.trace-cell strong { color: #25404f; display: block; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.trace-cell span { display: block; font-size: 9.5px; font-weight: 700; margin-top: 2px; }
+.trace-cell small { color: #93a1ac; display: block; font-size: 9px; margin-top: 1px; }
+.trace-cell-ok span { color: #2f7d5b; }
+.trace-cell-bad span { color: #a8472c; }
+.trace-cell-now span { color: #a8662a; }
+.trace-cell-later span { color: #9aa7b1; }
 
 .trace-card { margin-bottom: 18px; padding: 18px 19px; }
 .trace-card-top { margin-bottom: 14px; }
@@ -27,6 +44,12 @@
 .trace-evaluations td small.trace-level { color: #8b99a4; display: block; font-size: 9px; margin-top: 2px; }
 .trace-results .programs-name { min-width: 200px; }
 
+@media (max-width: 1100px) {
+    .trace-filter-controls { grid-template-columns: 1fr 1fr; }
+}
+
 @media (max-width: 760px) {
     .trace-facts, .trace-stages { grid-template-columns: 1fr 1fr; }
+    .trace-filter-controls { grid-template-columns: 1fr 1fr; }
+    .trace-side-arrow { height: 32px; width: 32px; }
 }
