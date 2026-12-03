@@ -43,7 +43,10 @@ La especificación OpenAPI está en `/openapi.json` y Swagger UI en `/docs` mien
 | `GET /users/inactive` | Cuentas desactivadas. | Superadmin. |
 | `POST /users` | Crear una cuenta de cualquier rol activo menos superadmin. Body: `username`, `email`, `full_name`, `password`, `role` y, según el rol, `faculty_ids` o `program_ids`. | Superadmin. |
 | `GET /users/{user_id}` | Consultar un perfil. | El propio, o `read_users`. |
-| `PATCH /users/{user_id}` | Actualizar un perfil. Con `update_users` se cambian el nombre y el correo de otras cuentas (no de superadmins); usuario, rol, contraseña y alcance solo los cambia el superadmin. | Según permiso y cuenta objetivo. |
+| `PATCH /users/{user_id}` | Actualizar un perfil. Con `update_users` se cambian el nombre y el correo de otras cuentas (no de superadmins); usuario, rol y alcance solo los cambia el superadmin. **No** acepta contraseña (`422`). |
+| `POST /users/{user_id}/password/code` | Envía el código al correo de esa cuenta (`202`, con el correo enmascarado). No sirve para la propia (`403`). | Superadmin. |
+| `POST /users/{user_id}/password/verify` | Body `{"code"}`: el que la persona le dictó. Lo confirma sin gastarlo; `422` si no es válido. | Superadmin. |
+| `POST /users/{user_id}/password/reset` | Body `{"code", "password"}`. Cambia la contraseña de esa cuenta y cierra sus sesiones (`204`). | Superadmin. | Según permiso y cuenta objetivo. |
 | `DELETE /users/{user_id}` | Desactivar la cuenta y revocar sus tokens (primer paso). | Superadmin. |
 | `POST /users/{user_id}/reactivate` | Reactivar una cuenta desactivada. | Superadmin. |
 | `DELETE /users/{user_id}/permanent` | Eliminar para siempre una cuenta ya desactivada. Queda constancia en `deletion_log`. | Superadmin. |

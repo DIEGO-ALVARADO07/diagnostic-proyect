@@ -296,7 +296,7 @@ Por seguridad, la contraseña no se cambia directamente en la aplicación: se ha
 
 - Si no llega, pulsa **Enviar otro código** (pasado un minuto). El código anterior deja de servir.
 - Con 5 intentos fallidos el código ya no sirve: pide otro.
-- Si no puedes recibir correos, pídele al administrador que te ponga una contraseña temporal y luego cámbiala con el código.
+- El administrador también puede ayudarte desde su pantalla: te llega el mismo código al correo, se lo dictas y él pone la contraseña nueva. Dícta el código solo al administrador.
 
 ## 11. Confirmaciones
 

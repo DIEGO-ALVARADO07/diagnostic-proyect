@@ -2,14 +2,14 @@
 
 **Fecha:** 3 de diciembre de 2026
 **Fase:** Arreglos tras la revisión del usuario
-**Rama de código:** `dev` (commits `e013394`, `fdb6610` y `8215a77`)
+**Rama de código:** `dev` (commits `e013394`, `fdb6610`, `8215a77` y `3958a49`)
 
 ## Por qué
 
 1. **Dashboard.** En "Programa más bajo" aparecía Ingeniería Agronómica como si no tuviera registros, porque no presentó CORHUILA, y no se veía cuál era el más bajo de CORHUILA. El usuario pidió ver en ese mismo recuadro el más bajo de ESE y el de CORHUILA. La "competencia más baja en común" se deja como estaba.
 2. **Contraseña.** Nadie debe cambiar su contraseña directamente desde su menú. El usuario lo definió así:
    - Hay que pedir un **código** que llega al correo registrado, y al ingresarlo se puede poner la nueva. Funciona desde Mi perfil y desde el login ("¿Olvidaste tu contraseña?").
-   - El campo del superadmin en Usuarios → Editar **sigue funcionando**: sirve por si la persona no recuerda la contraseña. Después, ella misma la cambia con el código.
+   - En Usuarios → Editar, al principio se dejó el campo para que el superadmin escribiera la contraseña de otra cuenta. El usuario lo corrigió (ver "El superadmin, con el código de la persona"): debe haber un botón que envíe el código a esa persona y, solo con el código que ella le dicte, poner la nueva.
    - La contraseña inicial al crear la cuenta **se mantiene**.
    - Por ahora lo funcional; después se pule. En desarrollo, el correo va a Mailpit.
 
@@ -45,7 +45,7 @@ Ejemplo, 2026-2:
 | Tabla `password_codes` (migración `0017`) | Solo el hash del código. |
 | `core/mailer.py` | Envía por SMTP con `SMTP_*` de `core/.env`. Sin `SMTP_HOST`, guarda el `.eml` en `outbox/` (ignorado en git). |
 | `PATCH /users/me` | Ya no acepta `password` (`ProfileUpdateRequest` con `extra="forbid"`). |
-| `PATCH /users/{id}` | Sobre la cuenta propia rechaza `password`. El superadmin sí se la pone a otra cuenta. |
+| `PATCH /users/{id}` | Ya no acepta `password` (ver abajo). |
 | `scripts/reset_db.py` | Vacía `password_codes` junto con las cuentas. |
 
 Reglas del código:
@@ -61,20 +61,42 @@ Reglas del código:
 | **Mi perfil** | Sin campo de contraseña. Recuadro "Cambiar contraseña" con el correo enmascarado (`p***@…`) y el botón **Enviarme un código**; la acción `request_password_code` envía el código y sigue en `recuperar.php`. |
 | **`recuperar.php`** (página nueva, sin sesión) | Correo → código → contraseña nueva y confirmación. El estado va en la sesión del servidor. Al terminar se limpia la sesión y vuelve al login con "Tu contraseña se cambió". Tiene "Enviar otro código" y "Usar otro correo". |
 | **Login** | Enlace "¿Olvidaste tu contraseña?" y el aviso de contraseña cambiada. |
-| **Usuarios → Editar** | En la cuenta propia ya no hay campo de contraseña, solo una nota. En otra cuenta el campo sigue, como respaldo. |
+| **Usuarios → Editar** | En la cuenta propia no hay contraseña, solo una nota. En otra cuenta, ver abajo. |
+
+### El superadmin, con el código de la persona (`3958a49`)
+
+El campo libre de contraseña en **Usuarios → Editar** se reemplazó por la sección **Contraseña**:
+
+1. **Cambiar contraseña** envía el código al correo de esa persona y muestra el correo enmascarado.
+2. La persona se lo dicta. Se escribe y se pulsa **Verificar código**.
+3. Con el código correcto aparecen la contraseña nueva y su confirmación; **Guardar contraseña** la cambia y cierra las sesiones de esa cuenta.
+
+- El botón pasa a **Enviar otro código**.
+- Enter en esos campos no envía el formulario de la ventana.
+
+Del lado de la API:
+
+| Pieza | Qué hace |
+|---|---|
+| `POST /users/{id}/password/code`, `/verify` y `/reset` | Solo superadmin. Usan las mismas reglas del código; no sirven para su propia cuenta. |
+| `PATCH /users/{id}` | Ya no acepta `password`: nadie escribe la contraseña de otro. |
+| `admin.php` | Deja pasar `password_code`, `password_verify` y `password_reset`, solo para cuentas. |
+| Correo | Advierte que el código solo se le dicta al administrador. |
 
 **Configuración local:** `core/.env` recibió `SMTP_HOST=127.0.0.1` y `SMTP_PORT=1025`, el Mailpit que trae Laragon; ahí no van contraseñas. `core/.env.example` documenta las variables.
 
 ## Verificación
 
-- **Pruebas:** 226 pasan (eran 218). Las nuevas cubren:
+- **Pruebas:** 227 pasan (eran 218). Las nuevas cubren:
   - el correo desconocido o la cuenta inactiva, sin correo enviado;
   - que solo se guarde el hash;
   - la espera de un minuto y que el código nuevo anule el anterior;
   - el cambio con cierre de sesiones y el código gastado;
   - los intentos agotados y el vencimiento;
   - que el perfil no acepte contraseña;
-  - que nadie ponga la suya y el superadmin sí la de otro;
+  - que editar una cuenta no acepte contraseña;
+  - que el superadmin cambie la de otra cuenta solo con su código, y no la suya;
+  - que esas rutas sean solo del superadmin;
   - que las rutas sean públicas;
   - los programas más bajos por prueba;
   - la migración `0017` en la cadena.
@@ -84,6 +106,6 @@ Reglas del código:
   - Un código errado lo rechaza; el correcto lleva a la contraseña nueva; si no coinciden, lo avisa.
   - Al guardar vuelve al login con el aviso: la contraseña vieja ya no entra y la nueva sí.
   - **Login:** "¿Olvidaste tu contraseña?" envía el código. Un correo no registrado recibe el mismo mensaje y no se envía nada; en Mailpit solo quedaron los 2 correos de las cuentas reales de prueba.
-  - **Usuarios → Editar:** en la cuenta propia no hay campo de contraseña; en otra, sí.
+  - **Usuarios → Editar:** en la cuenta propia no hay contraseña. En otra, **Cambiar contraseña** envió el código a Mailpit; un código errado se rechazó y el correcto habilitó la nueva. Al guardar, la vieja dejó de entrar y la nueva sí. El botón quedó en "Enviar otro código".
   - **Dashboard:** el recuadro muestra los dos programas más bajos.
 - **Limpieza:** se eliminaron las cuentas de prueba y sus códigos, y los 2 correos de Mailpit. `deletion_log` suma 2 registros, a nombre de "Limpieza de pruebas (Claude, código de contraseña)". Tu facultad y tus cuentas no se tocaron.
