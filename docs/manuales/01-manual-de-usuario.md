@@ -67,7 +67,7 @@ Las pantallas están agrupadas en **módulos**. Pulsa **Manejo estudiantil** par
 
 **Menú del directivo:** Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. Puede usar todos los filtros, pero no crea, sube, asigna ni elimina nada.
 
-**Menú del decano y del director de programa:** **Trazabilidad** (Progreso por programa y Por estudiante, con solo sus programas) y Mi perfil. Al entrar se abre Progreso por programa. Solo aparecen los programas de su facultad o los suyos.
+**Menú del decano y del director de programa:** **Manejo estudiantil** (Estudiantes), **Trazabilidad** (Progreso por programa y Por estudiante) y Mi perfil, todo con solo sus programas. Al entrar se abre Progreso por programa. Solo aparecen los programas de su facultad o los suyos.
 
 Con **Histórico → Importaciones** el director de currículo y el directivo consultan los archivos cargados y cuál está activo. Solo el administrador desactiva o restaura.
 
@@ -110,7 +110,7 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 - las barras de las 4 competencias, con la más baja marcada;
 - la tabla de programas.
 
-**Si una prueba no tiene archivo en ese periodo**, su mitad dice **"A la espera del archivo"** y, si el periodo se puede cargar, ofrece el botón para subirlo.
+**Si una prueba no tiene archivo en ese periodo**, su mitad dice **"A la espera del archivo"** cuando el periodo todavía se puede cargar (el actual o el anterior) y, si tienes permiso, ofrece el botón para subirlo. En periodos más viejos dice **"Sin datos en este periodo"**: ese archivo nunca se cargó, por ejemplo CORHUILA antes de 2026.
 
 **Abajo** aparecen el **programa con el nivel más bajo** y la **competencia más baja en común**.
 
@@ -133,7 +133,7 @@ Cada celda trae:
 - **Estricto:** los que debían presentar y no lo hicieron cuentan 0. Ejemplo: si 15 presentaron con 142,9 y faltó 1 de los que debían, el estricto es 142,9 × 15 / 16 = 134,0.
 - **Presentaron X de Y:** Y son los que debían presentar.
 
-Quién "debía presentar" sale del **archivo de matriculados de ese periodo**. Si el periodo no tiene matriculados, solo aparece el promedio del archivo. Si una prueba no tiene archivo en el periodo, dice **"A la espera"**; si el programa no aparece, **"Sin resultados"**.
+Quién "debía presentar" sale del **archivo de matriculados de ese periodo**. Si el periodo no tiene matriculados, solo aparece el promedio del archivo. Si una prueba no tiene archivo en el periodo, dice **"A la espera"** cuando ese periodo todavía se puede cargar (el actual o el anterior) y **"Sin datos"** en los periodos más viejos; si el programa no aparece, **"Sin resultados"**.
 
 Filtra por Año y Periodo, y busca el programa por su nombre. **Pulsa el nombre de un programa** para ver su detalle: una gráfica con una línea por prueba y una tabla periodo a periodo. **Atrás** del navegador o **← Todos los programas** vuelve a la lista.
 
@@ -143,7 +143,9 @@ En el detalle de un programa, **Ver sus estudiantes** abre la lista de Por estud
 
 **Trazabilidad → Por estudiante** muestra cuánto sacó un estudiante en cada prueba hasta el semestre que cursa.
 
-1. **Busca** por nombre, documento o correo (al menos 3 letras). Salen hasta 50; si hay más, escribe más del nombre o el documento.
+1. **La lista** muestra a todos los estudiantes, de 25 en 25, como Progreso por programa: nombre y documento, programa, semestre actual y una columna por prueba (M1, M2, CORHUILA y M3) con su promedio y periodo, o su estado si no la presentó. Pasa de página con las **flechas ‹ ›** a los lados de la tabla; te acompañan al bajar por la lista.
+   - Salen **primero los de pruebas más recientes** (2026-2, luego 2026-1 y así hacia atrás).
+   - **Buscar** por nombre, documento o correo (al menos 3 letras) y filtrar por **Programa**, **Año** y **Periodo**. Con año o periodo quedan los que tienen alguna prueba en él; por ejemplo, 2025-1 deja a los que presentaron (o tienen registro de) alguna prueba en ese periodo. **Ver todos** quita los filtros.
 2. **Pulsa su nombre.** Arriba ves su documento, su programa, su **semestre actual** (del archivo de matriculados más reciente) y la **siguiente prueba** que le toca.
 3. **Las cuatro etapas** (M1, M2, CORHUILA y M3) dicen su estado:
 
@@ -243,6 +245,7 @@ Lista a **todos los estudiantes de los Excel** (ESE y CORHUILA juntos), en **5 g
   - La opción **"Todo el histórico"** (al final de la lista de años) muestra a todos, cada uno con el nivel de su periodo más reciente con puntajes.
 - **Pulsar un grupo** deja la lista solo con ese nivel, **sin cambiar el periodo**. Pulsarlo otra vez muestra todos; también sirve **Ver todos los niveles**.
 - **Búsqueda** por nombre, documento o correo, y filtro por **Programa**.
+- El **decano** y el **director de programa** solo ven a los estudiantes de sus programas; los grupos, el filtro de programa y los totales cuentan solo a esos.
 - **Cada fila** trae el nombre y correo, documento con su tipo (por ejemplo `C 1075…`), programa, nivel general, nivel por competencia, promedio y "Según" (el periodo y la prueba de los que sale el nivel).
 - Quien está matriculado en **dos programas** aparece **dos veces**, con los mismos datos y el mismo nivel; solo cambia el programa.
 - La lista va de 50 en 50, con **Anterior** y **Siguiente**.
@@ -296,7 +299,7 @@ Antes de eliminar o quitar algo, el sistema muestra una ventana con los datos de
 | Pregunta | Respuesta |
 |---|---|
 | En Importar Excel no aparece un periodo viejo (por ejemplo, 2025-1). | Es a propósito: solo se puede subir el periodo actual o el anterior, para no mezclar archivos de otros años. |
-| Una mitad del dashboard dice "A la espera del archivo". | Esa prueba aún no tiene archivo en ese periodo. |
+| Una mitad del dashboard dice "A la espera del archivo". | Esa prueba aún no tiene archivo en ese periodo, y el periodo todavía se puede cargar. Si dice "Sin datos en este periodo", ese archivo nunca se cargó. |
 | Un estudiante de CORHUILA aparece "Sin programa". | No se encontró en matriculados del periodo ni en ESE. Asígnale el programa en el módulo CORHUILA, o pulsa "Recalcular cruce" después de subir un ESE nuevo. Si falta el archivo de matriculados del periodo, pídeselo al administrador. |
 | Un estudiante aparece dos veces en Estudiantes o en CORHUILA. | Está matriculado en dos programas. Su resultado cuenta en los dos; los registros solo difieren en el programa. |
 | No encuentro a un estudiante en CORHUILA. | Escribe solo una parte: el documento, el correo o el nombre y un apellido. Revisa también que el filtro de Programa o Semestre no lo esté dejando fuera, o pulsa **Restablecer**. |
