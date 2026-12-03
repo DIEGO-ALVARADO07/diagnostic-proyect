@@ -2,7 +2,7 @@
 
 **Fecha:** 3 de diciembre de 2026
 **Fase:** Arreglos tras la revisión del usuario
-**Rama de código:** `dev` (commits `e013394`, `fdb6610`, `8215a77` y `3958a49`)
+**Rama de código:** `dev` (commits `e013394`, `fdb6610`, `8215a77`, `3958a49` y `1294c42`)
 
 ## Por qué
 
@@ -39,7 +39,7 @@ Ejemplo, 2026-2:
 | Pieza | Qué hace |
 |---|---|
 | `password_code_service.py` | Pedir, confirmar y usar el código (reglas abajo). |
-| `POST /auth/password/code` | Envía el código. Responde igual exista o no el correo. |
+| `POST /auth/password/code` | Envía el código. Si el correo no está registrado, avisa (ver abajo). |
 | `POST /auth/password/verify` | Confirma el código sin gastarlo. |
 | `POST /auth/password/reset` | Cambia la contraseña, gasta el código y cierra todas las sesiones. |
 | Tabla `password_codes` (migración `0017`) | Solo el hash del código. |
@@ -83,12 +83,21 @@ Del lado de la API:
 | `admin.php` | Deja pasar `password_code`, `password_verify` y `password_reset`, solo para cuentas. |
 | Correo | Advierte que el código solo se le dicta al administrador. |
 
+### Correo no registrado (`1294c42`)
+
+Al principio, pedir un código con un correo no registrado respondía lo mismo que con uno registrado ("Si el correo está registrado, te enviamos un código"). Así nadie podía averiguar qué correos existen. El usuario lo vio como un error: la página pasaba al paso del código aunque no se hubiera enviado nada.
+
+- `POST /auth/password/code` responde **`404`**: "No hay una cuenta activa con ese correo. Revisa que esté bien escrito o pídele ayuda al administrador." No se envía nada.
+- Cuando sí se envía, el mensaje dice a qué correo, enmascarado. Si ya se envió uno hace menos de un minuto, lo dice.
+- `recuperar.php` se queda en el primer paso, con el error y el correo escrito, para corregirlo.
+- **A tener en cuenta:** con esto, quien use esa página puede saber si un correo está registrado. Se aceptó por ser una aplicación interna. Si más adelante se publica, conviene volver al mensaje igual para todos o limitar los intentos por IP.
+
 **Configuración local:** `core/.env` recibió `SMTP_HOST=127.0.0.1` y `SMTP_PORT=1025`, el Mailpit que trae Laragon; ahí no van contraseñas. `core/.env.example` documenta las variables.
 
 ## Verificación
 
 - **Pruebas:** 227 pasan (eran 218). Las nuevas cubren:
-  - el correo desconocido o la cuenta inactiva, sin correo enviado;
+  - el correo desconocido o la cuenta inactiva: `404` y ningún correo enviado;
   - que solo se guarde el hash;
   - la espera de un minuto y que el código nuevo anule el anterior;
   - el cambio con cierre de sesiones y el código gastado;
@@ -105,7 +114,7 @@ Del lado de la API:
   - **Mi perfil** sin campo de contraseña. "Enviarme un código" llega a Mailpit.
   - Un código errado lo rechaza; el correcto lleva a la contraseña nueva; si no coinciden, lo avisa.
   - Al guardar vuelve al login con el aviso: la contraseña vieja ya no entra y la nueva sí.
-  - **Login:** "¿Olvidaste tu contraseña?" envía el código. Un correo no registrado recibe el mismo mensaje y no se envía nada; en Mailpit solo quedaron los 2 correos de las cuentas reales de prueba.
+  - **Login:** "¿Olvidaste tu contraseña?" envía el código. Un correo no registrado dice "No hay una cuenta activa con ese correo", se queda en el primer paso con el correo escrito y no envía nada. Pedirlo de nuevo antes de un minuto dice que ya se envió.
   - **Usuarios → Editar:** en la cuenta propia no hay contraseña. En otra, **Cambiar contraseña** envió el código a Mailpit; un código errado se rechazó y el correcto habilitó la nueva. Al guardar, la vieja dejó de entrar y la nueva sí. El botón quedó en "Enviar otro código".
   - **Dashboard:** el recuadro muestra los dos programas más bajos.
 - **Limpieza:** se eliminaron las cuentas de prueba y sus códigos, y los 2 correos de Mailpit. `deletion_log` suma 2 registros, a nombre de "Limpieza de pruebas (Claude, código de contraseña)". Tu facultad y tus cuentas no se tocaron.

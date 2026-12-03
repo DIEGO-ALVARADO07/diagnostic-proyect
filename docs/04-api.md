@@ -29,7 +29,7 @@ La especificación OpenAPI está en `/openapi.json` y Swagger UI en `/docs` mien
 |---|---|
 | `POST /auth/login` | Body `{"username", "password"}`. Devuelve `access_token`, `token_type`, `expires_in` (segundos) y el perfil. El token dura **8 horas**. Una credencial incorrecta da `401`. |
 | `POST /auth/logout` | Revoca el token actual (`204`). |
-| `POST /auth/password/code` | **Pública.** Body `{"email"}`. Si es de una cuenta activa, envía al correo un código de 6 dígitos que vence en 15 minutos; un código nuevo anula los anteriores y no se envía otro antes de 60 s. Responde `202` con el mismo mensaje exista o no la cuenta. `503` si el correo no se pudo enviar. |
+| `POST /auth/password/code` | **Pública.** Body `{"email"}`. Si es de una cuenta activa, envía al correo un código de 6 dígitos que vence en 15 minutos; un código nuevo anula los anteriores y no se envía otro antes de 60 s. Responde `202` con el correo enmascarado (o avisa si ya se envió uno hace menos de un minuto). **`404`** si el correo no es de una cuenta activa: no se envía nada. `503` si el correo no se pudo enviar. |
 | `POST /auth/password/verify` | **Pública.** Body `{"email", "code"}`. Confirma el código sin gastarlo. `422` si no es válido, venció o se gastó; cada fallo cuenta y con 5 el código deja de servir. |
 | `POST /auth/password/reset` | **Pública.** Body `{"email", "code", "password"}` (≥ 12 caracteres). Cambia la contraseña, gasta el código y revoca todos los tokens de la cuenta (`204`). |
 

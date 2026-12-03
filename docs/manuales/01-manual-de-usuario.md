@@ -294,6 +294,7 @@ Por seguridad, la contraseña no se cambia directamente en la aplicación: se ha
 4. Escribe tu contraseña nueva dos veces (al menos 12 caracteres) y pulsa **Guardar contraseña**.
 5. Se cierran todas tus sesiones: entra de nuevo con la contraseña nueva.
 
+- Si el correo no está registrado, la pantalla lo dice y no envía nada: revisa que esté bien escrito o pídele ayuda al administrador.
 - Si no llega, pulsa **Enviar otro código** (pasado un minuto). El código anterior deja de servir.
 - Con 5 intentos fallidos el código ya no sirve: pide otro.
 - El administrador también puede ayudarte desde su pantalla: te llega el mismo código al correo, se lo dictas y él pone la contraseña nueva. Díctale el código solo al administrador.
