@@ -14,6 +14,7 @@ from modules.excel.dtos.requests.dashboard import DashboardFilterQuery
 from modules.excel.entities.assessment import Source, active_slot
 from modules.excel.dtos.requests.read_workbook import ReadWorkbookRequest
 from modules.excel.dtos.responses.dashboard import (
+    ParticipationMissingResponse,
     ParticipationResponse,
     DashboardImportListResponse,
     DashboardImportResponse,
@@ -291,6 +292,32 @@ async def get_participation(
 
 
 @router.get(
+    "/dashboard/participation/missing",
+    response_model=ParticipationMissingResponse,
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_PARTICIPATION))],
+)
+async def get_participation_missing(
+    db: DbSession,
+    account: CurrentAccount,
+    period: str | None = Query(default=None, pattern=PERIOD_PATTERN),
+    test: str = Query(default="all", pattern=r"^(all|ESE|M1|M2|CORHUILA|M3)$"),
+    program_id: str | None = Query(default=None, max_length=40),
+    search: str | None = Query(default=None, max_length=120),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=50),
+) -> ParticipationMissingResponse:
+    """Quiénes debían presentar (matriculados) y no lo hicieron, con su nombre,
+    documento, programa, semestre y las pruebas que les faltan. ``test`` deja
+    una prueba, solo ESE o todas. ``404`` si el programa no está en el alcance.
+    """
+    scope = await run_in_threadpool(program_scope, db, account)
+    return await run_in_threadpool(
+        dashboard_service.participation.missing,
+        db, period, test, program_id, search, page, page_size, scope,
+    )
+
+
+@router.get(
     "/dashboard/progress/{program_id}",
     response_model=ProgramProgressHistoryResponse,
     dependencies=[Depends(require_permission(PermissionCode.VIEW_PROGRAMS))],
@@ -319,19 +346,23 @@ async def search_student_trace(
     page_size: int = Query(default=25, ge=1, le=50),
     year: int | None = Query(default=None, ge=2000, le=2100),
     period: str | None = Query(default=None, pattern=PERIOD_PATTERN),
+    stage: str | None = Query(default=None, pattern=r"^(M1|M2|CORHUILA|M3)$"),
+    status: str | None = Query(default=None, pattern=r"^(presented|not_presented|pending)$"),
 ) -> StudentTraceSearchResponse:
     """Todos los estudiantes por páginas, cada uno con su semestre actual y sus
     4 etapas (M1, M2, CORHUILA y M3).
 
     Primero los de pruebas más recientes. ``search`` (3 letras o más) filtra
     por nombre, documento o correo; ``program_id``, por programa; ``year`` o
-    ``period``, los que tienen alguna prueba en él. El decano y el director de
-    programa solo reciben estudiantes de sus programas.
+    ``period``, los que tienen alguna prueba en él; ``stage`` y ``status``
+    (``presented``, ``not_presented`` o ``pending``), los que están así en esa
+    prueba. El decano y el director de programa solo reciben estudiantes de sus
+    programas.
     """
     scope = await run_in_threadpool(program_scope, db, account)
     return await run_in_threadpool(
         dashboard_service.student_trace.search,
-        db, search, program_id, scope, page, page_size, year, period,
+        db, search, program_id, scope, page, page_size, year, period, stage, status,
     )
 
 

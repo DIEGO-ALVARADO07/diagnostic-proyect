@@ -1,6 +1,8 @@
 /* Trazabilidad por estudiante. Usa también programs/style.css (tablas y etiquetas). */
 
-.trace-filter-controls { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); }
+.trace-filter-controls { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr); }
+.trace-filter-note { background: #fff8ec; border-left: 3px solid #d9963f; border-radius: 0 6px 6px 0; color: #6d5130; font-size: 10.5px; line-height: 1.5; margin: 12px 0 0; padding: 8px 12px; }
+.trace-filter-note a { color: #a8662a; font-weight: 700; }
 
 /* Lista con flechas a los lados para pasar de página. */
 .trace-page-label { color: #6f808d; font-size: 10.5px; font-weight: 600; margin: 0 0 10px; text-align: center; }

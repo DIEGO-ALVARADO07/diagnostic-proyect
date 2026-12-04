@@ -2,7 +2,8 @@
 // Trazabilidad por estudiante (roles, paso 3b). Lista de todos los estudiantes,
 // como Progreso por programa: una fila por estudiante con su semestre actual y
 // M1 → M2 → CORHUILA → M3, de 25 en 25 con flechas a los lados. Se filtra por
-// nombre, documento o correo y por programa. Al abrir a uno (?student=ID) se
+// nombre, documento o correo, por programa, por año o periodo y por prueba y
+// su estado (presentó, no presentó o todavía no). Al abrir a uno (?student=ID) se
 // ven sus pruebas una por una, cada una con su momento. El decano y el director
 // de programa solo ven estudiantes de sus programas. Lo llena js/main.js.
 ?>
@@ -13,7 +14,9 @@
      data-search="<?= h($_GET['search'] ?? '') ?>"
      data-page="<?= h($_GET['page'] ?? '') ?>"
      data-year="<?= h($_GET['year'] ?? '') ?>"
-     data-period="<?= h($_GET['period'] ?? '') ?>">
+     data-period="<?= h($_GET['period'] ?? '') ?>"
+     data-stage="<?= h($_GET['stage'] ?? '') ?>"
+     data-status="<?= h($_GET['status'] ?? '') ?>">
     <section class="module-heading">
         <div>
             <p class="eyebrow">TRAZABILIDAD</p>
@@ -26,7 +29,7 @@
     <!-- Filtros de la lista -->
     <section class="panel dashboard-filters" data-trace-search-panel aria-label="Filtrar estudiantes">
         <div class="filter-heading">
-            <div><p class="eyebrow">FILTROS</p><h2>Estudiante, programa y periodo</h2></div>
+            <div><p class="eyebrow">FILTROS</p><h2>Estudiante, programa, periodo y prueba</h2></div>
             <button type="button" class="filter-reset" data-trace-reset>Ver todos</button>
         </div>
         <div class="filter-controls trace-filter-controls">
@@ -34,7 +37,22 @@
             <label class="filter-field"><span>Programa</span><select data-trace-program-filter aria-label="Filtrar por programa"><option value="">Todos los programas</option></select></label>
             <label class="filter-field"><span>Año</span><select data-trace-year aria-label="Filtrar por año"><option value="">Todos los años</option></select></label>
             <label class="filter-field"><span>Periodo</span><select data-trace-semester aria-label="Filtrar por periodo del año"><option value="">Todo el año</option></select></label>
+            <label class="filter-field"><span>Prueba</span><select data-trace-stage aria-label="Filtrar por prueba">
+                <option value="">Cualquier prueba</option>
+                <option value="M1">ESE · Momento 1</option>
+                <option value="M2">ESE · Momento 2</option>
+                <option value="CORHUILA">CORHUILA</option>
+                <option value="M3">ESE · Momento 3</option>
+            </select></label>
+            <label class="filter-field"><span>Estado</span><select data-trace-status aria-label="Filtrar por estado en la prueba">
+                <option value="">Cualquier estado</option>
+                <option value="presented">Presentó</option>
+                <option value="not_presented">No presentó</option>
+                <option value="pending">Todavía no le toca</option>
+            </select></label>
         </div>
+        <p class="trace-filter-note" data-trace-stage-hint hidden>Elige también el <strong>estado</strong> (presentó, no presentó o todavía no le toca) para filtrar por esa prueba.</p>
+        <p class="trace-filter-note" data-trace-filter-note hidden>Con "No presentó" salen los que el archivo marca así y los que ya debían presentarla y no tienen registro. Aquí solo están los estudiantes de algún archivo de ESE o CORHUILA<?php if (tienePermiso('view_participation')): ?>: los matriculados que nunca presentaron nada están en <a href="index.php?view=participation">Participación → Estudiantes que no presentaron</a><?php endif; ?>.</p>
     </section>
 
     <section class="panel module-panel programs-panel" data-trace-results hidden>

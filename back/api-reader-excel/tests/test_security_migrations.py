@@ -127,6 +127,7 @@ class SecurityMigrationTests(unittest.TestCase):
         metrics_migration = load_migration("0018_service_metrics.py")
         audit_log_migration = load_migration("0019_audit_log.py")
         participation_migration = load_migration("0020_view_participation.py")
+        scoped_participation_migration = load_migration("0021_scoped_participation.py")
 
         engine = create_engine("sqlite://")
         try:
@@ -159,6 +160,7 @@ class SecurityMigrationTests(unittest.TestCase):
                     ))
                     audit_log_migration.upgrade()
                     participation_migration.upgrade()
+                    scoped_participation_migration.upgrade()
 
                 copied = connection.execute(sa_text(
                     "SELECT action, module, target_label, actor_name FROM audit_log"
@@ -195,7 +197,8 @@ class SecurityMigrationTests(unittest.TestCase):
                     " WHERE p.code = 'view_participation'"
                 )).scalars())
                 self.assertEqual(
-                    participation_roles, {"superadmin", "directivo", "director_curriculo"}
+                    participation_roles,
+                    {"superadmin", "directivo", "director_curriculo", "decano", "director_programa"},
                 )
 
                 self.assertEqual(
@@ -207,6 +210,12 @@ class SecurityMigrationTests(unittest.TestCase):
                 )
 
                 with Operations.context(context):
+                    scoped_participation_migration.downgrade()
+                    self.assertEqual(connection.execute(sa_text(
+                        "SELECT COUNT(*) FROM role_permissions rp"
+                        " JOIN permissions p ON p.id = rp.permission_id"
+                        " WHERE p.code = 'view_participation'"
+                    )).scalar(), 3)
                     participation_migration.downgrade()
                     self.assertEqual(connection.execute(sa_text(
                         "SELECT COUNT(*) FROM permissions WHERE code = 'view_participation'"

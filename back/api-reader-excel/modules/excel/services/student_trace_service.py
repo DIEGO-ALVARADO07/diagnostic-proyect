@@ -20,6 +20,12 @@
   hacia atrás) y, en cada periodo, por nombre. La búsqueda (3 letras o más),
   el programa y el año o periodo la filtran: con año o periodo quedan los que
   presentaron (o tienen registro de) alguna prueba en él.
+- **Filtro por prueba y estado** (4 de diciembre de 2026): una etapa (M1, M2,
+  CORHUILA o M3) y su estado, el mismo de las columnas: "presentó", "no
+  presentó" (el archivo lo marca o ya le tocaba y no hay registro) o "todavía
+  no" (le toca en su semestre actual o más adelante). Solo están los
+  estudiantes de algún archivo: un matriculado que nunca presentó nada sale en
+  la lista de Participación.
 """
 
 import re
@@ -59,6 +65,12 @@ MIN_QUERY = 3
 _SEMESTER = re.compile(r"(\d+)")
 
 NOT_FOUND = "El estudiante no existe o no está en tu alcance."
+STATUS_FILTERS: dict[str, frozenset[str]] = {
+    "presented": frozenset({"presented"}),
+    "not_presented": frozenset({"not_presented", "missing"}),
+    "pending": frozenset({"current", "upcoming"}),
+}
+"""Filtro de estado → estados de etapa que entran."""
 
 
 def semester_number(value: str | None) -> int | None:
@@ -125,12 +137,17 @@ class StudentTraceService:
         page_size: int = PAGE_SIZE,
         year: int | None = None,
         period: str | None = None,
+        stage: str | None = None,
+        status: str | None = None,
     ) -> StudentTraceSearchResponse:
         """Todos los estudiantes, de a ``page_size``, con su semestre y sus etapas.
 
         ``query`` (3 letras o más; con menos no filtra) busca en nombre,
         documento y correo; ``program_id`` deja los de un programa; ``year``
-        (``2026``) o ``period`` (``2026-2``), los que tienen alguna prueba en él.
+        (``2026``) o ``period`` (``2026-2``), los que tienen alguna prueba en él;
+        ``stage`` (``M1``…) con ``status`` (``presented``, ``not_presented`` o
+        ``pending``), los que están así en esa etapa. Con solo uno de los dos,
+        ``stage`` sin estado no filtra y ``status`` sin etapa vale para cualquiera.
         """
         text = normalized_key(query or "")
         if len(text) < MIN_QUERY:
@@ -159,6 +176,17 @@ class StudentTraceService:
             and (not text or any(text in _haystack(r) for r in student.records))
             and in_time(student)
         ]
+        wanted = STATUS_FILTERS.get(status or "")
+        if wanted is not None:
+            stages = [s for s in STAGES if s.key == stage] if stage else list(STAGES)
+            semesters = _current_semesters(self._enrollments(db, matches))
+            matches = [
+                student for student in matches
+                if any(
+                    stage_status(student, item, semesters.get(student.student_id)) in wanted
+                    for item in stages
+                )
+            ]
         # Primero los de pruebas más recientes; en el mismo periodo, por nombre.
         matches.sort(key=lambda s: (normalized_key(s.latest.name), s.student_id))
         matches.sort(key=_last_period, reverse=True)
@@ -282,6 +310,32 @@ class StudentTraceService:
 # --- Funciones de apoyo -------------------------------------------------------
 
 
+def _current_semesters(enrollments: dict[int, list[_Enrollment]]) -> dict[int, int | None]:
+    """Semestre de la matrícula más reciente de cada estudiante."""
+    return {
+        student_id: max(items, key=lambda e: e.period).semester
+        for student_id, items in enrollments.items() if items
+    }
+
+
+def status_of(stage: Stage, has_rows: bool, presented: bool, semester: int | None) -> str:
+    """Estado de una etapa: presentada, no presentó, sin registro, en curso o pendiente."""
+    if presented:
+        return "presented"
+    if has_rows:
+        return "not_presented"
+    if semester is None or semester > max(stage.semesters):
+        return "missing"
+    if semester in stage.semesters:
+        return "current"
+    return "upcoming"
+
+
+def stage_status(student: _Student, stage: Stage, semester: int | None) -> str:
+    own = [r for r in student.records if stage_of(r) is stage]
+    return status_of(stage, bool(own), any(r.presented for r in own), semester)
+
+
 def _last_period(student: _Student) -> str:
     """Periodo de su prueba más reciente (``""`` si ninguna trae periodo)."""
     return max((r.period for r in student.records if r.period), default="")
@@ -366,16 +420,7 @@ def _stages(
         own = [e for e in evaluations if e.stage == stage.key]
         presented = [e for e in own if e.presented]
         latest = presented[-1] if presented else (own[-1] if own else None)
-        if presented:
-            status = "presented"
-        elif own:
-            status = "not_presented"
-        elif semester is None or semester > max(stage.semesters):
-            status = "missing"
-        elif semester in stage.semesters:
-            status = "current"
-        else:
-            status = "upcoming"
+        status = status_of(stage, bool(own), bool(presented), semester)
         result.append(StudentTraceStageResponse(
             key=stage.key,
             label=stage.label,

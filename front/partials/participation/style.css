@@ -51,6 +51,22 @@
 .participation-stage-value { color: var(--state-ink); font-weight: 700; }
 .participation-total-row th, .participation-total-row td { background: #f3f6f8; border-top: 2px solid #25404f; font-weight: 800; }
 
+.participation-kpi-split { color: #81909b; display: block; font-size: 8px; }
+.participation-missing-open { background: none; border: 0; border-radius: 4px; color: #b4572f; cursor: pointer; font: inherit; font-weight: 700; min-width: 22px; padding: 1px 4px; text-align: right; }
+.participation-missing-open:hover, .participation-missing-open:focus-visible { background: #fdf1ec; text-decoration: underline; }
+/* Faltan: etiquetas por prueba a la izquierda y el número a la derecha, en una línea. */
+.participation-table td.participation-missing { white-space: nowrap; }
+.participation-split { display: inline-flex; gap: 4px; margin-right: 6px; vertical-align: 1px; }
+.participation-split-pill { border-radius: 9px; font-size: 9px; font-weight: 700; line-height: 1; padding: 3px 6px; }
+.participation-split-pill.is-ese { background: #e9f1f7; color: #2f5f80; }
+.participation-split-pill.is-corhuila { background: #f6efe2; color: #8a5a0b; }
+.participation-missing-filters { display: grid; gap: 12px; grid-template-columns: minmax(200px, 320px) minmax(200px, 1fr); margin-bottom: 12px; }
+.participation-missing-table td { white-space: normal; }
+.participation-missing-table .participation-student { color: #25404f; font-weight: 600; }
+.participation-test-tag { background: #fcebea; border-radius: 10px; color: #9b2c24; display: inline-block; font-size: 9.5px; font-weight: 700; margin: 0 4px 2px 0; padding: 2px 8px; }
+.participation-pager { align-items: center; display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+.participation-pager span { color: #526779; font-size: 11px; }
+
 @media (max-width: 760px) {
     .participation-bar-row { grid-template-columns: minmax(0, 1fr) 96px; }
     .participation-track { grid-column: 1 / -1; grid-row: 2; }

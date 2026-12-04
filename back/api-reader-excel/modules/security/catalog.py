@@ -81,11 +81,11 @@ SYSTEM_ROLES: dict[R, tuple[str, str, bool, tuple[P, ...]]] = {
     ),
     R.DECANO: (
         "Decano", "Solo lectura de los programas de sus facultades.", True,
-        (P.VIEW_PROGRAMS, P.VIEW_STUDENTS, *_PROFILE),
+        (P.VIEW_PARTICIPATION, P.VIEW_PROGRAMS, P.VIEW_STUDENTS, *_PROFILE),
     ),
     R.DIRECTOR_PROGRAMA: (
         "Director de programa", "Solo lectura de sus programas.", True,
-        (P.VIEW_PROGRAMS, P.VIEW_STUDENTS, *_PROFILE),
+        (P.VIEW_PARTICIPATION, P.VIEW_PROGRAMS, P.VIEW_STUDENTS, *_PROFILE),
     ),
     R.ESTUDIANTE: ("Estudiante", "Invitado: no inicia sesión.", False, ()),
 }

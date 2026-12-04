@@ -8,12 +8,13 @@
      data-participation
      data-period="<?= h($_GET['period'] ?? '') ?>"
      data-test="<?= h($_GET['test'] ?? '') ?>"
+     data-initial-missing-program="<?= h($_GET['missing_program'] ?? '') ?>"
      data-waiting-periods="<?= h(json_encode(periodosDeCarga())) ?>">
     <section class="module-heading">
         <div>
             <p class="eyebrow">REPORTE GENERAL</p>
             <h1>Participación por programa</h1>
-            <p>Cuántos estudiantes debían presentar ESE y CORHUILA, cuántos lo hicieron y cuántos faltan.</p>
+            <p data-participation-intro>Cuántos estudiantes debían presentar ESE y CORHUILA, cuántos lo hicieron y cuántos faltan.</p>
         </div>
         <span class="count-pill" data-participation-count>— programas</span>
     </section>
@@ -56,8 +57,8 @@
         <section class="dashboard-kpis" aria-label="Totales del periodo">
             <article class="kpi-card"><span class="kpi-icon" aria-hidden="true">♙</span><div><span>Debían presentar</span><strong data-kpi-expected>—</strong><small>según matriculados</small></div></article>
             <article class="kpi-card"><span class="kpi-icon" aria-hidden="true">✓</span><div><span>Presentaron</span><strong data-kpi-presented>—</strong><small data-kpi-outside></small></div></article>
-            <article class="kpi-card kpi-card-missing"><span class="kpi-icon" aria-hidden="true">!</span><div><span>Faltan</span><strong data-kpi-missing>—</strong><small>debían y no presentaron</small></div></article>
-            <article class="kpi-card"><span class="kpi-icon" aria-hidden="true">%</span><div><span>Participación institucional</span><strong data-kpi-rate>—</strong><small data-kpi-status></small></div></article>
+            <article class="kpi-card kpi-card-missing"><span class="kpi-icon" aria-hidden="true">!</span><div><span>Faltan</span><strong data-kpi-missing>—</strong><small data-kpi-missing-note>debían y no presentaron</small></div></article>
+            <article class="kpi-card"><span class="kpi-icon" aria-hidden="true">%</span><div><span data-kpi-rate-label>Participación institucional</span><strong data-kpi-rate>—</strong><small data-kpi-status></small></div></article>
         </section>
 
         <section class="panel participation-panel">
@@ -94,6 +95,36 @@
                 </table>
             </div>
             <p class="dashboard-note" data-participation-note></p>
+        </section>
+
+        <!-- Quiénes no presentaron: sale de matriculados, con la prueba elegida arriba. -->
+        <section class="panel participation-panel" data-missing-panel>
+            <div class="chart-card-heading">
+                <div>
+                    <p class="eyebrow" data-missing-eyebrow>NO PRESENTARON</p>
+                    <h3>Estudiantes que no presentaron</h3>
+                    <p>Debían presentar según matriculados y no lo hicieron. Cambia la prueba con los botones de arriba.</p>
+                </div>
+                <span class="count-pill" data-missing-count>—</span>
+            </div>
+            <div class="participation-missing-filters">
+                <label class="filter-field"><span>Programa</span><select data-missing-program aria-label="Filtrar por programa"></select></label>
+                <label class="filter-field"><span>Estudiante</span><span class="search-box"><span aria-hidden="true">⌕</span><input type="search" data-missing-search maxlength="120" autocomplete="off" placeholder="Nombre o documento" aria-label="Buscar estudiante por nombre o documento"></span></label>
+            </div>
+            <p class="programs-info" data-missing-summary></p>
+            <div class="table-wrap">
+                <table class="participation-table participation-missing-table">
+                    <thead><tr><th>Estudiante</th><th>Documento</th><th>Programa</th><th class="is-number">Semestre</th><th>Le falta</th></tr></thead>
+                    <tbody data-missing-rows></tbody>
+                </table>
+            </div>
+            <p class="programs-empty-search" data-missing-empty hidden></p>
+            <div class="participation-pager" data-missing-pager hidden>
+                <button type="button" class="button button-secondary" data-missing-prev aria-label="Página anterior">‹</button>
+                <span data-missing-page>Página 1 de 1</span>
+                <button type="button" class="button button-secondary" data-missing-next aria-label="Página siguiente">›</button>
+            </div>
+            <p class="dashboard-note">Solo se muestran el nombre, el documento, el programa y el semestre del archivo de matriculados. Si el estudiante aparece en algún archivo de ESE o CORHUILA, su nombre abre su detalle en Trazabilidad → Por estudiante.</p>
         </section>
     </div>
 </div>

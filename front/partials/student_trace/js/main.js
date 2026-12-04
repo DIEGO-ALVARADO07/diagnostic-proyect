@@ -5,7 +5,8 @@
 // actual y M1 → M2 → CORHUILA → M3. Primero los de pruebas más recientes
 // (2026-2, 2026-1… hacia atrás). Flechas ‹ › a los lados para pasar de página.
 // Filtros: nombre, documento o correo (3 letras o más), programa, año y
-// periodo (con año o periodo, los que tienen alguna prueba en él).
+// periodo (con año o periodo, los que tienen alguna prueba en él), y prueba
+// con su estado (presentó, no presentó o todavía no; la prueba sola no filtra).
 // Detalle (GET /trace/students/{id}, ?student=ID): semestre actual, siguiente
 // prueba, las 4 etapas y cada evaluación con su momento.
 // Para el decano y el director de programa la API ya filtra sus estudiantes.
@@ -56,6 +57,8 @@ if (root) {
         program: root.querySelector('[data-trace-program-filter]'),
         year: root.querySelector('[data-trace-year]'),
         semester: root.querySelector('[data-trace-semester]'),
+        stage: root.querySelector('[data-trace-stage]'),
+        status: root.querySelector('[data-trace-status]'),
         searchPanel: root.querySelector('[data-trace-search-panel]'),
         results: root.querySelector('[data-trace-results]'),
         rows: root.querySelector('[data-trace-rows]'),
@@ -72,12 +75,28 @@ if (root) {
         page: parsePositiveInteger(root.dataset.page, 1),
         year: root.dataset.year || '',
         period: root.dataset.period || '',
+        stage: root.dataset.stage || '',
+        status: root.dataset.status || '',
         list: null,
         requestNumber: 0,
         timer: null,
         retry: null
     };
     elements.query.value = state.query;
+
+    /** Prueba y estado: los selects muestran lo del estado y la nota aparece con "No presentó". */
+    const syncStageFilters = () => {
+        elements.stage.value = state.stage;
+        elements.status.value = state.status;
+        if (elements.stage.value !== state.stage) {
+            state.stage = '';
+        }
+        if (elements.status.value !== state.status) {
+            state.status = '';
+        }
+        root.querySelector('[data-trace-filter-note]').hidden = state.status !== 'not_presented';
+        root.querySelector('[data-trace-stage-hint]').hidden = !(state.stage && !state.status);
+    };
 
     /** list | loading-list | loading | error | detail */
     const show = (name) => {
@@ -105,6 +124,12 @@ if (root) {
                 url.searchParams.set('period', state.period);
             } else if (state.year) {
                 url.searchParams.set('year', state.year);
+            }
+            if (state.stage) {
+                url.searchParams.set('stage', state.stage);
+            }
+            if (state.status) {
+                url.searchParams.set('status', state.status);
             }
             if (state.page > 1) {
                 url.searchParams.set('page', state.page);
@@ -199,7 +224,8 @@ if (root) {
         const query = state.query.length >= MIN_QUERY ? state.query : '';
         apiRequest({
             resource: 'trace_search', search: query, program_id: state.programId, page: state.page,
-            year: state.period ? '' : state.year, period: state.period
+            year: state.period ? '' : state.year, period: state.period,
+            stage: state.status ? state.stage : '', status: state.status
         }).then((response) => {
             if (requestNumber !== state.requestNumber) {
                 return;
@@ -400,6 +426,22 @@ if (root) {
         state.page = 1;
         loadList();
     });
+    elements.stage.addEventListener('change', () => {
+        state.stage = elements.stage.value;
+        state.page = 1;
+        syncStageFilters();
+        if (state.status) {
+            loadList();
+        } else {
+            updateUrl(false);
+        }
+    });
+    elements.status.addEventListener('change', () => {
+        state.status = elements.status.value;
+        state.page = 1;
+        syncStageFilters();
+        loadList();
+    });
     elements.prev.addEventListener('click', () => goToPage(-1));
     elements.next.addEventListener('click', () => goToPage(1));
     root.querySelector('[data-trace-reset]').addEventListener('click', () => {
@@ -407,8 +449,11 @@ if (root) {
         state.programId = '';
         state.year = '';
         state.period = '';
+        state.stage = '';
+        state.status = '';
         state.page = 1;
         elements.query.value = '';
+        syncStageFilters();
         loadList();
     });
     root.querySelector('[data-trace-back]').addEventListener('click', () => {
@@ -425,9 +470,13 @@ if (root) {
         state.page = parsePositiveInteger(params.get('page'), 1);
         state.year = params.get('year') || '';
         state.period = params.get('period') || '';
+        state.stage = params.get('stage') || '';
+        state.status = params.get('status') || '';
         elements.query.value = state.query;
+        syncStageFilters();
         load();
     });
 
+    syncStageFilters();
     load();
 }

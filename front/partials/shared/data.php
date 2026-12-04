@@ -102,6 +102,7 @@ const DASHBOARD_PERMISSIONS = [
     'course_students' => ['view_courses'],
     'compare' => ['view_results', 'view_programs'],
     'participation' => ['view_participation'],
+    'participation_missing' => ['view_participation'],
     'progress' => ['view_programs'],
     'progress_history' => ['view_programs'],
     'trace_search' => ['view_programs'],
@@ -299,6 +300,41 @@ if ($resource === 'active') {
         $params['period'] = $period;
     }
     $endpoint = 'excel/dashboard/participation';
+} elseif ($resource === 'participation_missing') {
+    // Quiénes debían presentar y no lo hicieron (de matriculados), por prueba y programa.
+    $params = ['page_size' => 25];
+    $period = $_GET['period'] ?? '';
+    if ($period !== '') {
+        if (!dashboardIdentifier($period, DASHBOARD_PERIOD_PATTERN)) {
+            dashboardJson(422, ['detail' => 'El periodo seleccionado no es válido.']);
+        }
+        $params['period'] = $period;
+    }
+    $test = $_GET['test'] ?? 'all';
+    if (!dashboardIdentifier($test, '/^(all|ESE|M1|M2|CORHUILA|M3)$/')) {
+        dashboardJson(422, ['detail' => 'La prueba seleccionada no es válida.']);
+    }
+    $params['test'] = $test;
+    $programId = $_GET['program_id'] ?? '';
+    if ($programId !== '') {
+        if (!dashboardIdentifier($programId, '/^[1-9][0-9]{0,9}$/')) {
+            dashboardJson(422, ['detail' => 'El programa seleccionado no es válido.']);
+        }
+        $params['program_id'] = $programId;
+    }
+    $search = $_GET['search'] ?? '';
+    if (!is_string($search) || mb_strlen($search) > 120) {
+        dashboardJson(422, ['detail' => 'El texto de búsqueda es demasiado largo.']);
+    }
+    if (trim($search) !== '') {
+        $params['search'] = trim($search);
+    }
+    $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+    if ($page === false || $page < 1) {
+        dashboardJson(422, ['detail' => 'El número de página no es válido.']);
+    }
+    $params['page'] = $page;
+    $endpoint = 'excel/dashboard/participation/missing';
 } elseif ($resource === 'progress') {
     // Progreso por programa (M1 → M2 → CORHUILA → M3) en un periodo.
     $params = [];
@@ -355,6 +391,21 @@ if ($resource === 'active') {
             dashboardJson(422, ['detail' => 'El año seleccionado no es válido.']);
         }
         $params['year'] = (int) $year;
+    }
+    // Prueba (M1, M2, CORHUILA, M3) y su estado (presentó, no presentó o todavía no).
+    $stage = $_GET['stage'] ?? '';
+    if ($stage !== '') {
+        if (!dashboardIdentifier($stage, '/^(M1|M2|CORHUILA|M3)$/')) {
+            dashboardJson(422, ['detail' => 'La prueba seleccionada no es válida.']);
+        }
+        $params['stage'] = $stage;
+    }
+    $status = $_GET['status'] ?? '';
+    if ($status !== '') {
+        if (!dashboardIdentifier($status, '/^(presented|not_presented|pending)$/')) {
+            dashboardJson(422, ['detail' => 'El estado seleccionado no es válido.']);
+        }
+        $params['status'] = $status;
     }
     $endpoint = 'excel/dashboard/trace/students';
 } elseif ($resource === 'trace_student') {

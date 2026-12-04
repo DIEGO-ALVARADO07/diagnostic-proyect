@@ -6,13 +6,19 @@
 // y debajo la tabla con el total institucional. Clic en un programa: su
 // Progreso por programa (y desde ahí, sus estudiantes). Una prueba sin
 // archivo en el periodo no viene en `stages` de las filas: "A la espera" si
-// todavía se puede cargar; si no, "Sin datos".
+// todavía se puede cargar; si no, "Sin datos". "ESE" suma M1, M2 y M3 (`ese`).
+//
+// Abajo, quiénes no presentaron (GET /participation/missing): de matriculados,
+// con la prueba elegida arriba, un programa y una búsqueda, de 25 en 25.
 
 import { apiRequest, errorMessage } from '../../shared/js/api.js';
 import { setText, showState } from '../../shared/js/dom.js';
 import { formatNumber, numberOrNull } from '../../shared/js/format.js';
 
 const ALL = 'all';
+const ESE = 'ESE';
+const ESE_STAGES = ['M1', 'M2', 'M3'];
+const SEARCH_DELAY = 350;
 const WITHOUT_PROGRAM = 'sin-programa';
 const STATUS_LABELS = { cumple: 'Cumple', en_riesgo: 'En riesgo', critico: 'Crítico' };
 
@@ -73,13 +79,19 @@ if (root) {
         bars: root.querySelector('[data-participation-bars]'),
         head: root.querySelector('[data-participation-head]'),
         rows: root.querySelector('[data-participation-rows]'),
-        total: root.querySelector('[data-participation-total]')
+        total: root.querySelector('[data-participation-total]'),
+        missingProgram: root.querySelector('[data-missing-program]'),
+        missingSearch: root.querySelector('[data-missing-search]'),
+        missingRows: root.querySelector('[data-missing-rows]')
     };
     const state = {
         period: root.dataset.period || '',
         test: root.dataset.test || ALL,
         response: null,
-        requestNumber: 0
+        requestNumber: 0,
+        missingProgram: root.dataset.initialMissingProgram || '',
+        missingPage: 1,
+        missingRequest: 0
     };
 
     const missingLabel = (period) => (WAITING_PERIODS.includes(period) ? 'A la espera' : 'Sin datos');
@@ -93,13 +105,50 @@ if (root) {
         if (state.test !== ALL) {
             url.searchParams.set('test', state.test);
         }
+        if (state.missingProgram) {
+            url.searchParams.set('missing_program', state.missingProgram);
+        }
         window.history.replaceState({}, '', url);
     };
 
     const loadedStages = () => state.response.stages.filter((stage) => stage.loaded);
 
-    /** La celda de la prueba elegida (o la de todas). */
-    const cellOf = (row) => (state.test === ALL ? row.total : row.stages[state.test]);
+    const eseLoaded = () => loadedStages().some((stage) => ESE_STAGES.includes(stage.key));
+
+    /** La celda de la prueba elegida (todas, solo ESE o una). */
+    const cellOf = (row) => {
+        if (state.test === ALL) {
+            return row.total;
+        }
+        return state.test === ESE ? row.ese : row.stages[state.test];
+    };
+
+    /** Los que faltan en cada prueba, sin las que van en 0: [['ESE', 8], ['CORHUILA', 4]]. */
+    const missingParts = (row) => {
+        const corhuila = row.stages.CORHUILA;
+        const parts = [];
+        if (eseLoaded() && row.ese.missing) {
+            parts.push(['ESE', row.ese.missing]);
+        }
+        if (corhuila && corhuila.missing) {
+            parts.push(['CORHUILA', corhuila.missing]);
+        }
+        return parts;
+    };
+
+    /** "ESE 8 · CORHUILA 4" (texto, para el recuadro y los title). */
+    const missingSplit = (row) =>
+        missingParts(row).map(([label, value]) => label + ' ' + formatNumber(value)).join(' · ');
+
+    /** Etiquetas pequeñas, una por prueba con faltantes. */
+    const missingPills = (row) => {
+        const box = element('span', 'participation-split');
+        missingParts(row).forEach(([label, value]) => {
+            box.appendChild(element('span', 'participation-split-pill is-' + label.toLowerCase(),
+                (label === 'CORHUILA' ? 'CORH' : label) + ' ' + formatNumber(value)));
+        });
+        return box;
+    };
 
     const programUrl = (programId) =>
         'index.php?view=programs&program=' + encodeURIComponent(programId);
@@ -122,7 +171,10 @@ if (root) {
             elements.period.appendChild(option);
         });
         elements.tests.replaceChildren();
-        const options = [{ key: ALL, label: 'Todas', loaded: true }].concat(
+        const options = [
+            { key: ALL, label: 'Todas', loaded: true },
+            { key: ESE, label: 'ESE', loaded: eseLoaded(), title: 'Solo ESE: momentos 1, 2 y 3 sumados' }
+        ].concat(
             response.stages.map((stage) => ({
                 key: stage.key,
                 label: stage.key === 'CORHUILA' ? 'CORHUILA' : 'ESE ' + stage.key,
@@ -144,8 +196,10 @@ if (root) {
             }
             button.addEventListener('click', () => {
                 state.test = option.key;
+                state.missingPage = 1;
                 updateUrl();
                 render();
+                loadMissing();
             });
             elements.tests.appendChild(button);
         });
@@ -158,6 +212,9 @@ if (root) {
         setText(root, '[data-kpi-expected]', cell ? count(cell.expected) : '—');
         setText(root, '[data-kpi-presented]', cell ? count(cell.presented) : '—');
         setText(root, '[data-kpi-missing]', cell ? count(cell.missing) : '—');
+        setText(root, '[data-kpi-missing-note]', state.test === ALL && missingSplit(state.response.totals)
+            ? missingSplit(state.response.totals)
+            : 'debían y no presentaron');
         setText(root, '[data-kpi-rate]', cell ? percent(cell.rate) : '—');
         setText(root, '[data-kpi-status]', cell && cell.status
             ? STATUS_LABELS[cell.status] + ' (meta ' + formatNumber(state.response.goal) + ' %)'
@@ -240,8 +297,24 @@ if (root) {
         tr.appendChild(name);
         tr.appendChild(element('td', 'is-number', cell ? count(cell.expected) : '—'));
         tr.appendChild(element('td', 'is-number', cell ? count(cell.presented) : '—'));
-        tr.appendChild(element('td', 'is-number participation-missing' + (cell && cell.missing ? ' has-missing' : ''),
-            cell ? count(cell.missing) : '—'));
+        const missing = element('td', 'is-number participation-missing' + (cell && cell.missing ? ' has-missing' : ''));
+        const split = state.test === ALL && cell && cell.missing ? missingSplit(row) : '';
+        if (split) {
+            // Primero las etiquetas por prueba; el número queda alineado a la derecha.
+            missing.appendChild(missingPills(row));
+            missing.title = 'Faltan: ' + split.replace(/ (\d)/g, ': $1');
+        }
+        if (cell && cell.missing && !isTotal) {
+            // Clic: la lista de abajo con los de este programa.
+            const open = element('button', 'participation-missing-open', count(cell.missing));
+            open.type = 'button';
+            open.title = 'Ver quiénes faltan en ' + row.name;
+            open.addEventListener('click', () => showMissingOf(row.program_id));
+            missing.appendChild(open);
+        } else {
+            missing.appendChild(element('span', 'participation-missing-value', cell ? count(cell.missing) : '—'));
+        }
+        tr.appendChild(missing);
         const rate = element('td', 'participation-rate');
         if (cell) {
             rate.title = cellTitle(cell);
@@ -266,7 +339,8 @@ if (root) {
             elements.head.appendChild(element('th', index > 0 && index < 4 ? 'is-number' : '', label));
         });
         response.stages.forEach((stage) => {
-            const th = element('th', 'participation-stage-head' + (stage.key === state.test ? ' is-selected' : ''));
+            const selected = stage.key === state.test || (state.test === ESE && ESE_STAGES.includes(stage.key));
+            const th = element('th', 'participation-stage-head' + (selected ? ' is-selected' : ''));
             th.append(
                 element('span', '', stage.key),
                 element('small', '', 'Sem. ' + stage.semesters)
@@ -288,11 +362,137 @@ if (root) {
         elements.total.replaceChildren(tableRow(response.totals, true));
     };
 
+    /** Nombre de la prueba elegida, para títulos. */
+    const testTitle = (stage) => {
+        if (state.test === ESE) {
+            return 'ESE · momentos 1, 2 y 3 · ' + state.response.period;
+        }
+        return stage
+            ? stage.label + ' · semestre ' + stage.semesters + ' · ' + state.response.period
+            : 'Todas las pruebas con archivo en ' + state.response.period;
+    };
+
+    // --- Quiénes no presentaron ---------------------------------------------
+
+    const missingRow = (student) => {
+        const tr = document.createElement('tr');
+        const name = element('td', 'participation-student');
+        if (student.in_trace) {
+            const link = element('a', 'programs-open', student.name);
+            link.href = 'index.php?view=student_trace&search=' + encodeURIComponent(student.document);
+            link.title = 'Ver sus pruebas en Por estudiante';
+            name.appendChild(link);
+        } else {
+            name.textContent = student.name;
+            name.title = 'No aparece en ningún archivo de ESE ni de CORHUILA.';
+        }
+        tr.appendChild(name);
+        tr.appendChild(element('td', '', (student.document_type ? student.document_type + ' ' : '') + student.document));
+        tr.appendChild(element('td', '', student.program));
+        tr.appendChild(element('td', 'is-number', student.semester === null ? '—' : String(student.semester)));
+        const tests = element('td');
+        student.tests.forEach((key) => {
+            tests.appendChild(element('span', 'participation-test-tag', key === 'CORHUILA' ? 'CORHUILA' : 'ESE ' + key));
+        });
+        tr.appendChild(tests);
+        return tr;
+    };
+
+    const renderMissing = (response) => {
+        const select = elements.missingProgram;
+        select.replaceChildren();
+        const all = element('option', '', 'Todos los programas');
+        all.value = '';
+        select.appendChild(all);
+        response.programs.forEach((program) => {
+            const option = element('option', '', program.name);
+            option.value = program.program_id;
+            option.selected = program.program_id === state.missingProgram;
+            select.appendChild(option);
+        });
+        if (state.missingProgram && !response.programs.some((program) => program.program_id === state.missingProgram)) {
+            // Programa elegido sin nadie que falte en esta prueba: igual se muestra.
+            const row = state.response.programs.find((program) => program.program_id === state.missingProgram);
+            const option = element('option', '', row ? row.name : 'Programa elegido');
+            option.value = state.missingProgram;
+            option.selected = true;
+            select.appendChild(option);
+        }
+        setText(root, '[data-missing-eyebrow]', 'NO PRESENTARON · ' + testTitle(
+            state.response.stages.find((item) => item.key === state.test)
+        ).toUpperCase());
+        setText(root, '[data-missing-count]', formatNumber(response.total) + (response.total === 1 ? ' estudiante' : ' estudiantes'));
+        const parts = [];
+        if (state.test === ALL || state.test === ESE || ESE_STAGES.includes(state.test)) {
+            parts.push('ESE: ' + formatNumber(response.ese));
+        }
+        if (state.test === ALL || state.test === 'CORHUILA') {
+            parts.push('CORHUILA: ' + formatNumber(response.corhuila));
+        }
+        setText(root, '[data-missing-summary]', 'Pruebas sin presentar' +
+            (state.missingProgram ? ' en el programa elegido' : '') + ' → ' + parts.join(' · ') +
+            '. Un estudiante puede deber más de una.');
+        elements.missingRows.replaceChildren(...response.students.map(missingRow));
+        const empty = root.querySelector('[data-missing-empty]');
+        empty.hidden = response.students.length > 0;
+        empty.textContent = elements.missingSearch.value.trim()
+            ? 'Ningún estudiante que falte coincide con la búsqueda.'
+            : 'Nadie falta: todos los que debían presentar lo hicieron.';
+        const pager = root.querySelector('[data-missing-pager]');
+        pager.hidden = response.total_pages <= 1;
+        setText(root, '[data-missing-page]', 'Página ' + response.page + ' de ' + response.total_pages);
+        root.querySelector('[data-missing-prev]').disabled = response.page <= 1;
+        root.querySelector('[data-missing-next]').disabled = response.page >= response.total_pages;
+        state.missingPage = response.page;
+    };
+
+    function loadMissing() {
+        if (!state.response) {
+            return;
+        }
+        const requestNumber = ++state.missingRequest;
+        const params = {
+            resource: 'participation_missing',
+            period: state.period,
+            test: state.test,
+            page: state.missingPage
+        };
+        if (state.missingProgram) {
+            params.program_id = state.missingProgram;
+        }
+        const search = elements.missingSearch.value.trim();
+        if (search) {
+            params.search = search;
+        }
+        apiRequest(params).then((response) => {
+            if (requestNumber === state.missingRequest) {
+                renderMissing(response);
+            }
+        }).catch((error) => {
+            if (requestNumber !== state.missingRequest) {
+                return;
+            }
+            elements.missingRows.replaceChildren();
+            const empty = root.querySelector('[data-missing-empty]');
+            empty.hidden = false;
+            empty.textContent = errorMessage(error);
+        });
+    }
+
+    function showMissingOf(programId) {
+        state.missingProgram = programId;
+        state.missingPage = 1;
+        updateUrl();
+        loadMissing();
+        root.querySelector('[data-missing-panel]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     // --- Pantalla ----------------------------------------------------------
 
     function render() {
         const response = state.response;
-        if (state.test !== ALL && !loadedStages().some((stage) => stage.key === state.test)) {
+        const available = state.test === ALL || (state.test === ESE ? eseLoaded() : loadedStages().some((stage) => stage.key === state.test));
+        if (!available) {
             state.test = ALL;
             updateUrl();
         }
@@ -301,11 +501,13 @@ if (root) {
         renderBars();
         renderTable();
         const stage = response.stages.find((item) => item.key === state.test);
-        setText(root, '[data-participation-chart-eyebrow]', stage
-            ? stage.label.toUpperCase() + ' · SEMESTRE ' + stage.semesters
-            : 'TODAS LAS PRUEBAS CON ARCHIVO EN ' + response.period);
+        setText(root, '[data-participation-chart-eyebrow]', testTitle(stage).toUpperCase());
         const programs = response.programs.filter((row) => row.program_id !== WITHOUT_PROGRAM).length;
         setText(root, '[data-participation-count]', formatNumber(programs) + (programs === 1 ? ' programa' : ' programas'));
+        setText(root, '[data-kpi-rate-label]', response.scoped ? 'Participación de tus programas' : 'Participación institucional');
+        setText(root, '[data-participation-intro]', response.scoped
+            ? 'Tus programas: cuántos estudiantes debían presentar ESE y CORHUILA, cuántos lo hicieron y cuántos faltan.'
+            : 'Cuántos estudiantes debían presentar ESE y CORHUILA, cuántos lo hicieron y cuántos faltan.');
         setText(root, '[data-legend-goal]', formatNumber(response.goal));
         setText(root, '[data-legend-critical]', formatNumber(response.critical));
         let info = 'Con matriculados de ' + response.period + ': el % es de los que debían presentar, cuántos lo hicieron. ' +
@@ -318,6 +520,22 @@ if (root) {
         setText(root, '[data-participation-note]', response.note ? 'Nota: ' + response.note : '');
     }
 
+    /** Estado vacío con su título, su mensaje y, si se puede, un botón ('upload', 'enrollment' o 'none'). */
+    const showEmptyMessage = (title, message, action) => {
+        setText(root, '[data-participation-empty-title]', title);
+        setText(root, '[data-participation-empty-message]', message);
+        const upload = root.querySelector('[data-participation-upload]');
+        if (upload) {
+            upload.hidden = action !== 'upload';
+        }
+        const enrollment = root.querySelector('[data-participation-enrollment]');
+        if (enrollment) {
+            enrollment.hidden = action !== 'enrollment';
+        }
+        setText(root, '[data-participation-count]', '');
+        showState(elements, 'empty');
+    };
+
     const load = () => {
         const requestNumber = ++state.requestNumber;
         showState(elements, 'loading');
@@ -325,25 +543,30 @@ if (root) {
             if (requestNumber !== state.requestNumber) {
                 return;
             }
+            if (response.scoped && response.programs.length === 0) {
+                // Decano o director de programa sin programas asignados.
+                showEmptyMessage(
+                    'Tu cuenta aún no tiene programas asignados',
+                    'Pídele al administrador que vincule tu cuenta a tu facultad o a tus programas.',
+                    'none'
+                );
+                return;
+            }
             if (!response.period) {
                 // Con resultados pero sin matriculados no se sabe quién debía presentar.
-                const needsEnrollment = Boolean(response.has_results);
-                setText(root, '[data-participation-empty-title]', needsEnrollment
-                    ? 'Falta el archivo de matriculados'
-                    : 'Aún no hay resultados cargados');
-                setText(root, '[data-participation-empty-message]', needsEnrollment
-                    ? 'La participación se calcula con los matriculados de cada periodo, y ningún periodo con resultados de ESE o CORHUILA los tiene. Cuando se suban, aparecerá aquí.'
-                    : 'Estamos a la espera de que el director de currículo cargue los archivos de ESE y CORHUILA.');
-                const upload = root.querySelector('[data-participation-upload]');
-                if (upload) {
-                    upload.hidden = needsEnrollment;
+                if (response.has_results) {
+                    showEmptyMessage(
+                        'Falta el archivo de matriculados',
+                        'La participación se calcula con los matriculados de cada periodo, y ningún periodo con resultados de ESE o CORHUILA los tiene. Cuando se suban, aparecerá aquí.',
+                        'enrollment'
+                    );
+                } else {
+                    showEmptyMessage(
+                        'Aún no hay resultados cargados',
+                        'Estamos a la espera de que el director de currículo cargue los archivos de ESE y CORHUILA.',
+                        'upload'
+                    );
                 }
-                const enrollment = root.querySelector('[data-participation-enrollment]');
-                if (enrollment) {
-                    enrollment.hidden = !needsEnrollment;
-                }
-                setText(root, '[data-participation-count]', '');
-                showState(elements, 'empty');
                 return;
             }
             state.response = response;
@@ -351,6 +574,7 @@ if (root) {
             showState(elements, 'content');
             render();
             updateUrl();
+            loadMissing();
         }).catch((error) => {
             if (requestNumber !== state.requestNumber) {
                 return;
@@ -365,6 +589,28 @@ if (root) {
         load();
     });
     root.querySelector('[data-participation-retry]').addEventListener('click', load);
+    elements.missingProgram.addEventListener('change', () => {
+        state.missingProgram = elements.missingProgram.value;
+        state.missingPage = 1;
+        updateUrl();
+        loadMissing();
+    });
+    let searchTimer = null;
+    elements.missingSearch.addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => {
+            state.missingPage = 1;
+            loadMissing();
+        }, SEARCH_DELAY);
+    });
+    root.querySelector('[data-missing-prev]').addEventListener('click', () => {
+        state.missingPage = Math.max(1, state.missingPage - 1);
+        loadMissing();
+    });
+    root.querySelector('[data-missing-next]').addEventListener('click', () => {
+        state.missingPage += 1;
+        loadMissing();
+    });
 
     load();
 }

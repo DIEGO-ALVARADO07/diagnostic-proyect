@@ -377,8 +377,8 @@ $vistas = [
 // visibles no aparece. Mi perfil lo ven todos.
 $menuCompleto = [
     ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂', 'permission' => 'view_results'],
-    // Reporte general para directivos y director de currículo: participación
-    // por programa en ESE y CORHUILA, en una sola gráfica.
+    // Reporte general: participación por programa en ESE y CORHUILA, en una
+    // sola gráfica. El decano y el director de programa la ven con sus programas.
     ['view' => 'participation', 'label' => 'Participación', 'icon' => '▤', 'permission' => 'view_participation'],
     [
         'group' => 'Manejo estudiantil',
@@ -476,7 +476,8 @@ $vistasPermitidas = vistasDelMenu($menu);
 // Progreso por programa (decano y director de programa); si tampoco, la
 // primera del menú.
 $vistaInicio = $vistasPermitidas[0] ?? 'profile';
-foreach (['dashboard', 'programs'] as $preferida) {
+// Sin Dashboard (decano y director de programa), Participación: la métrica más fácil de leer.
+foreach (['dashboard', 'participation', 'programs'] as $preferida) {
     if (in_array($preferida, $vistasPermitidas, true)) {
         $vistaInicio = $preferida;
         break;

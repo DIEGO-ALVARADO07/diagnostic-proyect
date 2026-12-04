@@ -131,6 +131,23 @@ class StudentTraceTests(unittest.TestCase):
         self.assertEqual([i.student_id for i in self.service.search(self.db, period="2026-1").items], [10])
         self.assertEqual(self.service.search(self.db, period="2023-1").total, 0)
 
+    def test_filter_by_test_and_status(self) -> None:
+        def ids(**filters):
+            return [i.student_id for i in self.service.search(self.db, **filters).items]
+
+        # Ana presentó M1; Beto tiene M1 marcado como "no presentó".
+        self.assertEqual(ids(stage="M1", status="presented"), [10])
+        self.assertEqual(ids(stage="M1", status="not_presented"), [20])
+        # CORHUILA: Ana presentó; Beto no tiene registro y no se sabe su semestre.
+        self.assertEqual(ids(stage="CORHUILA", status="not_presented"), [20])
+        # M3: a Ana (semestre 5) todavía no le toca.
+        self.assertEqual(ids(stage="M3", status="pending"), [10])
+        # Sin etapa, el estado vale para cualquiera; sin estado, la etapa no filtra.
+        self.assertEqual(ids(status="not_presented"), [20])
+        self.assertEqual(ids(stage="M1"), [10, 20])
+        # Se combina con los demás filtros.
+        self.assertEqual(ids(stage="M1", status="presented", program_id="2"), [])
+
     def test_latest_tests_first_even_before_the_alphabet(self) -> None:
         # Aarón va primero por nombre, pero su única prueba es de 2024-1: queda al final.
         ese = dataset([

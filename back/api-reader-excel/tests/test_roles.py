@@ -28,9 +28,14 @@ class CatalogTests(unittest.TestCase):
         # 0015 y 0016 le dan Programas y Estudiantes al decano y al director de
         # programa; 0018 y 0019 agregan view_system y view_audit y se los dan
         # al superadmin; 0020 agrega view_participation y se lo da al superadmin,
-        # al directivo y al director de currículo.
+        # al directivo y al director de currículo; 0021, al decano y al director
+        # de programa.
         migration = load_migration("0014_roles_and_faculties.py")
-        later = [load_migration("0015_scoped_programs.py"), load_migration("0016_scoped_students.py")]
+        later = [
+            load_migration("0015_scoped_programs.py"),
+            load_migration("0016_scoped_students.py"),
+            load_migration("0021_scoped_participation.py"),
+        ]
         technical = [load_migration("0018_service_metrics.py"), load_migration("0019_audit_log.py")]
         participation = load_migration("0020_view_participation.py")
         seeded = {code: (name, description) for code, name, description in migration._PERMISSIONS}

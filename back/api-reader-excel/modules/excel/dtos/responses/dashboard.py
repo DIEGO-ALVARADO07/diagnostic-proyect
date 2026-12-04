@@ -737,6 +737,8 @@ class ParticipationRowResponse(BaseModel):
     name: str
     total: ParticipationCellResponse
     """Todas las pruebas con archivo en el periodo, sumadas."""
+    ese: ParticipationCellResponse
+    """Solo ESE: los momentos 1, 2 y 3 con archivo en el periodo, sumados."""
     stages: dict[str, ParticipationCellResponse | None]
     """Prueba → celda. Sin la llave: a la espera. ``null``: sin nadie ni resultados."""
 
@@ -745,6 +747,8 @@ class ParticipationResponse(BaseModel):
     period: str | None
     periods: list[str]
     """Solo periodos con ESE o CORHUILA y con matriculados (del más reciente al más antiguo)."""
+    scoped: bool
+    """La cuenta solo ve sus programas (decano, director de programa); el total es el de ellos."""
     has_results: bool
     """Hay ESE o CORHUILA en algún periodo; con ``period`` en ``None``, falta subir matriculados."""
     has_enrollment: bool
@@ -758,3 +762,37 @@ class ParticipationResponse(BaseModel):
     unmatched_enrollment: int
     """Matriculados en programas que aún no están en el catálogo (no se cuentan)."""
     note: str
+
+
+class ParticipationMissingStudentResponse(BaseModel):
+    """Un estudiante que debía presentar y no lo hizo (sale de matriculados)."""
+
+    name: str
+    document_type: str | None
+    document: str
+    program_id: str
+    program: str
+    semester: int | None
+    tests: list[str]
+    """Pruebas que le faltan en el periodo (``M1``, ``M2``, ``CORHUILA``, ``M3``)."""
+    in_trace: bool
+    """Aparece en algún archivo de ESE o CORHUILA (tiene detalle en Por estudiante)."""
+
+
+class ParticipationMissingResponse(BaseModel):
+    period: str | None
+    test: str
+    """``all``, ``ESE``, ``M1``, ``M2``, ``CORHUILA`` o ``M3``."""
+    program_id: str | None
+    total: int
+    """Estudiantes (por programa) que cumplen los filtros."""
+    page: int
+    page_size: int
+    total_pages: int
+    ese: int
+    """Pruebas de ESE que faltan (con el programa elegido, sin la búsqueda)."""
+    corhuila: int
+    """Pruebas de CORHUILA que faltan (con el programa elegido, sin la búsqueda)."""
+    programs: list[ProgramOptionResponse]
+    """Programas con alguien que falta, para el filtro."""
+    students: list[ParticipationMissingStudentResponse]
