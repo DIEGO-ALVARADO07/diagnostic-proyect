@@ -130,7 +130,7 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
   - Puedes elegir un programa o buscar por nombre o documento.
   - Pulsar el número de *Faltan* de un programa en la tabla te lleva a la lista con ese programa.
   - Salen también los que nunca han presentado nada, porque la lista sale de matriculados.
-  - Si el estudiante ya está en algún archivo, su nombre abre su detalle en Por estudiante.
+  - Si el estudiante ya está en algún archivo, su nombre abre su detalle en Por estudiante. Si no, lleva la etiqueta **"Sin pruebas en el sistema"**: está matriculado, pero no aparece en ningún archivo de ESE ni de CORHUILA (no ha presentado nada, o su fila no vino en el archivo cargado), y por eso no lo encontrarás en Por estudiante.
 
 **De dónde salen las cifras:** "debían presentar" sale del archivo de **matriculados** del periodo (M1 = semestre 1, M2 = semestre 4, CORHUILA = semestres 5 y 6, M3 = semestre 7). Quien presentó sin estar en ese semestre se cuenta aparte y no entra en el %. Quien está en dos programas cuenta en ambos. Si ningún periodo con resultados tiene matriculados, la pantalla dice "Falta el archivo de matriculados".
 
@@ -167,6 +167,7 @@ En el detalle de un programa, **Ver sus estudiantes** abre la lista de Por estud
    - Salen **primero los de pruebas más recientes** (2026-2, luego 2026-1 y así hacia atrás).
    - **Buscar** por nombre, documento o correo (al menos 3 letras) y filtrar por **Programa**, **Año** y **Periodo**. Con año o periodo quedan los que tienen alguna prueba en él; por ejemplo, 2025-1 deja a los que presentaron (o tienen registro de) alguna prueba en ese periodo. **Ver todos** quita los filtros.
    - **Prueba y Estado:** elige una prueba (ESE M1, ESE M2, CORHUILA o ESE M3) y si **presentó**, **no presentó** o **todavía no le toca**. Por ejemplo, CORHUILA + No presentó deja a los que debían presentar CORHUILA y no lo hicieron. "No presentó" incluye "Sin registro" (ya le tocaba y no hay registro), así que en el histórico conviene elegir también el periodo. Aquí solo están los estudiantes que aparecen en algún archivo; los matriculados que nunca presentaron nada están en Participación → Estudiantes que no presentaron.
+   - **Si no encuentras a alguien**, en lugar de la tabla sale un aviso grande que explica por qué puede pasar, con el botón **Buscarlo en Participación**: te lleva a la lista de quienes no presentaron con tu búsqueda ya escrita.
 2. **Pulsa su nombre.** Arriba ves su documento, su programa, su **semestre actual** (del archivo de matriculados más reciente) y la **siguiente prueba** que le toca.
 3. **Las cuatro etapas** (M1, M2, CORHUILA y M3) dicen su estado:
 

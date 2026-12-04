@@ -112,6 +112,40 @@ Esta última cifra es alta porque "no presentó" incluye "sin registro": estudia
 - Para revisar el ajuste del diseño se volvió a crear "Prueba Directivo (pruebas apoyadas en Claude)": filas 99 a 102, con la misma Nota ("…al revisar: diseño de Faltan, paso 051…").
 - A 1440 px la tabla sigue cabiendo sin barra horizontal.
 
+## Ajuste: "Sin pruebas en el sistema" (commit `b3a3fe7`)
+
+**Qué pasó.** El usuario vio en la lista de quienes no presentaron a un estudiante con el nombre en letra oscura, sin enlace. Al buscarlo en Por estudiante, no salía.
+
+**Lo que se revisó**, solo leyendo la base:
+
+- El estudiante está en matriculados 2026-2, en semestre 6, así que debía presentar CORHUILA.
+- No aparece en ningún archivo de ESE ni de CORHUILA, ni por documento, ni por nombre, ni por correo.
+- Los dos nombres parecidos que salieron eran de otros programas.
+
+**Por qué se ve así.** Funcionaba como estaba diseñado: la lista de quienes faltan sale de matriculados, y Por estudiante solo tiene a quienes están en algún archivo. O no presentó, o su fila no vino en el archivo de CORHUILA cargado; el sistema no puede distinguir entre las dos.
+
+**Qué cambió** para que se entienda sin leer la nota al pie:
+
+- **Participación → Estudiantes que no presentaron:**
+  - Quien no está en ningún archivo lleva la etiqueta gris punteada **"Sin pruebas en el sistema"**. Al pasar el mouse, explica que está en matriculados pero no en los archivos (no ha presentado nada, o su fila no vino en el archivo cargado) y que por eso no sale en Por estudiante.
+  - La nota al pie también lo explica.
+  - El documento ya no se parte en dos líneas.
+- **Por estudiante:** cuando no hay resultados, la tabla vacía (encabezados y flechas) **se esconde** y en su lugar sale un aviso centrado que se nota:
+  - un icono de búsqueda en un círculo ámbar;
+  - el título "No encontramos a «lo que buscaste» en Por estudiante" (o "…estudiantes con esos filtros" si no se buscó a nadie);
+  - un recuadro ámbar **"¿Por qué puede pasar?"**, que explica que la lista solo tiene a los estudiantes de algún archivo;
+  - los botones **"Buscarlo en Participación →"** y **"Ver todos"**.
+  - Ajuste pedido por el usuario: la primera versión era un párrafo pequeño debajo de la tabla vacía y no se notaba.
+- **"Buscarlo en Participación"** abre `participation&missing_search=…`, con la búsqueda ya escrita en la lista de quienes no presentaron y la página bajada hasta ella.
+
+**Comprobado en el navegador (directivo):**
+
+- Con CORHUILA, en la primera página: 24 nombres con enlace y 1 con la etiqueta.
+- Buscar por documento a ese estudiante en Por estudiante muestra el aviso centrado. "Buscarlo en Participación" lleva a la lista con un solo resultado, él, con la etiqueta.
+- "Ver todos" quita la búsqueda y vuelve la tabla (3.243 estudiantes).
+- Para esto se volvió a crear la cuenta de prueba; sus filas 107 a 110 llevan la Nota ("…al revisar: aviso de búsqueda sin resultados, paso 051…").
+- La cuenta de prueba "Prueba Directivo (pruebas apoyadas en Claude)" se borró. Sus filas 103 a 106 llevan la Nota ("…al revisar: aviso Sin pruebas en el sistema, paso 051…").
+
 ## Al actualizar otro equipo
 
 No hay migración nueva. Basta traer el código; la API se recarga sola en desarrollo o se reinicia en el servidor.
