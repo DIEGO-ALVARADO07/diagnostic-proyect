@@ -234,6 +234,7 @@ El servidor nunca crea ni modifica tablas por sí solo. Usa siempre `.\tasks.ps1
 | `0017_password_codes` | Códigos para cambiar la contraseña por correo. Configura también `SMTP_*`. | **Obligatorio** |
 | `0018_service_metrics` | Consumo de la API por hora y permiso `view_system` (módulo Sistema). Requiere `psutil` (`.\tasks.ps1 install`). | **Obligatorio** |
 | `0019_audit_log` | Auditoría (`audit_log`, con lo que había en `deletion_log`) y permiso `view_audit`. Sin ella nadie puede iniciar sesión. | **Obligatorio** |
+| `0020_view_participation` | Permiso `view_participation` (Participación) para el superadmin, el directivo y el director de currículo. Sin ella solo el superadmin ve Participación. | **Obligatorio** |
 
 
 > **Pendiente en las bases existentes:** la migración `0004` se publicó el 22/11/2026. Hasta aplicarla, los programas de las importaciones anteriores siguen separados por escritura y la base no impide duplicados nuevos.

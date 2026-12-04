@@ -61,11 +61,11 @@ CORHUILA tiene un único momento (semestres 5 y 6).
 
 La sesión dura 8 horas. Si vence, el sistema te devuelve a la pantalla de ingreso.
 
-**Menú del director de currículo:** Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); y Mi perfil. Son las mismas pantallas que tenía el instructor: el rol solo cambió de nombre.
+**Menú del director de currículo:** Dashboard; Participación; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); y Mi perfil. Son las mismas pantallas que tenía el instructor: el rol solo cambió de nombre.
 
 Las pantallas están agrupadas en **módulos**. Pulsa **Manejo estudiantil** para desplegar sus opciones; el módulo de la pantalla abierta aparece desplegado.
 
-**Menú del directivo:** Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. Puede usar todos los filtros, pero no crea, sube, asigna ni elimina nada.
+**Menú del directivo:** Dashboard; Participación; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. Puede usar todos los filtros, pero no crea, sube, asigna ni elimina nada.
 
 **Menú del decano y del director de programa:** **Manejo estudiantil** (Estudiantes), **Trazabilidad** (Progreso por programa y Por estudiante) y Mi perfil, todo con solo sus programas. Al entrar se abre Progreso por programa. Solo aparecen los programas de su facultad o los suyos.
 
@@ -115,6 +115,18 @@ Muestra **ESE a la izquierda y CORHUILA a la derecha**, en el mismo periodo.
 **Abajo** aparecen el **programa más bajo** de cada prueba, el de ESE y el de CORHUILA lado a lado, con su nivel y su promedio, y la **competencia más baja en común**, también en dos columnas: su promedio en ESE, en CORHUILA y el de las dos. Si el programa más bajo de ESE no presentó CORHUILA, igual ves cuál es el más bajo de CORHUILA.
 
 **Ver módulo** abre ESE o CORHUILA con los mismos filtros que tenías. Ejemplo: si estabas en 2026 · Periodo 1 · Momento 2, ESE abre así.
+
+### Participación por programa
+
+**Participación** (debajo de Dashboard; la ven el directivo, el director de currículo y el superadmin) responde de una vez: **por programa, cuántos estudiantes debían presentar la prueba, cuántos la presentaron, cuántos faltan y el porcentaje**.
+
+- **Periodo y prueba:** solo aparecen los periodos que tienen archivo de **matriculados**, porque cambian cada periodo y sin ellos no hay gráfica. Si hay uno solo, se muestra fijo; cuando haya más, podrás elegirlo. Arriba también eliges si ves **todas las pruebas** juntas o solo **ESE M1, ESE M2, CORHUILA o ESE M3**. Una prueba sin archivo en ese periodo sale en gris con "A la espera" o "Sin datos".
+- **Recuadros:** debían presentar, presentaron, faltan y la participación de toda la institución.
+- **Gráfica:** una barra por programa, de mayor a menor. **Verde** = Cumple (80 % o más), **amarillo** = En riesgo (60 a 79 %), **rojo** = Crítico (menos de 60 %). La línea punteada es la meta del 80 %. Al lado de cada barra ves el % y "X de Y".
+- **Tabla:** las mismas cifras con el estado, el % de cada prueba y el **Total institucional** al final.
+- **Para ir al detalle:** pulsa un programa (en la gráfica o en la tabla). Se abre su Progreso por programa y, desde ahí, **Ver sus estudiantes**.
+
+**De dónde salen las cifras:** "debían presentar" sale del archivo de **matriculados** del periodo (M1 = semestre 1, M2 = semestre 4, CORHUILA = semestres 5 y 6, M3 = semestre 7). Quien presentó sin estar en ese semestre se cuenta aparte y no entra en el %. Quien está en dos programas cuenta en ambos. Si ningún periodo con resultados tiene matriculados, la pantalla dice "Falta el archivo de matriculados".
 
 ### Progreso por programa
 

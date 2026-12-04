@@ -75,4 +75,5 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 046 | Arreglos | [Nivel con datos en Estudiantes, recuadros de participación, nota del «Estricto» y prueba no presentada](046-nivel-con-datos-participacion-y-nota-del-estricto.md) |
 | 047 | Roles 5a | [Sistema: consumo de los servicios y estado del sistema](047-sistema-consumo-y-estado.md) |
 | 048 | Roles 5b | [Auditoría: quién hizo qué](048-auditoria.md) |
+| 049 | Pedido del director | [Participación por programa](049-participacion-por-programa.md) |
 

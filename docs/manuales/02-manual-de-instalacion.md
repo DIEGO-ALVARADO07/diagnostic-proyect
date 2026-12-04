@@ -130,7 +130,7 @@ Las copias quedan en `C:\Users\<usuario>\respaldos\excel_reader`. Detalle en el 
 
 | Comprobación | Resultado esperado |
 |---|---|
-| `.\tasks.ps1 test` | `OK` (265 pruebas). |
+| `.\tasks.ps1 test` | `OK` (275 pruebas). |
 | `http://127.0.0.1:8000/health` | `{"status":"ok"}` |
 | Entrar con el superadmin | Se ve el Dashboard y el menú completo, que empieza por **Matriculados**. |
 | Subir un Excel de ESE en Importar Excel | El Dashboard muestra la mitad de ESE. |
@@ -159,6 +159,8 @@ El servidor **nunca** crea ni modifica tablas por su cuenta: siempre usa `migrat
 > - Si el frontend corre en **otro equipo** que la API, agrega su IP a `TRUSTED_PROXIES` en `core\.env` (por ejemplo `TRUSTED_PROXIES=127.0.0.1,::1,192.168.1.20`). Si no, la auditoría guarda la IP del servidor del frontend en vez de la de cada persona.
 >
 > Para comprobarlo: entra como superadmin y abre **Sistema → Auditoría**. Tu inicio de sesión debe aparecer arriba.
+
+> **Al pasar a la versión con Participación (migración `0020`)** ejecuta el paso 4, `.\tasks.ps1 migrate`: da el permiso "Ver participación" al directivo y al director de currículo. Sin ella solo el superadmin ve **Participación**. Quien tenía la sesión abierta debe volver a entrar para verla en el menú.
 
 ## 11. Uso diario (después de instalar)
 

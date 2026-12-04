@@ -47,7 +47,7 @@ Navegador ──► front/ (PHP + JS ES) ──► partials/shared/data.php (pro
 | Seguridad | Hash PBKDF2-SHA256 para las contraseñas, token opaco con hash en la base, y Fernet (`cryptography`) para las credenciales cifradas de `core/.env` |
 | Frontend | PHP 7.4+ con cURL; JavaScript con módulos ES nativos, sin compilación; gráficas SVG hechas a mano |
 | Operación | PowerShell (`tasks.ps1`), `mysqldump` y el Programador de tareas de Windows |
-| Pruebas | `unittest` sobre SQLite en memoria (265 pruebas) |
+| Pruebas | `unittest` sobre SQLite en memoria (275 pruebas) |
 
 ## 3. Estructura del repositorio
 

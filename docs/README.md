@@ -35,5 +35,5 @@ Esta documentación cubre el backend FastAPI de `back/api-reader-excel` y el fro
 - **Cursos:** Nivel → Curso (materia, nombre, descripción y metodología) → Estudiantes, con inscripción en bloque por el nivel en la materia.
 - **Auditoría:** eliminación lógica con quién y cuándo, en cursos e importaciones (solo el superadmin restaura), y **Sistema → Auditoría**: quién hizo qué, desde dónde y qué cambió, con los intentos fallidos de inicio de sesión.
 - **Operación:** `tasks.ps1` (instalar, migrar, crear el superadmin, arrancar, probar, respaldar, respaldo diario programado y vaciar la base).
-- **Base de datos:** migraciones `0001`–`0019`. 265 pruebas automáticas en SQLite.
+- **Base de datos:** migraciones `0001`–`0020`. 275 pruebas automáticas en SQLite.
 - **Pendiente:** crear las cuentas de los estudiantes a partir de matriculados, exportar los estudiantes para la plataforma oficial de CORHUILA (13c), crecimiento por programa (12c), y seguridad y CI (fase 6).

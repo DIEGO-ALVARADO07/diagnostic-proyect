@@ -15,8 +15,8 @@
 | Rol (`code`) | Nombre | Inicia sesión | Permisos |
 |---|---|:---:|---|
 | `superadmin` | Super administrador | Sí | **Todos**, siempre (no depende de la tabla). |
-| `directivo` | Directivo (rector, vicerrector…) | Sí | Solo lectura: `view_results`, `view_programs`, `view_students`, `view_courses` y `view_history`. |
-| `director_curriculo` | Director de currículo (**antes `instructor`**) | Sí | Los mismos que tenía el instructor: ver resultados, programas, estudiantes y cursos, `manage_courses`, `upload_excel`, `manage_corhuila_programs`, `view_history`, `read_users` y `update_users`. |
+| `directivo` | Directivo (rector, vicerrector…) | Sí | Solo lectura: `view_results`, `view_participation`, `view_programs`, `view_students`, `view_courses` y `view_history`. |
+| `director_curriculo` | Director de currículo (**antes `instructor`**) | Sí | Los mismos que tenía el instructor: ver resultados, programas, estudiantes y cursos, `manage_courses`, `upload_excel`, `manage_corhuila_programs`, `view_history`, `read_users` y `update_users`; desde `0020`, también `view_participation`. |
 | `decano` | Decano | Sí | `view_programs` y `view_students`: Trazabilidad y Estudiantes, limitados en la API a los programas de **sus facultades** activas. |
 | `director_programa` | Director de programa | Sí | Igual que el decano, limitado a **sus programas** (puede tener varios). |
 | `estudiante` | Estudiante | **No** | Ninguno. Es un rol "invitado" que solo sirve para marcar registros; no inicia sesión. |
@@ -46,6 +46,7 @@ Los roles y permisos viven en la base: `roles` — `role_permissions` — `permi
 | `read_users`, `update_users`, `create_users`, `delete_users` | Ver, editar, crear y desactivar cuentas. Crear y desactivar son además solo del superadmin. |
 | `manage_roles` | Crear, editar y desactivar roles y permisos. |
 | `manage_faculties` | Crear facultades y asignarles programas. |
+| `view_participation` | Participación: por programa, cuántos debían presentar ESE y CORHUILA, cuántos lo hicieron y el %. Superadmin, directivo y director de currículo (migración `0020`). |
 | `view_system` | Módulo Sistema: consumo de los servicios y estado del servidor. Solo el superadmin (migración `0018`). |
 | `view_audit` | Sistema → Auditoría: quién hizo qué. Solo el superadmin (migración `0019`). |
 | `read_own_profile`, `update_own_profile` | Consultar y editar los datos propios. |
@@ -96,6 +97,7 @@ Las variables `BOOTSTRAP_SUPERADMIN_*` se usan solo durante el aprovisionamiento
 | `0017_password_codes` | Tabla `password_codes`: el hash de cada código para cambiar la contraseña, su vencimiento, intentos y uso. |
 | `0018_service_metrics` | Tabla `service_metrics` (consumo de la API por hora, ruta, método y rol, con histograma de tiempos) y el permiso de sistema `view_system`, asignado al superadmin. |
 | `0019_audit_log` | Tabla `audit_log` (quién hizo qué: cuenta, copia del nombre y del rol, acción, módulo, sobre qué, resultado, cambios, IP y navegador) con los registros de `deletion_log` copiados, y el permiso de sistema `view_audit`, asignado al superadmin. |
+| `0020_view_participation` | Permiso de sistema `view_participation` (Participación), asignado al superadmin, al directivo y al director de currículo si existen. No crea tablas. |
 | `0014_roles_and_faculties` | Tablas `permissions`, `roles` y `role_permissions` con los datos del sistema; `instructor` pasa a `director_curriculo` (aborta si encuentra un rol desconocido); `api_users.role` pasa a ser llave foránea de `roles.code` y gana `deactivated_at` y `deactivated_by_user_id`; tablas `faculties`, `faculty_programs`, `account_faculties`, `account_programs` y `deletion_log`. |
 
 ### Base nueva
@@ -123,6 +125,7 @@ La importación registra contenido personal de estudiantes (documento, nombre, c
 
 | Revisión | Efecto del `downgrade` |
 |---|---|
+| `0020_view_participation` | Quita `view_participation` y sus asignaciones. |
 | `0019_audit_log` | Quita `view_audit` (y sus asignaciones) y borra la auditoría. `deletion_log` no cambia. |
 | `0018_service_metrics` | Quita `view_system` (y sus asignaciones) y borra el consumo guardado. |
 | `0017_password_codes` | Borra la tabla de códigos (los códigos pendientes dejan de servir). |
