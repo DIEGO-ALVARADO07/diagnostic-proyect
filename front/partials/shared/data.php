@@ -101,6 +101,7 @@ const DASHBOARD_PERMISSIONS = [
     'courses' => ['view_courses'],
     'course_students' => ['view_courses'],
     'compare' => ['view_results', 'view_programs'],
+    'participation' => ['view_participation'],
     'progress' => ['view_programs'],
     'progress_history' => ['view_programs'],
     'trace_search' => ['view_programs'],
@@ -287,6 +288,17 @@ if ($resource === 'active') {
         $params['program_id'] = $programId;
     }
     $endpoint = 'excel/dashboard/compare';
+} elseif ($resource === 'participation') {
+    // Participación por programa (debían presentar, presentaron y faltan) en un periodo.
+    $params = [];
+    $period = $_GET['period'] ?? '';
+    if ($period !== '') {
+        if (!dashboardIdentifier($period, DASHBOARD_PERIOD_PATTERN)) {
+            dashboardJson(422, ['detail' => 'El periodo seleccionado no es válido.']);
+        }
+        $params['period'] = $period;
+    }
+    $endpoint = 'excel/dashboard/participation';
 } elseif ($resource === 'progress') {
     // Progreso por programa (M1 → M2 → CORHUILA → M3) en un periodo.
     $params = [];

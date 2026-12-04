@@ -1,0 +1,57 @@
+/* Participación por programa: barras por programa y tabla de avance. */
+
+.participation-toolbar { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 15px; padding: 14px 18px; }
+.participation-period { min-width: 150px; }
+.participation-period-value { align-items: center; background: #f6f8f9; border: 1px solid #dfe7ea; border-radius: 6px; color: #25404f; display: flex; font-size: 12px; min-height: 37px; padding: 0 12px; }
+.participation-tests { display: flex; flex-wrap: wrap; gap: 6px; }
+.participation-test { background: #fff; border: 1px solid #dfe7ea; border-radius: 6px; color: #445a6b; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; min-height: 37px; padding: 0 14px; }
+.participation-test:hover:not(:disabled) { border-color: #65b896; }
+.participation-test[aria-pressed="true"] { background: #eaf5ef; border-color: #65b896; color: #1f6b4a; }
+.participation-test.is-waiting { background: #f6f8f9; color: #9aa7b1; cursor: not-allowed; }
+.participation-test small { display: block; font-size: 8.5px; font-weight: 600; }
+
+.participation-panel { margin-bottom: 15px; padding: 18px; }
+.participation-legend { color: #5b6f7c; display: flex; flex-wrap: wrap; font-size: 9.5px; gap: 6px 12px; justify-content: flex-end; }
+.participation-legend > span { white-space: nowrap; }
+.participation-dot { border-radius: 2px; display: inline-block; height: 9px; margin-right: 5px; vertical-align: -1px; width: 9px; }
+.participation-goal-mark { border-left: 2px dashed #25404f; display: inline-block; height: 11px; margin-right: 5px; vertical-align: -2px; }
+
+/* Colores de estado (los mismos en barras, medidores y etiquetas). */
+.is-cumple { --state: #2e9d63; --state-bg: #e7f5ec; --state-ink: #1f6b4a; }
+.is-en_riesgo { --state: #e0a224; --state-bg: #fdf4df; --state-ink: #8a5a0b; }
+.is-critico { --state: #d0493f; --state-bg: #fcebea; --state-ink: #9b2c24; }
+.is-none { --state: #b3bec6; --state-bg: #f1f4f6; --state-ink: #5d6f7b; }
+.participation-dot.is-cumple, .participation-dot.is-en_riesgo, .participation-dot.is-critico { background: var(--state); }
+
+.participation-bars { display: grid; gap: 4px; }
+.participation-bar-row { align-items: center; border-radius: 6px; color: inherit; display: grid; gap: 12px; grid-template-columns: minmax(150px, 30%) minmax(0, 1fr) 118px; padding: 4px 6px; text-decoration: none; }
+.participation-bar-row:hover, .participation-bar-row:focus-visible { background: #f3f8f6; }
+.participation-bar-row:hover .participation-bar-name { color: #1f5f86; text-decoration: underline; }
+.participation-bar-name { -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: #25404f; display: -webkit-box; font-size: 11px; font-weight: 600; line-height: 1.3; overflow: hidden; }
+.participation-track { background: #eef2f4; border-radius: 4px; display: block; height: 16px; position: relative; }
+.participation-fill { background: var(--state); border-radius: 4px; display: block; height: 100%; }
+.participation-goal { border-left: 2px dashed #25404f; bottom: -3px; left: var(--goal, 80%); position: absolute; top: -3px; }
+.participation-bar-value { display: flex; flex-direction: column; line-height: 1.25; }
+.participation-bar-value strong { color: #25404f; font-size: 12px; font-variant-numeric: tabular-nums; }
+.participation-bar-value small { color: #81909c; font-size: 9.5px; }
+
+.participation-table { width: 100%; }
+.participation-table th, .participation-table td { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.participation-table .is-number { font-variant-numeric: tabular-nums; text-align: right; }
+.participation-table .participation-name { color: #25404f; font-weight: 600; min-width: 180px; white-space: normal; }
+.participation-table .participation-missing.has-missing { color: #b4572f; font-weight: 700; }
+.participation-rate { align-items: center; display: flex; gap: 8px; min-width: 120px; }
+.participation-rate > span:last-child { font-variant-numeric: tabular-nums; font-weight: 700; }
+.participation-meter { background: #eef2f4; border-radius: 4px; display: block; flex: 1 1 auto; height: 10px; min-width: 50px; overflow: hidden; }
+.participation-status { background: var(--state-bg); border-radius: 10px; color: var(--state-ink); display: inline-block; font-size: 9.5px; font-weight: 700; padding: 3px 9px; }
+.participation-stage-head span { display: block; }
+.participation-stage-head small { color: #93a1ac; display: block; font-size: 8.5px; font-weight: 600; }
+.participation-stage-head.is-selected { background: #eaf5ef; }
+.participation-stage { font-variant-numeric: tabular-nums; }
+.participation-stage-value { color: var(--state-ink); font-weight: 700; }
+.participation-total-row th, .participation-total-row td { background: #f3f6f8; border-top: 2px solid #25404f; font-weight: 800; }
+
+@media (max-width: 760px) {
+    .participation-bar-row { grid-template-columns: minmax(0, 1fr) 96px; }
+    .participation-track { grid-column: 1 / -1; grid-row: 2; }
+}

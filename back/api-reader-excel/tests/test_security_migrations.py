@@ -126,6 +126,7 @@ class SecurityMigrationTests(unittest.TestCase):
         codes_migration = load_migration("0017_password_codes.py")
         metrics_migration = load_migration("0018_service_metrics.py")
         audit_log_migration = load_migration("0019_audit_log.py")
+        participation_migration = load_migration("0020_view_participation.py")
 
         engine = create_engine("sqlite://")
         try:
@@ -157,6 +158,7 @@ class SecurityMigrationTests(unittest.TestCase):
                         " VALUES ('role', '7', 'Auditor (auditor)', 'Admin', '2026-12-01 10:00:00')"
                     ))
                     audit_log_migration.upgrade()
+                    participation_migration.upgrade()
 
                 copied = connection.execute(sa_text(
                     "SELECT action, module, target_label, actor_name FROM audit_log"
@@ -186,6 +188,15 @@ class SecurityMigrationTests(unittest.TestCase):
                     " JOIN permissions p ON p.id = rp.permission_id"
                     " WHERE p.code = 'view_audit'"
                 )).scalar(), 1)
+                participation_roles = set(connection.execute(sa_text(
+                    "SELECT r.code FROM role_permissions rp"
+                    " JOIN roles r ON r.id = rp.role_id"
+                    " JOIN permissions p ON p.id = rp.permission_id"
+                    " WHERE p.code = 'view_participation'"
+                )).scalars())
+                self.assertEqual(
+                    participation_roles, {"superadmin", "directivo", "director_curriculo"}
+                )
 
                 self.assertEqual(
                     set(inspect(connection).get_table_names()),
@@ -196,6 +207,10 @@ class SecurityMigrationTests(unittest.TestCase):
                 )
 
                 with Operations.context(context):
+                    participation_migration.downgrade()
+                    self.assertEqual(connection.execute(sa_text(
+                        "SELECT COUNT(*) FROM permissions WHERE code = 'view_participation'"
+                    )).scalar(), 0)
                     audit_log_migration.downgrade()
                     self.assertEqual(connection.execute(sa_text(
                         "SELECT COUNT(*) FROM permissions WHERE code = 'view_audit'"

@@ -700,3 +700,61 @@ class StudentLevelsResponse(BaseModel):
     """Estudiantes del nivel elegido (o ``total`` si no hay nivel)."""
     students: list[StudentLevelItemResponse]
     rule: str
+
+
+# --- Participación (debían presentar, presentaron y faltan) -------------------
+
+
+class ParticipationStageResponse(BaseModel):
+    key: str
+    """``M1``, ``M2``, ``CORHUILA`` o ``M3``."""
+    label: str
+    semesters: str
+    loaded: bool
+    """Hay archivo de esa prueba en el periodo; si no, está "a la espera"."""
+
+
+class ParticipationCellResponse(BaseModel):
+    """Participación de un programa (o del total) en una prueba o en todas."""
+
+    expected: int | None
+    """Debían presentar según matriculados; ``None`` sin matriculados del periodo."""
+    presented: int
+    """Con matriculados: de los que debían, cuántos presentaron. Sin
+    matriculados: cuántos presentaron según el archivo."""
+    missing: int | None
+    """Debían presentar y no lo hicieron; ``None`` sin matriculados."""
+    outside: int
+    """Presentaron sin estar en el grupo esperado (otro semestre); no entran en el %."""
+    rate: float | None
+    """``presented / expected`` en %; ``None`` sin matriculados o sin nadie esperado."""
+    status: str | None
+    """``cumple`` (≥ meta), ``en_riesgo`` (≥ umbral crítico) o ``critico``."""
+
+
+class ParticipationRowResponse(BaseModel):
+    program_id: str
+    name: str
+    total: ParticipationCellResponse
+    """Todas las pruebas con archivo en el periodo, sumadas."""
+    stages: dict[str, ParticipationCellResponse | None]
+    """Prueba → celda. Sin la llave: a la espera. ``null``: sin nadie ni resultados."""
+
+
+class ParticipationResponse(BaseModel):
+    period: str | None
+    periods: list[str]
+    """Solo periodos con ESE o CORHUILA y con matriculados (del más reciente al más antiguo)."""
+    has_results: bool
+    """Hay ESE o CORHUILA en algún periodo; con ``period`` en ``None``, falta subir matriculados."""
+    has_enrollment: bool
+    goal: float
+    """Meta de participación (%): desde ella, "Cumple"."""
+    critical: float
+    """Umbral crítico (%): por debajo, "Crítico"."""
+    stages: list[ParticipationStageResponse]
+    programs: list[ParticipationRowResponse]
+    totals: ParticipationRowResponse
+    unmatched_enrollment: int
+    """Matriculados en programas que aún no están en el catálogo (no se cuentan)."""
+    note: str

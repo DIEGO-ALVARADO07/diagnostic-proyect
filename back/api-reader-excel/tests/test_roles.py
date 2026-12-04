@@ -27,12 +27,14 @@ class CatalogTests(unittest.TestCase):
         # falta una migración nueva que lo lleve a las bases existentes.
         # 0015 y 0016 le dan Programas y Estudiantes al decano y al director de
         # programa; 0018 y 0019 agregan view_system y view_audit y se los dan
-        # al superadmin.
+        # al superadmin; 0020 agrega view_participation y se lo da al superadmin,
+        # al directivo y al director de currículo.
         migration = load_migration("0014_roles_and_faculties.py")
         later = [load_migration("0015_scoped_programs.py"), load_migration("0016_scoped_students.py")]
         technical = [load_migration("0018_service_metrics.py"), load_migration("0019_audit_log.py")]
+        participation = load_migration("0020_view_participation.py")
         seeded = {code: (name, description) for code, name, description in migration._PERMISSIONS}
-        for module in technical:
+        for module in [*technical, participation]:
             code, name, description = module._PERMISSION
             seeded[code] = (name, description)
         self.assertEqual(
@@ -45,7 +47,8 @@ class CatalogTests(unittest.TestCase):
                     name, description, can_login,
                     set(granted)
                     | {m._PERMISSION for m in later if code in m._ROLES}
-                    | ({m._PERMISSION[0] for m in technical} if code == "superadmin" else set()),
+                    | ({m._PERMISSION[0] for m in technical} if code == "superadmin" else set())
+                    | ({participation._PERMISSION[0]} if code in participation._ROLES else set()),
                 )
                 for code, name, description, can_login, granted in migration._ROLES
             },

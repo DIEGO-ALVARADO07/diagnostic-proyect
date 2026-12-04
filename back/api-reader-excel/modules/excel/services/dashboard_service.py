@@ -55,6 +55,7 @@ from modules.excel.repositories.dashboard_repository import (
 )
 from modules.excel.services.dashboard_cache import DashboardDatasetCache
 from modules.excel.services.dashboard_dataset_loader import DashboardDatasetLoader
+from modules.excel.services.participation_service import ParticipationService
 from modules.excel.services.program_progress_service import ProgramProgressService
 from modules.excel.services.student_trace_service import StudentTraceService
 from modules.excel.services.dashboard_import_service import DashboardImportService
@@ -93,6 +94,7 @@ class DashboardService:
         self.student_levels = StudentLevelsService(persistence, self.loader)
         self.progress = ProgramProgressService(persistence, self.loader)
         self.student_trace = StudentTraceService(self.progress)
+        self.participation = ParticipationService(self.progress)
 
     @property
     def dataset_cache(self) -> DashboardDatasetCache:

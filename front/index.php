@@ -255,6 +255,12 @@ $vistas = [
         'style' => ['shared/style.css', 'dashboard/style.css'],
         'script' => 'partials/dashboard/js/main.js',
     ],
+    'participation' => [
+        'title' => 'Participación por programa',
+        'screen' => 'participation/screen.php',
+        'style' => ['shared/style.css', 'programs/style.css', 'participation/style.css'],
+        'script' => 'partials/participation/js/main.js',
+    ],
     'programs' => [
         'title' => 'Progreso por programa',
         'screen' => 'programs/screen.php',
@@ -371,6 +377,9 @@ $vistas = [
 // visibles no aparece. Mi perfil lo ven todos.
 $menuCompleto = [
     ['view' => 'dashboard', 'label' => 'Dashboard', 'icon' => '⌂', 'permission' => 'view_results'],
+    // Reporte general para directivos y director de currículo: participación
+    // por programa en ESE y CORHUILA, en una sola gráfica.
+    ['view' => 'participation', 'label' => 'Participación', 'icon' => '▤', 'permission' => 'view_participation'],
     [
         'group' => 'Manejo estudiantil',
         'icon' => '◎',

@@ -90,7 +90,7 @@ def record_key(record: DashboardRecord) -> str | None:
 
 
 @dataclass
-class _PeriodData:
+class PeriodData:
     """Todo lo de un periodo: filas por etapa y quién debía presentar."""
 
     loaded: set[str]
@@ -155,8 +155,8 @@ class ProgramProgressService:
         scope: frozenset[str] | None = None,
     ) -> ProgramProgressResponse:
         ese, corhuila = self.sources(db)
-        periods = _periods(ese, corhuila)
-        enrollment_periods = self._enrollment_periods(db)
+        periods = assessment_periods(ese, corhuila)
+        enrollment_periods = self.enrollment_periods(db)
         if period is None or period not in periods:
             period = periods[0] if periods else None
         if period is None:
@@ -165,12 +165,12 @@ class ProgramProgressService:
                 has_enrollment=False, stages=_stage_responses(set()), programs=[],
                 scope_programs=scope_program_options(db, scope), unmatched_enrollment=0, note=NOTE,
             )
-        data = self._period_data(db, period, ese, corhuila)
-        program_ids = _program_ids(data, scope)
+        data = self.period_data(db, period, ese, corhuila)
+        program_ids = period_program_ids(data, scope)
         rows = [
             ProgramProgressRowResponse(
                 program_id=program_id,
-                name=data.names.get(program_id) or _catalog_name(db, program_id),
+                name=data.names.get(program_id) or catalog_name(db, program_id),
                 stages=_cells(data, program_id),
             )
             for program_id in program_ids
@@ -200,8 +200,8 @@ class ProgramProgressService:
         ese, corhuila = self.sources(db)
         rows = []
         name: str | None = None
-        for period in reversed(_periods(ese, corhuila)):
-            data = self._period_data(db, period, ese, corhuila)
+        for period in reversed(assessment_periods(ese, corhuila)):
+            data = self.period_data(db, period, ese, corhuila)
             name = name or data.names.get(program_id)
             rows.append(
                 ProgramProgressPeriodResponse(
@@ -211,7 +211,7 @@ class ProgramProgressService:
                     stages=_cells(data, program_id),
                 )
             )
-        name = name or _catalog_name(db, program_id)
+        name = name or catalog_name(db, program_id)
         if name is None:
             raise NotFoundError("El programa no existe o no está en tu alcance.")
         return ProgramProgressHistoryResponse(
@@ -240,7 +240,7 @@ class ProgramProgressService:
         return ese, corhuila
 
     @staticmethod
-    def _enrollment_periods(db: Session) -> list[str]:
+    def enrollment_periods(db: Session) -> list[str]:
         return sorted(
             db.scalars(
                 select(EnrollmentUpload.period).where(EnrollmentUpload.status == UPLOAD_ACTIVE)
@@ -248,7 +248,7 @@ class ProgramProgressService:
             reverse=True,
         )
 
-    def _period_data(self, db: Session, period: str, ese, corhuila) -> _PeriodData:
+    def period_data(self, db: Session, period: str, ese, corhuila) -> PeriodData:
         records: dict[str, list[DashboardRecord]] = {stage.key: [] for stage in STAGES}
         names: dict[str, str] = {}
         if ese is not None:
@@ -265,7 +265,7 @@ class ProgramProgressService:
                 names.setdefault(record.program_id, dataset.program_names[record.program_id])
         loaded = {key for key, items in records.items() if items}
         expected, unmatched = self._expected(db, period)
-        return _PeriodData(loaded, records, expected, unmatched, names)
+        return PeriodData(loaded, records, expected, unmatched, names)
 
     @staticmethod
     def _expected(db: Session, period: str) -> tuple[dict[str, dict[str, set[str]]] | None, int]:
@@ -313,7 +313,7 @@ class ProgramProgressService:
 # --- Funciones de apoyo -------------------------------------------------------
 
 
-def _periods(ese, corhuila) -> list[str]:
+def assessment_periods(ese, corhuila) -> list[str]:
     """Periodos con ESE o CORHUILA, del más reciente al más antiguo."""
     periods = set(corhuila)
     if ese is not None:
@@ -321,7 +321,7 @@ def _periods(ese, corhuila) -> list[str]:
     return sorted(periods, reverse=True)
 
 
-def _program_ids(data: _PeriodData, scope: frozenset[str] | None) -> list[str]:
+def period_program_ids(data: PeriodData, scope: frozenset[str] | None) -> list[str]:
     """Con alcance, todos los programas de la cuenta (tengan o no datos)."""
     if scope is not None:
         return list(scope)
@@ -332,7 +332,7 @@ def _program_ids(data: _PeriodData, scope: frozenset[str] | None) -> list[str]:
     return list(ids)
 
 
-def _cells(data: _PeriodData, program_id: str) -> dict[str, ProgressCellResponse | None]:
+def _cells(data: PeriodData, program_id: str) -> dict[str, ProgressCellResponse | None]:
     cells: dict[str, ProgressCellResponse | None] = {}
     for stage in STAGES:
         if stage.key not in data.loaded:
@@ -365,7 +365,7 @@ def _stage_responses(loaded: Iterable[str]) -> list[ProgressStageResponse]:
     ]
 
 
-def _catalog_name(db: Session, program_id: str) -> str | None:
+def catalog_name(db: Session, program_id: str) -> str | None:
     if not program_id.isdigit():
         return None
     return db.scalar(

@@ -14,6 +14,7 @@ from modules.excel.dtos.requests.dashboard import DashboardFilterQuery
 from modules.excel.entities.assessment import Source, active_slot
 from modules.excel.dtos.requests.read_workbook import ReadWorkbookRequest
 from modules.excel.dtos.responses.dashboard import (
+    ParticipationResponse,
     DashboardImportListResponse,
     DashboardImportResponse,
     DashboardImportRestoreResponse,
@@ -269,6 +270,24 @@ async def get_program_progress(
     """
     scope = await run_in_threadpool(program_scope, db, account)
     return await run_in_threadpool(dashboard_service.progress.overview, db, period, scope)
+
+
+@router.get(
+    "/dashboard/participation",
+    response_model=ParticipationResponse,
+    dependencies=[Depends(require_permission(PermissionCode.VIEW_PARTICIPATION))],
+)
+async def get_participation(
+    db: DbSession,
+    account: CurrentAccount,
+    period: str | None = Query(default=None, pattern=PERIOD_PATTERN),
+) -> ParticipationResponse:
+    """Participación por programa en un periodo: debían presentar (matriculados),
+    presentaron, faltan y el %, en cada prueba (M1, M2, CORHUILA y M3) y en
+    todas, con el estado frente a la meta (80 %) y el umbral crítico (60 %).
+    """
+    scope = await run_in_threadpool(program_scope, db, account)
+    return await run_in_threadpool(dashboard_service.participation.overview, db, period, scope)
 
 
 @router.get(

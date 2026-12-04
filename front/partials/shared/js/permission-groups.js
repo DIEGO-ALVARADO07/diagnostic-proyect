@@ -2,7 +2,7 @@
 // Los permisos que cree el superadmin van en "Permisos propios".
 
 const GROUPS = [
-    ['Consulta', ['view_results', 'view_programs', 'view_students', 'view_courses', 'view_history']],
+    ['Consulta', ['view_results', 'view_participation', 'view_programs', 'view_students', 'view_courses', 'view_history']],
     ['Cursos', ['manage_courses']],
     ['Archivos y datos', ['upload_excel', 'manage_corhuila_programs', 'manage_imports', 'manage_enrollment']],
     ['Usuarios', ['read_users', 'update_users', 'create_users', 'delete_users']],

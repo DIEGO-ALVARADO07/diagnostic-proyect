@@ -21,6 +21,10 @@ from modules.security.entities.role import Role, RoleCode as R
 SYSTEM_PERMISSIONS: dict[P, tuple[str, str]] = {
     P.VIEW_RESULTS: ("Ver resultados", "Dashboard, ESE y CORHUILA."),
     P.VIEW_PROGRAMS: ("Ver programas", "Módulo Programas."),
+    P.VIEW_PARTICIPATION: (
+        "Ver participación",
+        "Participación por programa en ESE y CORHUILA: debían presentar, presentaron y faltan.",
+    ),
     P.VIEW_STUDENTS: ("Ver estudiantes", "Módulo Estudiantes."),
     P.VIEW_COURSES: ("Ver cursos", "Cursos por nivel y sus estudiantes."),
     P.MANAGE_COURSES: ("Gestionar cursos", "Crear, inscribir estudiantes y eliminar cursos."),
@@ -60,15 +64,18 @@ SYSTEM_ROLES: dict[R, tuple[str, str, bool, tuple[P, ...]]] = {
         "Directivo",
         "Rector, vicerrector y otros directivos. Solo lectura.",
         True,
-        (P.VIEW_RESULTS, P.VIEW_PROGRAMS, P.VIEW_STUDENTS, P.VIEW_COURSES, P.VIEW_HISTORY, *_PROFILE),
+        (
+            P.VIEW_RESULTS, P.VIEW_PARTICIPATION, P.VIEW_PROGRAMS, P.VIEW_STUDENTS,
+            P.VIEW_COURSES, P.VIEW_HISTORY, *_PROFILE,
+        ),
     ),
     R.DIRECTOR_CURRICULO: (
         "Director de currículo",
         "Antes instructor: importa Excel y gestiona cursos.",
         True,
         (
-            P.VIEW_RESULTS, P.VIEW_PROGRAMS, P.VIEW_STUDENTS, P.VIEW_COURSES,
-            P.MANAGE_COURSES, P.UPLOAD_EXCEL, P.MANAGE_CORHUILA_PROGRAMS,
+            P.VIEW_RESULTS, P.VIEW_PARTICIPATION, P.VIEW_PROGRAMS, P.VIEW_STUDENTS,
+            P.VIEW_COURSES, P.MANAGE_COURSES, P.UPLOAD_EXCEL, P.MANAGE_CORHUILA_PROGRAMS,
             P.VIEW_HISTORY, P.READ_USERS, P.UPDATE_USERS, *_PROFILE,
         ),
     ),

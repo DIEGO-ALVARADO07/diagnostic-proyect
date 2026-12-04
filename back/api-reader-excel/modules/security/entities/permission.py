@@ -19,6 +19,8 @@ class PermissionCode(StrEnum):
     VIEW_RESULTS = "view_results"
     """Dashboard, ESE y CORHUILA: resultados, filtros y detalle."""
     VIEW_PROGRAMS = "view_programs"
+    VIEW_PARTICIPATION = "view_participation"
+    """Participación: por programa, cuántos debían presentar cada prueba y cuántos lo hicieron."""
     VIEW_STUDENTS = "view_students"
     VIEW_COURSES = "view_courses"
     MANAGE_COURSES = "manage_courses"
