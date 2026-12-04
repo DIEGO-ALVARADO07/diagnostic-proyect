@@ -91,8 +91,11 @@ if (root) {
         requestNumber: 0,
         missingProgram: root.dataset.initialMissingProgram || '',
         missingPage: 1,
-        missingRequest: 0
+        missingRequest: 0,
+        // Viene de Por estudiante sin resultados: buscar ahí y bajar a la lista.
+        jumpToMissing: Boolean(root.dataset.initialMissingSearch)
     };
+    elements.missingSearch.value = root.dataset.initialMissingSearch || '';
 
     const missingLabel = (period) => (WAITING_PERIODS.includes(period) ? 'A la espera' : 'Sin datos');
 
@@ -383,11 +386,17 @@ if (root) {
             link.title = 'Ver sus pruebas en Por estudiante';
             name.appendChild(link);
         } else {
-            name.textContent = student.name;
-            name.title = 'No aparece en ningún archivo de ESE ni de CORHUILA.';
+            // Solo está en matriculados: no hay detalle que abrir en Por estudiante.
+            name.append(
+                element('span', '', student.name),
+                element('span', 'participation-no-tests', 'Sin pruebas en el sistema')
+            );
+            name.title = 'Está en matriculados, pero no aparece en ningún archivo de ESE ni de CORHUILA: '
+                + 'o no ha presentado ninguna prueba, o su fila no vino en el archivo cargado. '
+                + 'Por eso no sale en Trazabilidad → Por estudiante.';
         }
         tr.appendChild(name);
-        tr.appendChild(element('td', '', (student.document_type ? student.document_type + ' ' : '') + student.document));
+        tr.appendChild(element('td', 'participation-document', (student.document_type ? student.document_type + ' ' : '') + student.document));
         tr.appendChild(element('td', '', student.program));
         tr.appendChild(element('td', 'is-number', student.semester === null ? '—' : String(student.semester)));
         const tests = element('td');
@@ -467,6 +476,14 @@ if (root) {
         apiRequest(params).then((response) => {
             if (requestNumber === state.missingRequest) {
                 renderMissing(response);
+                if (state.jumpToMissing) {
+                    state.jumpToMissing = false;
+                    // Después de que el navegador termine de acomodar la página recién cargada.
+                    window.setTimeout(() => {
+                        root.querySelector('[data-missing-panel]').scrollIntoView({ block: 'start' });
+                        elements.missingSearch.focus({ preventScroll: true });
+                    }, 150);
+                }
             }
         }).catch((error) => {
             if (requestNumber !== state.missingRequest) {

@@ -57,7 +57,7 @@
 
     <section class="panel module-panel programs-panel" data-trace-results hidden>
         <p class="trace-page-label" data-trace-page-label></p>
-        <div class="trace-pager">
+        <div class="trace-pager" data-trace-pager>
             <button type="button" class="trace-side-arrow" data-trace-prev aria-label="Página anterior" title="Página anterior">‹</button>
             <div class="table-wrap">
                 <table class="programs-table trace-results">
@@ -67,7 +67,22 @@
             </div>
             <button type="button" class="trace-side-arrow" data-trace-next aria-label="Página siguiente" title="Página siguiente">›</button>
         </div>
-        <p class="programs-empty-search" data-trace-no-match hidden>Ningún estudiante coincide con los filtros.</p>
+        <!-- Sin resultados: en lugar de la tabla vacía, un aviso que se note. -->
+        <div class="trace-empty" data-trace-no-match hidden role="status">
+            <span class="trace-empty-icon" aria-hidden="true">⌕</span>
+            <h2 data-trace-no-match-title>No encontramos estudiantes con esos filtros</h2>
+            <p data-trace-no-match-text>Prueba con otros filtros o pulsa «Ver todos».</p>
+            <div class="trace-empty-why" data-trace-no-match-hint hidden>
+                <strong>¿Por qué puede pasar?</strong>
+                <p>Esta lista solo tiene a los estudiantes que aparecen en algún archivo de ESE o CORHUILA. Si la persona está matriculada pero nunca ha presentado una prueba (o su fila no vino en el archivo cargado), no aparece aquí<?php if (tienePermiso('view_participation')): ?>: está en <strong>Participación → Estudiantes que no presentaron</strong>, con la etiqueta «Sin pruebas en el sistema»<?php endif; ?>.</p>
+            </div>
+            <div class="trace-empty-actions">
+                <?php if (tienePermiso('view_participation')): ?>
+                    <a class="button button-primary" href="index.php?view=participation" data-trace-no-match-participation hidden>Buscarlo en Participación <span>→</span></a>
+                <?php endif; ?>
+                <button type="button" class="button button-secondary" data-trace-no-match-reset>Ver todos</button>
+            </div>
+        </div>
         <p class="dashboard-note">Primero los de pruebas más recientes; con año o periodo, solo los que tienen alguna prueba en él. Semestre actual: el del archivo de matriculados más reciente. M1 = semestre 1, M2 = 4, CORHUILA = 5 y 6, M3 = 7. Pulsa un nombre para ver sus pruebas una por una.</p>
     </section>
 

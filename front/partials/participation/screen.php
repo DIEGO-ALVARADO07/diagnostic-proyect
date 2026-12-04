@@ -8,6 +8,7 @@
      data-participation
      data-period="<?= h($_GET['period'] ?? '') ?>"
      data-test="<?= h($_GET['test'] ?? '') ?>"
+     data-initial-missing-search="<?= h($_GET['missing_search'] ?? '') ?>"
      data-initial-missing-program="<?= h($_GET['missing_program'] ?? '') ?>"
      data-waiting-periods="<?= h(json_encode(periodosDeCarga())) ?>">
     <section class="module-heading">
@@ -124,7 +125,7 @@
                 <span data-missing-page>Página 1 de 1</span>
                 <button type="button" class="button button-secondary" data-missing-next aria-label="Página siguiente">›</button>
             </div>
-            <p class="dashboard-note">Solo se muestran el nombre, el documento, el programa y el semestre del archivo de matriculados. Si el estudiante aparece en algún archivo de ESE o CORHUILA, su nombre abre su detalle en Trazabilidad → Por estudiante.</p>
+            <p class="dashboard-note">Solo se muestran el nombre, el documento, el programa y el semestre del archivo de matriculados. Si el estudiante aparece en algún archivo de ESE o CORHUILA, su nombre abre su detalle en Trazabilidad → Por estudiante. <strong>"Sin pruebas en el sistema"</strong>: está en matriculados pero en ningún archivo de ESE ni de CORHUILA (no ha presentado nada, o su fila no vino en el archivo cargado), así que no sale en Por estudiante.</p>
         </section>
     </div>
 </div>

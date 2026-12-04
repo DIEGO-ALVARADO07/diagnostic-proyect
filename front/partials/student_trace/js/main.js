@@ -210,7 +210,25 @@ if (root) {
             ? 'Página ' + response.page + ' de ' + response.total_pages + ' · ' +
                 formatNumber(from) + '–' + formatNumber(to) + ' de ' + formatNumber(response.total)
             : '');
-        root.querySelector('[data-trace-no-match]').hidden = response.items.length > 0;
+        // Sin resultados: se esconde la tabla vacía y sale un aviso grande. Si
+        // buscó a alguien, explica que puede estar solo en matriculados y ofrece
+        // buscarlo en Participación con el mismo texto.
+        const empty = response.items.length === 0;
+        const searched = state.query.length >= MIN_QUERY;
+        root.querySelector('[data-trace-pager]').hidden = empty;
+        root.querySelector('[data-trace-no-match]').hidden = !empty;
+        root.querySelector('[data-trace-no-match-hint]').hidden = !searched;
+        setText(root, '[data-trace-no-match-title]', searched
+            ? 'No encontramos a «' + state.query + '» en Por estudiante'
+            : 'No encontramos estudiantes con esos filtros');
+        setText(root, '[data-trace-no-match-text]', searched
+            ? 'Revisa que el nombre o el documento estén bien escritos.'
+            : 'Prueba con otros filtros o pulsa «Ver todos».');
+        const participation = root.querySelector('[data-trace-no-match-participation]');
+        if (participation) {
+            participation.hidden = !searched;
+            participation.href = 'index.php?view=participation&missing_search=' + encodeURIComponent(state.query);
+        }
         elements.prev.disabled = response.page <= 1;
         elements.next.disabled = response.page >= response.total_pages;
         setTotal(formatNumber(response.total) + (response.total === 1 ? ' estudiante' : ' estudiantes'));
@@ -444,6 +462,9 @@ if (root) {
     });
     elements.prev.addEventListener('click', () => goToPage(-1));
     elements.next.addEventListener('click', () => goToPage(1));
+    root.querySelector('[data-trace-no-match-reset]').addEventListener('click', () => {
+        root.querySelector('[data-trace-reset]').click();
+    });
     root.querySelector('[data-trace-reset]').addEventListener('click', () => {
         state.query = '';
         state.programId = '';
