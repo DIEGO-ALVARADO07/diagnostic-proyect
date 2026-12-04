@@ -130,7 +130,7 @@ Las copias quedan en `C:\Users\<usuario>\respaldos\excel_reader`. Detalle en el 
 
 | Comprobación | Resultado esperado |
 |---|---|
-| `.\tasks.ps1 test` | `OK` (167 pruebas). |
+| `.\tasks.ps1 test` | `OK` (245 pruebas). |
 | `http://127.0.0.1:8000/health` | `{"status":"ok"}` |
 | Entrar con el superadmin | Se ve el Dashboard y el menú completo, que empieza por **Matriculados**. |
 | Subir un Excel de ESE en Importar Excel | El Dashboard muestra la mitad de ESE. |
@@ -144,6 +144,13 @@ Las copias quedan en `C:\Users\<usuario>\respaldos\excel_reader`. Detalle en el 
 5. Arranca de nuevo: `.\tasks.ps1 run`
 
 El servidor **nunca** crea ni modifica tablas por su cuenta: siempre usa `migrate`.
+
+> **Al pasar a la versión con el módulo Sistema (paso 5a, migración `0018`)** no te saltes los pasos 3 y 4:
+>
+> - **Paso 3, `.\tasks.ps1 install`:** descarga la librería nueva `psutil`, que mide el procesador, la memoria y el disco. Sin ella **la API no arranca** (error `No module named 'psutil'`).
+> - **Paso 4, `.\tasks.ps1 migrate`:** crea la tabla del consumo (`service_metrics`) y el permiso "Ver el sistema". Sin la migración la API arranca, pero el consumo no se guarda y las pantallas de **Sistema** muestran error.
+>
+> Para comprobarlo: entra como superadmin y abre **Sistema → Estado del sistema**. Debe decir "Todo en orden" o mostrar sus avisos.
 
 ## 11. Uso diario (después de instalar)
 

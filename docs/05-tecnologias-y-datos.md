@@ -22,6 +22,7 @@ Herramientas de desarrollo usadas localmente y aún no fijadas en `requirements.
 | python-multipart | 0.0.33 | Parsing de archivos y formularios `multipart/form-data`. |
 | cryptography | 50.0.2 | Descifrado Fernet de credenciales de DB cuando están cifradas. |
 | python-dotenv | 1.2.4 | Soporte para cargar configuración desde `.env`. |
+| psutil | 7.2.2 | CPU, memoria y disco del servidor y del proceso de la API (Sistema → Estado del sistema). |
 
 ## Todas las dependencias fijadas
 
@@ -42,6 +43,7 @@ idna==3.20
 opentelemetry-api==1.45.2
 polars==2.1.0
 polars-runtime-32==2.1.0
+psutil==7.2.2
 pycparser==3.12
 pydantic==2.14.3
 pydantic-settings==2.16.3

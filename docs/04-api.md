@@ -185,6 +185,15 @@ Consultar pide `view_courses`; crear, inscribir, quitar y eliminar, `manage_cour
 | `GET /courses/deleted` | **Solo superadmin.** Cursos eliminados con toda su información y auditoría. |
 | `POST /courses/{course_id}/restore` | **Solo superadmin.** Habilita un curso eliminado con sus inscripciones y guarda quién y cuándo. |
 
+## Sistema (solo con `view_system`)
+
+Hoy solo el superadmin tiene `view_system`. Un middleware (`modules/system/middleware.py`) mide **todas** las peticiones: método, plantilla de la ruta, rol de la cuenta (`anonimo` sin sesión), código, tiempo y bytes. Se suma en memoria y se guarda cada minuto por hora en `service_metrics`, que conserva 90 días.
+
+| Método y ruta | Descripción |
+|---|---|
+| `GET /system/usage?range=24h` | **Consumo de servicios.** `range`: `24h` (por defecto), `7d`, `30d` o `90d`; otro valor da `422`. Primero guarda lo pendiente. Devuelve `totals` (peticiones, tiempo medio, 5xx, 4xx, tasa de 5xx y bytes), `slowest_service`, `services` (por servicio: peticiones, `share`, `avg_ms`, `p95_ms` y `p95_label` desde el histograma —`null` = más de 5 s—, `max_ms`, errores, bytes, `needs_support` y `reasons`), `timeline` (por hora en 24 h y 7 días, por día en 30 y 90; con `granularity`), `slow_routes` (las 10 de mayor tiempo medio), `roles` y `thresholds` (`slow_p95_ms` 2000 y `server_error_rate` 0,05). Fechas en UTC. |
+| `GET /system/status` | **Estado del sistema.** `api` (encendida desde, tiempo, memoria, CPU, hilos, PID y Python), `host` (CPU, núcleos, memoria y disco, con `psutil`), `database` (si responde y en cuánto, versión, conexiones abiertas y máximas, pool de la API, tamaño y las 10 tablas más grandes; con otra base que no sea MySQL esos datos van vacíos), `cache` (entradas, aciertos y fallos del dashboard), `mail` (`smtp` y si responde, u `outbox`), `metrics` (pendientes en memoria, último guardado, filas, desde cuándo y días que se conservan) y `warnings`. Tarda unos 250 ms porque mide la CPU. |
+
 ## Estado
 
 `GET /health` no requiere autenticación ni consulta MySQL. Responde `{"status":"ok"}`, lo que indica que la aplicación atiende, no que la base esté disponible.

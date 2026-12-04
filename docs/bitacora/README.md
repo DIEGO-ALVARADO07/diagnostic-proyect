@@ -73,4 +73,5 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 044 | Ajustes de trazabilidad | ["A la espera" frente a "Sin datos" y Por estudiante como tabla](044-a-la-espera-y-por-estudiante-como-tabla.md) |
 | 045 | Arreglos | [Programa más bajo por prueba y contraseña con código al correo](045-programa-mas-bajo-y-contrasena-con-codigo.md) |
 | 046 | Arreglos | [Nivel con datos en Estudiantes, recuadros de participación, nota del «Estricto» y prueba no presentada](046-nivel-con-datos-participacion-y-nota-del-estricto.md) |
+| 047 | Roles 5a | [Sistema: consumo de los servicios y estado del sistema](047-sistema-consumo-y-estado.md) |
 

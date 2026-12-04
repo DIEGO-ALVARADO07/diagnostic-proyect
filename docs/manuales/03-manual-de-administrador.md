@@ -21,7 +21,7 @@ El uso diario (Dashboard, ESE, CORHUILA, Estudiantes, Cursos) está en el [Manua
 
 Los roles y sus permisos están guardados en la base. El superadmin tiene siempre todos los permisos; los demás, los que su rol tenga asignados. **El menú de cada cuenta sale de sus permisos:** si en Seguridad → Roles le quitas "Ver cursos" al directivo, Cursos desaparece de su menú al recargar. La lista completa de permisos está en [Seguridad y migraciones](../06-seguridad-y-migraciones.md#roles).
 
-**Menú del superadmin:** Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); y Mi perfil.
+**Menú del superadmin:** Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); **Sistema** (Consumo de servicios y Estado del sistema); y Mi perfil.
 
 Los módulos se despliegan al pulsarlos; el que tiene la pantalla abierta aparece desplegado. Matriculados va primero en Manejo estudiantil porque sin ese archivo los resultados de CORHUILA no tienen programa. Al entrar se abre el Dashboard.
 
@@ -221,7 +221,7 @@ Estos comandos se ejecutan en PowerShell desde `back\api-reader-excel`.
 |---|---|
 | `.\tasks.ps1 run` | Arrancar la API. |
 | `.\tasks.ps1 migrate` | Aplicar las migraciones de una versión nueva. Saca antes un respaldo. |
-| `.\tasks.ps1 test` | Comprobar que todo funciona: 167 pruebas, sin tocar la base real. |
+| `.\tasks.ps1 test` | Comprobar que todo funciona: 245 pruebas, sin tocar la base real. |
 | `.\tasks.ps1 backup -Label <nombre>` | Respaldo manual. |
 | `.\tasks.ps1 backup-daily` | Respaldo solo si hubo cambios. |
 | `.\tasks.ps1 schedule-backup -At 02:30` | Programar el respaldo diario. |
@@ -294,3 +294,33 @@ Para volver al estado anterior, restaura la copia `…_antes-vaciar.sql`.
 | Antes de actualizar | `.\tasks.ps1 backup -Label antes-actualizar`, luego `git pull`, `install` y `migrate`. |
 | Cuando alguien se va | Desactivar su cuenta en **Seguridad → Usuarios**. Eliminarla para siempre solo si ya no se necesita el registro. |
 | Cuando abre o cambia un programa | Asignarlo a su facultad en **Seguridad → Facultades**. |
+| Cada semana | Mirar **Sistema → Consumo de servicios** (últimos 7 días): si algún servicio dice "Necesita apoyo", y **Estado del sistema** por si hay avisos. |
+
+## 11. Sistema: consumo y estado
+
+El módulo **Sistema** es solo del superadmin (permiso `view_system`). Sirve para ver qué tan cargada está la aplicación y qué parte necesita apoyo. Todo es de consulta.
+
+### Consumo de servicios
+
+La API mide cada petición: qué parte del sistema la atendió, cuánto tardó, si falló y qué rol la hizo. Lo guarda por hora y lo conserva 90 días.
+
+- **Rango:** últimas 24 horas, 7, 30 o 90 días. **Actualizar** trae lo último.
+- **Recuadros:** peticiones y datos enviados, tiempo medio, porcentaje de errores del servicio y el servicio más lento.
+- **Barras:** peticiones por hora (o por día en 30 y 90 días). En rojo, las que fallaron. Pasa el mouse por una barra para ver el detalle.
+- **Consumo por servicio:** una fila por parte del sistema (Cursos, Estudiantes, Dashboard…). Dice cuántas peticiones tuvo, su tiempo medio, su **p95** (el tiempo bajo el que queda el 95 % de sus peticiones), el máximo, los errores y los datos enviados.
+- **Necesita apoyo:** aparece cuando el p95 pasa de 2 segundos o cuando más del 5 % de sus peticiones falla (errores 5xx). La fila dice el motivo. Importar Excel suele ser lento por naturaleza: revisa sobre todo los servicios de consulta.
+- **Rechazos 4xx:** datos inválidos, sin permiso o no encontrado. Son normales y no cuentan como falla.
+- Abajo, las **10 rutas más lentas** y las **peticiones por rol**.
+
+### Estado del sistema
+
+Muestra cómo está todo en este momento y se actualiza solo cada 30 segundos.
+
+- **Avisos:** arriba dice "Todo en orden" o lo que conviene revisar: procesador o memoria altos, poco disco, base de datos lenta o sin respuesta, MySQL cerca de su máximo de conexiones, o el correo que no responde (los códigos de contraseña no llegarían).
+- **Recuadros:** procesador, memoria y disco del servidor, y el tiempo de respuesta de la base.
+- **Detalle:** el proceso de la API (desde cuándo está encendida y cuánta memoria usa), MySQL (versión, conexiones y tamaño), la caché del dashboard (cuántas veces evitó leer la base), el correo y las 10 tablas más grandes.
+- **Registro de consumo:** cuántos datos esperan en memoria (se guardan cada minuto), cuándo fue el último guardado y desde cuándo hay datos.
+
+Si alguna vez otro rol necesita ver estas pantallas, se le puede dar el permiso **Ver el sistema** en Seguridad → Roles.
+
+**Al instalar esta versión en otro equipo:** después de traer el código, ejecuta `.\tasks.ps1 install` (descarga la librería `psutil`; sin ella la API no arranca) y `.\tasks.ps1 migrate` (crea la tabla del consumo; sin ella las pantallas de Sistema dan error). Saca antes un respaldo. Los pasos están en el [Manual de instalación](02-manual-de-instalacion.md#10-actualizar-a-una-versión-nueva).
