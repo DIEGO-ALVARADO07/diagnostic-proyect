@@ -15,8 +15,8 @@ El uso diario (Dashboard, ESE, CORHUILA, Estudiantes, Cursos) está en el [Manua
 | **superadmin** | Todo lo del director de currículo, y además: subir y consultar el archivo de **matriculados**, crear y desactivar cuentas, administrar **roles, permisos y facultades**, ver el historial de importaciones, desactivar y restaurar importaciones, ver los cursos eliminados y habilitarlos, y reactivar o eliminar para siempre lo desactivado. |
 | **director de currículo** (antes *instructor*) | Importar ESE y CORHUILA; consultar el Dashboard, Participación, ESE y CORHUILA; asignar el programa a los "Sin programa"; ver estudiantes por nivel; crear cursos, agregarles estudiantes y eliminarlos (de forma lógica). Solo cambió el nombre del rol. |
 | **directivo** (rector, vicerrector…) | Solo lectura de todo menos la administración: Dashboard, Participación, Trazabilidad (Progreso por programa y Por estudiante), ESE, CORHUILA, Estudiantes, Cursos e Histórico. Usa los filtros, pero no ve botones para crear, subir, asignar ni eliminar. |
-| **decano** | Solo lectura de **Estudiantes** y **Trazabilidad** (Progreso por programa y Por estudiante), con los programas de **sus facultades** (puede tener varias). Al entrar se abre Progreso por programa. |
-| **director de programa** | Solo lectura de **Estudiantes** y **Trazabilidad** (Progreso por programa y Por estudiante), con **sus programas** (puede tener varios). Al entrar se abre Progreso por programa. |
+| **decano** | Solo lectura de **Participación**, **Estudiantes** y **Trazabilidad** (Progreso por programa y Por estudiante), con los programas de **sus facultades** (puede tener varias). Al entrar se abre Participación. |
+| **director de programa** | Solo lectura de **Participación**, **Estudiantes** y **Trazabilidad** (Progreso por programa y Por estudiante), con **sus programas** (puede tener varios). Al entrar se abre Participación. |
 | **estudiante** | Rol "invitado": no inicia sesión. Solo sirve para marcar los registros de estudiantes. |
 
 Los roles y sus permisos están guardados en la base. El superadmin tiene siempre todos los permisos; los demás, los que su rol tenga asignados. **El menú de cada cuenta sale de sus permisos:** si en Seguridad → Roles le quitas "Ver cursos" al directivo, Cursos desaparece de su menú al recargar. La lista completa de permisos está en [Seguridad y migraciones](../06-seguridad-y-migraciones.md#roles).
@@ -221,7 +221,7 @@ Estos comandos se ejecutan en PowerShell desde `back\api-reader-excel`.
 |---|---|
 | `.\tasks.ps1 run` | Arrancar la API. |
 | `.\tasks.ps1 migrate` | Aplicar las migraciones de una versión nueva. Saca antes un respaldo. |
-| `.\tasks.ps1 test` | Comprobar que todo funciona: 275 pruebas, sin tocar la base real. |
+| `.\tasks.ps1 test` | Comprobar que todo funciona: 283 pruebas, sin tocar la base real. |
 | `.\tasks.ps1 backup -Label <nombre>` | Respaldo manual. |
 | `.\tasks.ps1 backup-daily` | Respaldo solo si hubo cambios. |
 | `.\tasks.ps1 schedule-backup -At 02:30` | Programar el respaldo diario. |

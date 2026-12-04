@@ -76,4 +76,6 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 047 | Roles 5a | [Sistema: consumo de los servicios y estado del sistema](047-sistema-consumo-y-estado.md) |
 | 048 | Roles 5b | [Auditoría: quién hizo qué](048-auditoria.md) |
 | 049 | Pedido del director | [Participación por programa](049-participacion-por-programa.md) |
+| 050 | Pedido del usuario | [Participación para el decano y el director de programa](050-participacion-con-alcance.md) |
+| 051 | Pedido del usuario | [Quiénes no presentaron, y filtros por prueba y estado](051-quienes-no-presentaron-y-filtros.md) |
 

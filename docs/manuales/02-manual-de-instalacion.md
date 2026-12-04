@@ -130,7 +130,7 @@ Las copias quedan en `C:\Users\<usuario>\respaldos\excel_reader`. Detalle en el 
 
 | Comprobación | Resultado esperado |
 |---|---|
-| `.\tasks.ps1 test` | `OK` (275 pruebas). |
+| `.\tasks.ps1 test` | `OK` (283 pruebas). |
 | `http://127.0.0.1:8000/health` | `{"status":"ok"}` |
 | Entrar con el superadmin | Se ve el Dashboard y el menú completo, que empieza por **Matriculados**. |
 | Subir un Excel de ESE en Importar Excel | El Dashboard muestra la mitad de ESE. |
@@ -161,6 +161,8 @@ El servidor **nunca** crea ni modifica tablas por su cuenta: siempre usa `migrat
 > Para comprobarlo: entra como superadmin y abre **Sistema → Auditoría**. Tu inicio de sesión debe aparecer arriba.
 
 > **Al pasar a la versión con Participación (migración `0020`)** ejecuta el paso 4, `.\tasks.ps1 migrate`: da el permiso "Ver participación" al directivo y al director de currículo. Sin ella solo el superadmin ve **Participación**. Quien tenía la sesión abierta debe volver a entrar para verla en el menú.
+>
+> **Migración `0021`:** da Participación también al decano y al director de programa, cada uno con sus programas. Va en el mismo `.	asks.ps1 migrate`.
 
 ## 11. Uso diario (después de instalar)
 
