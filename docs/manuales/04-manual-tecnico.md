@@ -47,7 +47,7 @@ Navegador ──► front/ (PHP + JS ES) ──► partials/shared/data.php (pro
 | Seguridad | Hash PBKDF2-SHA256 para las contraseñas, token opaco con hash en la base, y Fernet (`cryptography`) para las credenciales cifradas de `core/.env` |
 | Frontend | PHP 7.4+ con cURL; JavaScript con módulos ES nativos, sin compilación; gráficas SVG hechas a mano |
 | Operación | PowerShell (`tasks.ps1`), `mysqldump` y el Programador de tareas de Windows |
-| Pruebas | `unittest` sobre SQLite en memoria (245 pruebas) |
+| Pruebas | `unittest` sobre SQLite en memoria (265 pruebas) |
 
 ## 3. Estructura del repositorio
 
@@ -141,6 +141,7 @@ Las rutas (`routes.py`, prefijo `/enrollment`) exigen `Role.SUPERADMIN`.
 | `faculty_programs` | Programa → facultad (un programa, una sola facultad). |
 | `account_faculties` y `account_programs` | Alcance de cada cuenta: facultades del decano y programas del director de programa. |
 | `deletion_log` | Eliminaciones permanentes: tipo, id, nombre, quién y cuándo. |
+| `audit_log` | Auditoría: quién (cuenta y copia del nombre y del rol), acción y módulo, sobre qué, resultado, cambios (antes y después), IP y navegador. Se conserva 2 años. |
 | `api_access_tokens` | Sesiones: hash del token y vencimiento. |
 | `excel_imports` | Cada carga: `source`, `period`, `file_sha256`, estado, conteos, `validation_summary` y auditoría (`deleted_at`, `deleted_by_user_id`, `restored_at`, `restored_by_user_id`). |
 | `excel_active_imports` | La activa de cada espacio (`slot`): `ESE` o `CORHUILA:<periodo>`. |
@@ -236,16 +237,15 @@ Detalle en [Frontend PHP](../08-frontend.md).
 |---|---|
 | Credenciales | `core/.env` no se versiona. `DB_USER` y `DB_PASSWORD` pueden ir cifrados con Fernet y se descifran con `APP_MASTER_KEY`. |
 | Contraseñas | PBKDF2-SHA256 con sal; al menos 12 caracteres. |
-| Tokens | Opacos, de 8 horas. En la base solo se guarda su hash. Se revocan al cerrar sesión por la API y al desactivar la cuenta. |
+| Tokens | Opacos, de 8 horas. En la base solo se guarda su hash. Se revocan al cerrar sesión (`logout.php` llama a la API) y al desactivar la cuenta. |
 | Autorización | Siempre en la API: cada ruta exige un permiso (`require_permission`) o ser superadmin (`require_superadmin`), y se revisa en la base. El menú PHP solo ayuda a la navegación. |
 | Frontend | Token en la sesión del servidor, cookie `HttpOnly` y `SameSite=Lax`, y CSRF en los formularios y POST. |
-| Auditoría | Eliminación lógica con quién y cuándo en cursos e importaciones; restauración solo del superadmin. Cuentas, roles, permisos y facultades se eliminan en dos pasos (desactivar, y luego reactivar o eliminar para siempre, solo el superadmin), y cada eliminación permanente queda en `deletion_log`. |
+| Auditoría | Eliminación lógica con quién y cuándo en cursos e importaciones; restauración solo del superadmin. Cuentas, roles, permisos y facultades se eliminan en dos pasos (desactivar, y luego reactivar o eliminar para siempre, solo el superadmin), y cada eliminación permanente queda en `deletion_log`. Además, `audit_log` guarda quién hizo qué (inicios de sesión, también los fallidos, y todo lo que cambia datos), con la IP y el navegador; se ve en Sistema → Auditoría (`view_audit`). |
 
 **Pendiente (fase 6):**
 - límite de intentos de login;
 - limpieza de tokens vencidos;
 - cerrar las sesiones al cambiar la contraseña;
-- que `logout.php` revoque el token en la API;
 - restringir `/excel/read`;
 - integración continua (CI).
 

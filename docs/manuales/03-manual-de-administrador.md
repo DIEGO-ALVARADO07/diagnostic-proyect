@@ -221,7 +221,7 @@ Estos comandos se ejecutan en PowerShell desde `back\api-reader-excel`.
 |---|---|
 | `.\tasks.ps1 run` | Arrancar la API. |
 | `.\tasks.ps1 migrate` | Aplicar las migraciones de una versión nueva. Saca antes un respaldo. |
-| `.\tasks.ps1 test` | Comprobar que todo funciona: 245 pruebas, sin tocar la base real. |
+| `.\tasks.ps1 test` | Comprobar que todo funciona: 265 pruebas, sin tocar la base real. |
 | `.\tasks.ps1 backup -Label <nombre>` | Respaldo manual. |
 | `.\tasks.ps1 backup-daily` | Respaldo solo si hubo cambios. |
 | `.\tasks.ps1 schedule-backup -At 02:30` | Programar el respaldo diario. |
@@ -294,7 +294,7 @@ Para volver al estado anterior, restaura la copia `…_antes-vaciar.sql`.
 | Antes de actualizar | `.\tasks.ps1 backup -Label antes-actualizar`, luego `git pull`, `install` y `migrate`. |
 | Cuando alguien se va | Desactivar su cuenta en **Seguridad → Usuarios**. Eliminarla para siempre solo si ya no se necesita el registro. |
 | Cuando abre o cambia un programa | Asignarlo a su facultad en **Seguridad → Facultades**. |
-| Cada semana | Mirar **Sistema → Consumo de servicios** (últimos 7 días): si algún servicio dice "Necesita apoyo", y **Estado del sistema** por si hay avisos. |
+| Cada semana | Mirar **Sistema → Consumo de servicios** (últimos 7 días): si algún servicio dice "Necesita apoyo", y **Estado del sistema** por si hay avisos. En **Auditoría**, marcar "Solo fallidas" y revisar si hay intentos raros. |
 
 ## 11. Sistema: consumo y estado
 
@@ -324,3 +324,23 @@ Muestra cómo está todo en este momento y se actualiza solo cada 30 segundos.
 Si alguna vez otro rol necesita ver estas pantallas, se le puede dar el permiso **Ver el sistema** en Seguridad → Roles.
 
 **Al instalar esta versión en otro equipo:** después de traer el código, ejecuta `.\tasks.ps1 install` (descarga la librería `psutil`; sin ella la API no arranca) y `.\tasks.ps1 migrate` (crea la tabla del consumo; sin ella las pantallas de Sistema dan error). Saca antes un respaldo. Los pasos están en el [Manual de instalación](02-manual-de-instalacion.md#10-actualizar-a-una-versión-nueva).
+
+## 12. Auditoría: quién hizo qué
+
+**Sistema → Auditoría** es solo del superadmin (permiso `view_audit`). Muestra quién hizo qué, cuándo, desde qué equipo y qué cambió. Todo es de consulta: nadie puede editar ni borrar el registro desde la aplicación. Se conserva 2 años.
+
+**Qué queda registrado:**
+
+- Los inicios y cierres de sesión, y **los intentos fallidos** con el usuario que se escribió y el motivo (el usuario no existe, contraseña incorrecta, cuenta o rol desactivado).
+- Los códigos para cambiar la contraseña (también un correo que no está registrado o un código errado) y cada cambio de contraseña.
+- Todo lo que cambia datos: cuentas, roles, permisos, facultades, importaciones de Excel, matriculados y cursos.
+- Las consultas **no** se registran. Nunca se guardan contraseñas ni códigos.
+
+**Cómo se usa:**
+
+- **Aviso arriba:** si alguien falló 5 o más veces seguidas (en 15 minutos) con un mismo usuario o desde una misma IP, aparece en naranja. La cuenta **no** se bloquea: si no fue la persona, cámbiale la contraseña.
+- **Recuadros:** acciones y fallidas en las últimas 24 horas, la cuenta más activa de la semana y desde cuándo hay registro.
+- **Filtros:** desde y hasta, persona, módulo, acción, una búsqueda (usuario, nombre, sobre qué o IP) y "Solo fallidas". El enlace de la página guarda los filtros: se puede copiar y volver a abrir.
+- **Tabla:** las fallidas salen en rojo con su motivo. **Ver detalle** muestra qué cambió (antes y después), los datos de la acción y el navegador completo.
+
+**Al instalar esta versión en otro equipo:** ejecuta `.\tasks.ps1 migrate` antes de arrancar; sin la migración nadie puede iniciar sesión. Los pasos están en el [Manual de instalación](02-manual-de-instalacion.md#10-actualizar-a-una-versión-nueva).

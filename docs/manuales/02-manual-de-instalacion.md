@@ -130,7 +130,7 @@ Las copias quedan en `C:\Users\<usuario>\respaldos\excel_reader`. Detalle en el 
 
 | Comprobación | Resultado esperado |
 |---|---|
-| `.\tasks.ps1 test` | `OK` (245 pruebas). |
+| `.\tasks.ps1 test` | `OK` (265 pruebas). |
 | `http://127.0.0.1:8000/health` | `{"status":"ok"}` |
 | Entrar con el superadmin | Se ve el Dashboard y el menú completo, que empieza por **Matriculados**. |
 | Subir un Excel de ESE en Importar Excel | El Dashboard muestra la mitad de ESE. |
@@ -151,6 +151,14 @@ El servidor **nunca** crea ni modifica tablas por su cuenta: siempre usa `migrat
 > - **Paso 4, `.\tasks.ps1 migrate`:** crea la tabla del consumo (`service_metrics`) y el permiso "Ver el sistema". Sin la migración la API arranca, pero el consumo no se guarda y las pantallas de **Sistema** muestran error.
 >
 > Para comprobarlo: entra como superadmin y abre **Sistema → Estado del sistema**. Debe decir "Todo en orden" o mostrar sus avisos.
+
+> **Al pasar a la versión con la auditoría (paso 5b, migración `0019`)** no te saltes el paso 4:
+>
+> - **Paso 4, `.\tasks.ps1 migrate`:** crea la tabla de la auditoría (`audit_log`) y el permiso "Ver la auditoría". Cada inicio de sesión se anota ahí: sin la migración **nadie puede entrar**.
+> - No hay librerías nuevas: el paso 3 no hace falta, pero no estorba.
+> - Si el frontend corre en **otro equipo** que la API, agrega su IP a `TRUSTED_PROXIES` en `core\.env` (por ejemplo `TRUSTED_PROXIES=127.0.0.1,::1,192.168.1.20`). Si no, la auditoría guarda la IP del servidor del frontend en vez de la de cada persona.
+>
+> Para comprobarlo: entra como superadmin y abre **Sistema → Auditoría**. Tu inicio de sesión debe aparecer arriba.
 
 ## 11. Uso diario (después de instalar)
 

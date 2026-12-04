@@ -47,6 +47,7 @@ Los roles y permisos viven en la base: `roles` — `role_permissions` — `permi
 | `manage_roles` | Crear, editar y desactivar roles y permisos. |
 | `manage_faculties` | Crear facultades y asignarles programas. |
 | `view_system` | Módulo Sistema: consumo de los servicios y estado del servidor. Solo el superadmin (migración `0018`). |
+| `view_audit` | Sistema → Auditoría: quién hizo qué. Solo el superadmin (migración `0019`). |
 | `read_own_profile`, `update_own_profile` | Consultar y editar los datos propios. |
 
 Los permisos del sistema no se desactivan ni se eliminan (las rutas los revisan), pero se les puede cambiar el nombre. Su código nunca cambia.
@@ -94,6 +95,7 @@ Las variables `BOOTSTRAP_SUPERADMIN_*` se usan solo durante el aprovisionamiento
 | `0016_scoped_students` | Da `view_students` a `decano` y `director_programa`, igual que la anterior. |
 | `0017_password_codes` | Tabla `password_codes`: el hash de cada código para cambiar la contraseña, su vencimiento, intentos y uso. |
 | `0018_service_metrics` | Tabla `service_metrics` (consumo de la API por hora, ruta, método y rol, con histograma de tiempos) y el permiso de sistema `view_system`, asignado al superadmin. |
+| `0019_audit_log` | Tabla `audit_log` (quién hizo qué: cuenta, copia del nombre y del rol, acción, módulo, sobre qué, resultado, cambios, IP y navegador) con los registros de `deletion_log` copiados, y el permiso de sistema `view_audit`, asignado al superadmin. |
 | `0014_roles_and_faculties` | Tablas `permissions`, `roles` y `role_permissions` con los datos del sistema; `instructor` pasa a `director_curriculo` (aborta si encuentra un rol desconocido); `api_users.role` pasa a ser llave foránea de `roles.code` y gana `deactivated_at` y `deactivated_by_user_id`; tablas `faculties`, `faculty_programs`, `account_faculties`, `account_programs` y `deletion_log`. |
 
 ### Base nueva
@@ -121,6 +123,7 @@ La importación registra contenido personal de estudiantes (documento, nombre, c
 
 | Revisión | Efecto del `downgrade` |
 |---|---|
+| `0019_audit_log` | Quita `view_audit` (y sus asignaciones) y borra la auditoría. `deletion_log` no cambia. |
 | `0018_service_metrics` | Quita `view_system` (y sus asignaciones) y borra el consumo guardado. |
 | `0017_password_codes` | Borra la tabla de códigos (los códigos pendientes dejan de servir). |
 | `0016_scoped_students` | Quita `view_students` al decano y al director de programa. |

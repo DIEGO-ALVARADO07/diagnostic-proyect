@@ -14,8 +14,8 @@ Interfaz web para que el director de currículo (antes instructor) y el superadm
 | Ruta | Responsabilidad |
 |---|---|
 | `front/index.php` | Verifica la sesión, consulta el perfil, arma el menú por módulos según el rol, valida la vista pedida (`?view=`) y carga su pantalla, su CSS y su JS. Procesa los formularios de perfil, carga de Excel e importaciones. Define `periodosDeCarga()` y `vistasDelMenu()`. |
-| `front/api_client.php` | Sesión PHP (8 horas, cookie `HttpOnly` y `SameSite=Lax`), token Bearer y llamadas cURL (JSON y multipart). Define `API_BASE_URL`. |
-| `front/login.php`, `front/logout.php` | Inicio y cierre de sesión. El login enlaza "¿Olvidaste tu contraseña?" y muestra el aviso después de cambiarla. |
+| `front/api_client.php` | Sesión PHP (8 horas, cookie `HttpOnly` y `SameSite=Lax`), token Bearer y llamadas cURL (JSON y multipart). Define `API_BASE_URL`. `cabecerasDeOrigen()` envía en cada llamada la IP y el navegador de quien usa el front (`X-Client-IP`, `X-Client-Agent`) para la auditoría. |
+| `front/login.php`, `front/logout.php` | Inicio y cierre de sesión. El login enlaza "¿Olvidaste tu contraseña?" y muestra el aviso después de cambiarla. `logout.php` llama primero a `POST /auth/logout`: el token deja de servir en la API y la auditoría anota "Cerró sesión". |
 | `front/recuperar.php` | **Cambiar contraseña con código**, sin sesión: correo → código (6 dígitos, se confirma con la API) → contraseña nueva y su confirmación. El estado va en la sesión del servidor; al terminar la limpia (la API cerró las sesiones) y vuelve al login. "Enviar otro código" y "Usar otro correo". |
 | `front/dashboard.css` | Estilos globales: colores, barra lateral con scroll y módulos desplegables, botones, tablas, ventana de confirmación y versión móvil. |
 | `front/dashboard.js` | Menú móvil (abrir un módulo no lo cierra; elegir una pantalla sí), la ventana de confirmación `window.appConfirm` y los formularios con `data-confirm`. |
@@ -67,6 +67,7 @@ Contenido de `front/partials/shared/`:
 | `student_trace` | `student_trace/` | **Trazabilidad → Por estudiante** (`view_programs`). **Lista** como la de Progreso por programa: una fila por estudiante (nombre y documento, programa, semestre actual) y una columna por etapa (promedio y periodo si la presentó; si no, su estado), de 25 en 25 con **flechas ‹ › a los lados** que acompañan al desplazarse (`position: sticky`). Primero los de pruebas más recientes. Filtros: búsqueda por nombre, documento o correo (3 letras o más, con espera de 300 ms), programa (`&program=ID`, también desde el detalle de Progreso por programa), **año y periodo** (los que tienen alguna prueba en él); "Ver todos" los quita. Filtros, página, año y periodo van en la URL. Detalle (`&student=ID`, con `pushState`): documento, programa, semestre actual (matriculados), siguiente prueba, tarjetas de las 4 etapas con su estado, gráfica de su promedio en cada prueba (`charts/trend.js`) y tabla de evaluaciones con momento, semestre (marca "matriculados" si no lo trae la prueba), promedio, nivel y las 4 competencias. Usa `trace_search` y `trace_student`. |
 | `system_usage` | `system/usage.php` | **Sistema → Consumo de servicios** (`view_system`, hoy solo superadmin). Rango en la URL (`&range=24h`, `7d`, `30d` o `90d`) y Actualizar. Recuadros (peticiones y datos enviados, tiempo medio, porcentaje de errores 5xx en naranja si pasa del umbral, servicio más lento), barras de peticiones por hora o por día con los 5xx en rojo (`js/usage.js`), tabla por servicio con "Necesita apoyo" y su motivo, las 10 rutas más lentas y las peticiones por rol. Usa `system_usage`. |
 | `system_status` | `system/status.php` | **Sistema → Estado del sistema** (`view_system`). Avisos o "Todo en orden"; recuadros de procesador, memoria, disco y tiempo de respuesta de la base; detalle de la API, MySQL, la caché del dashboard, el correo, las 10 tablas más grandes y el registro de consumo. Se actualiza cada 30 s mientras la pestaña está a la vista (`js/status.js`). Usa `system_status`. Formatos compartidos en `system/js/format.js`. |
+| `system_audit` | `system/audit.php` | **Sistema → Auditoría** (`view_audit`, hoy solo superadmin). Aviso de intentos fallidos seguidos (si los hay); recuadros (acciones y fallidas en 24 h, cuenta más activa en 7 días, desde cuándo hay registro); filtros desde/hasta, persona, módulo, acción, búsqueda y "Solo fallidas", en la URL con la página; tabla de 50 en 50 con fecha, quién y su rol, qué hizo, sobre qué, resultado y desde dónde (IP y navegador); **Ver detalle** con lo que cambió (antes y después), los datos y el navegador completo (`js/audit.js`). Usa `system_audit_summary` y `system_audit`. |
 | `profile` | `profile/` | Perfil propio: nombre y correo. **Sin campo de contraseña**: "Enviarme un código" (acción `request_password_code` de `index.php`) manda el código al correo registrado y sigue en `recuperar.php`. |
 
 ## Navegación y permisos
@@ -77,7 +78,7 @@ Dentro de las pantallas, los botones que cambian datos se muestran solo con su p
 
 | Rol | Menú |
 |---|---|
-| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); **Sistema** (Consumo de servicios y Estado del sistema); y Mi perfil. |
+| `superadmin` | Dashboard; **Manejo estudiantil** (Matriculados, ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones y Cursos eliminados); **Seguridad** (Usuarios, Crear cuenta, Roles, Permisos y Facultades); **Sistema** (Consumo de servicios, Estado del sistema y Auditoría); y Mi perfil. |
 | `director_curriculo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Importar Excel, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones, solo consulta); y Mi perfil. |
 | `directivo` | Dashboard; **Manejo estudiantil** (ESE, CORHUILA, Estudiantes y Cursos); **Trazabilidad** (Progreso por programa y Por estudiante); **Histórico** (Importaciones); y Mi perfil. Todo de solo lectura. |
 | `decano` y `director_programa` | **Manejo estudiantil** (Estudiantes), **Trazabilidad** (Progreso por programa y Por estudiante) y Mi perfil, todo con solo sus programas. Al entrar se abre Progreso por programa. |
@@ -117,7 +118,8 @@ Las acciones de riesgo (eliminar, desactivar) y las de recuperación (habilitar,
 - La sesión PHP dura 8 horas, igual que el token. La cookie es `HttpOnly` y `SameSite=Lax`.
 - Hay un token CSRF por sesión en los formularios y en los POST del proxy.
 - El proxy valida los formatos (periodo, nivel, ids y largo de los textos) antes de llamar a la API.
-- **Pendiente conocido:** `logout.php` cierra la sesión PHP pero no llama a `POST /auth/logout`. El token sigue válido en la API hasta que vence. Está anotado para la fase 6.
+- `logout.php` llama a `POST /auth/logout` antes de cerrar la sesión PHP, así el token deja de servir de inmediato (desde el paso 5b de roles; antes seguía válido hasta vencer).
+- Cada llamada a la API lleva la IP y el navegador reales (`X-Client-IP`, `X-Client-Agent`). La API solo les cree si llegan desde `TRUSTED_PROXIES`.
 
 ## Requisitos y ejecución local
 

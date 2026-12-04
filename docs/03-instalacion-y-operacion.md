@@ -209,6 +209,8 @@ En el módulo **Importaciones**. La desactivación es lógica y guarda quién y 
 
 > **Versión con el módulo Sistema (`0018_service_metrics`):** el paso 2 es obligatorio, porque instala `psutil`; sin esa librería la API no arranca (`ModuleNotFoundError: No module named 'psutil'`). El paso 4 crea `service_metrics` y el permiso `view_system`. Sin la migración la API arranca, pero no guarda el consumo (lo deja en el log como error) y `/system/usage` y `/system/status` responden `500`. Comprobación: `.\tasks.ps1 test` y, como superadmin, Sistema → Estado del sistema.
 
+> **Versión con la auditoría (`0019_audit_log`):** el paso 4 es obligatorio. Cada inicio de sesión se anota en `audit_log`: sin la migración **nadie puede iniciar sesión** (la API responde `500`). No trae librerías nuevas. Si el front en PHP corre en otro equipo, agrega su IP a `TRUSTED_PROXIES` en `core\.env` (por defecto `127.0.0.1,::1`); si no, la auditoría guarda la IP del servidor PHP. Comprobación: como superadmin, Sistema → Auditoría.
+
 El servidor nunca crea ni modifica tablas por sí solo. Usa siempre `.\tasks.ps1 migrate` (equivale a `python -m migrations`) en lugar de `alembic upgrade head`: el comando valida antes las bases antiguas sin historial.
 
 | Migración | Qué hace | ¿Respaldo antes? |
@@ -231,6 +233,7 @@ El servidor nunca crea ni modifica tablas por sí solo. Usa siempre `.\tasks.ps1
 | `0016_scoped_students` | Estudiantes para el decano y el director de programa (`view_students`). | **Obligatorio** |
 | `0017_password_codes` | Códigos para cambiar la contraseña por correo. Configura también `SMTP_*`. | **Obligatorio** |
 | `0018_service_metrics` | Consumo de la API por hora y permiso `view_system` (módulo Sistema). Requiere `psutil` (`.\tasks.ps1 install`). | **Obligatorio** |
+| `0019_audit_log` | Auditoría (`audit_log`, con lo que había en `deletion_log`) y permiso `view_audit`. Sin ella nadie puede iniciar sesión. | **Obligatorio** |
 
 
 > **Pendiente en las bases existentes:** la migración `0004` se publicó el 22/11/2026. Hasta aplicarla, los programas de las importaciones anteriores siguen separados por escritura y la base no impide duplicados nuevos.

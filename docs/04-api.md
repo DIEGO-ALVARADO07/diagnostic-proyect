@@ -194,6 +194,17 @@ Hoy solo el superadmin tiene `view_system`. Un middleware (`modules/system/middl
 | `GET /system/usage?range=24h` | **Consumo de servicios.** `range`: `24h` (por defecto), `7d`, `30d` o `90d`; otro valor da `422`. Primero guarda lo pendiente. Devuelve `totals` (peticiones, tiempo medio, 5xx, 4xx, tasa de 5xx y bytes), `slowest_service`, `services` (por servicio: peticiones, `share`, `avg_ms`, `p95_ms` y `p95_label` desde el histograma —`null` = más de 5 s—, `max_ms`, errores, bytes, `needs_support` y `reasons`), `timeline` (por hora en 24 h y 7 días, por día en 30 y 90; con `granularity`), `slow_routes` (las 10 de mayor tiempo medio), `roles` y `thresholds` (`slow_p95_ms` 2000 y `server_error_rate` 0,05). Fechas en UTC. |
 | `GET /system/status` | **Estado del sistema.** `api` (encendida desde, tiempo, memoria, CPU, hilos, PID y Python), `host` (CPU, núcleos, memoria y disco, con `psutil`), `database` (si responde y en cuánto, versión, conexiones abiertas y máximas, pool de la API, tamaño y las 10 tablas más grandes; con otra base que no sea MySQL esos datos van vacíos), `cache` (entradas, aciertos y fallos del dashboard), `mail` (`smtp` y si responde, u `outbox`), `metrics` (pendientes en memoria, último guardado, filas, desde cuándo y días que se conservan) y `warnings`. Tarda unos 250 ms porque mide la CPU. |
 
+## Auditoría (solo con `view_audit`)
+
+Hoy solo el superadmin tiene `view_audit`. Los servicios anotan en `audit_log` cada inicio de sesión (también los fallidos, con el motivo), los códigos y cambios de contraseña y todo lo que cambia datos (cuentas, roles, permisos, facultades, importaciones, matriculados y cursos), en la misma transacción que el cambio. Las consultas no se anotan. Nunca se guardan contraseñas, códigos ni tokens. Se conserva 2 años.
+
+La IP y el navegador salen de `X-Client-IP` y `X-Client-Agent` cuando la petición llega desde una dirección de `TRUSTED_PROXIES` (el front en PHP; por defecto `127.0.0.1,::1`); si no, de la conexión.
+
+| Método y ruta | Descripción |
+|---|---|
+| `GET /audit` | Acciones de la más reciente a la más antigua. `offset` y `limit` (50 por defecto, hasta 200). Filtros: `since` y `until` (ISO 8601), `actor` (id o `none` para las acciones sin cuenta), `module`, `action` (un código del catálogo; otro valor da `422`), `failed_only` y `q` (nombre, "sobre qué" o IP). Devuelve `items` (fecha en UTC, quién con su rol y el nombre del rol, `action_label`, `module_label`, sobre qué, `success`, `changes` con `field`/`before`/`after`, `info`, `ip`, `browser` y `user_agent`), `total`, `offset` y `limit`. |
+| `GET /audit/summary` | `events_24h`, `failed_24h`, `failed_logins_24h`, `most_active_7d`, `bursts` (5 o más intentos fallidos de un mismo usuario o IP en 15 minutos, en 24 horas), `modules` (con sus `actions`) y `actors` para los filtros, `retention_days`, `oldest_at` y `generated_at`. |
+
 ## Estado
 
 `GET /health` no requiere autenticación ni consulta MySQL. Responde `{"status":"ok"}`, lo que indica que la aplicación atiende, no que la base esté disponible.
