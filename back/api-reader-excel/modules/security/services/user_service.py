@@ -13,6 +13,7 @@ Reglas:
   su rol ni su alcance.
 - Quien tiene ``update_users`` (sin ser superadmin) edita nombre y correo de
   otros, pero no superadmins, ni usuarios, roles, contraseñas o alcance.
+- Cada cambio queda en la auditoría con los campos que cambiaron.
 """
 
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from core.exceptions import ConflictError, ForbiddenError, InvalidDataError, NotFoundError
 from core.orm import utcnow
+from modules.audit.recorder import Detail, changes, detail, info, record_event
 from modules.audit.repository import record_permanent_deletion
 from modules.faculties.repository import FacultyRepository, ProgramRepository
 from modules.security.access import has_permission, is_superadmin, permission_codes
@@ -90,7 +92,13 @@ class UserService:
         )
         self._assign_role(account, payload.role, payload.faculty_ids, payload.program_ids)
         self.accounts.add(account)
-        return self._commit(account)
+        return self._commit(
+            account, "user.create", actor,
+            detail(facts=info({
+                field: value for field, value in self._snapshot(account).items()
+                if field != "Activa"
+            })),
+        )
 
     def update_my_profile(
         self, payload: ProfileUpdateRequest, actor: Account
@@ -98,8 +106,9 @@ class UserService:
         changes = self._changes(payload)
         if not changes:
             raise InvalidDataError("No se enviaron cambios.")
+        before = self._snapshot(actor)
         self._apply_profile_changes(actor, changes)
-        self._commit(actor)
+        self._commit(actor, "user.profile", actor, self._diff(before, actor))
         return self.read_my_profile(actor)
 
     def update_user(
@@ -112,8 +121,9 @@ class UserService:
         if user_id == actor.id:
             if changes.keys() & {"username", "role", "faculty_ids", "program_ids"}:
                 raise ForbiddenError("No puedes cambiar tu usuario, tu rol ni tu alcance.")
+            before = self._snapshot(actor)
             self._apply_profile_changes(actor, changes)
-            return self._commit(actor)
+            return self._commit(actor, "user.profile", actor, self._diff(before, actor))
 
         target = self._active_user(user_id)
         if not is_superadmin(actor):
@@ -128,6 +138,7 @@ class UserService:
         elif is_superadmin(target) and changes.keys() & {"role", "faculty_ids", "program_ids"}:
             raise ForbiddenError("No se puede cambiar el rol de un superadmin.")
 
+        before = self._snapshot(target)
         if changes.keys() & {"role", "faculty_ids", "program_ids"}:
             role = changes.pop("role", target.role)
             # Al cambiar de rol, el alcance que no se envía queda vacío (el de
@@ -140,7 +151,7 @@ class UserService:
                 changes.pop("program_ids", target.program_ids if keep_scope else []),
             )
         self._apply_profile_changes(target, changes)
-        return self._commit(target)
+        return self._commit(target, "user.update", actor, self._diff(before, target))
 
     # --- Desactivar, reactivar y eliminar ----------------------------------
 
@@ -152,12 +163,13 @@ class UserService:
             raise ConflictError("No se puede desactivar el último superadmin activo.")
         target.deactivate(actor.id)
         self.tokens.revoke_for_user(target.id)
+        record_event(self.db, "user.deactivate", actor, **_about(target))
         self.db.commit()
 
-    def reactivate_user(self, user_id: int) -> UserResponse:
+    def reactivate_user(self, user_id: int, actor: Account) -> UserResponse:
         target = self._inactive_user(user_id)
         target.reactivate()
-        return self._commit(target)
+        return self._commit(target, "user.reactivate", actor)
 
     def delete_user_permanently(self, user_id: int, actor: Account) -> None:
         target = self._inactive_user(user_id)
@@ -233,12 +245,47 @@ class UserService:
         for field, value in changes.items():
             setattr(account, field, value)
 
-    def _commit(self, account: Account) -> UserResponse:
+    def _snapshot(self, account: Account) -> dict[str, object]:
+        """Los datos de la cuenta como se ven en pantalla, para la auditoría."""
+        faculties = FacultyRepository(self.db).get_many(account.faculty_ids)
+        programs = ProgramRepository(self.db).names(account.program_ids)
+        return {
+            "Usuario": account.username,
+            "Nombre": account.full_name,
+            "Correo": account.email,
+            "Rol": account.role_record.name if account.role_record else account.role,
+            "Facultades": [faculty.name for faculty in faculties],
+            "Programas": list(programs.values()),
+            "Activa": account.is_active,
+        }
+
+    def _diff(self, before: dict[str, object], account: Account) -> Detail | None:
+        after = self._snapshot(account)
+        return detail(changes({field: (before[field], after[field]) for field in before}))
+
+    def _commit(
+        self,
+        account: Account,
+        audit_action: str,
+        actor: Account,
+        audit_detail: Detail | None = None,
+    ) -> UserResponse:
+        """Guarda la cuenta y su acción en la auditoría, en la misma transacción."""
         account.updated_at = utcnow()
         try:
+            self.db.flush()
+            record_event(self.db, audit_action, actor, **_about(account), detail=audit_detail)
             self.db.commit()
         except IntegrityError:
             self.db.rollback()
             raise ConflictError("El nombre de usuario o correo ya está en uso.") from None
         self.db.refresh(account)
         return UserResponse.model_validate(account)
+
+
+def _about(account: Account) -> dict[str, object]:
+    return {
+        "target_type": "account",
+        "target_id": account.id,
+        "target_label": f"{account.username} ({account.full_name})",
+    }

@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from core.exceptions import ApplicationError
 from core.orm import utcnow
+from modules.audit.recorder import detail, info, record_event
 from modules.enrollment.dtos import (
     EnrollmentFiltersResponse,
     EnrollmentListResponse,
@@ -342,6 +343,18 @@ class EnrollmentService:
         db.flush()
         self._fill_document_types(db, records)
         corhuila_rows = refresh_corhuila_programs(db)
+        record_event(
+            db, "enrollment.import", account,
+            target_type="enrollment", target_id=upload.id, target_label=safe_filename,
+            detail=detail(facts=info({
+                "Periodo": period,
+                "Filas": upload.row_count,
+                "Estudiantes": upload.student_count,
+                "Rechazadas": upload.rejected_count,
+                "Repetidas": upload.duplicate_count,
+                "Reemplazó al anterior": previous is not None,
+            })),
+        )
         db.commit()
         if self.on_change is not None:
             self.on_change()

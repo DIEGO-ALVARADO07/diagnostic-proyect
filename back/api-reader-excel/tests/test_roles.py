@@ -26,13 +26,15 @@ class CatalogTests(unittest.TestCase):
         # La migración tiene su propia copia: si el catálogo cambia, hace
         # falta una migración nueva que lo lleve a las bases existentes.
         # 0015 y 0016 le dan Programas y Estudiantes al decano y al director de
-        # programa; 0018 agrega view_system y se lo da al superadmin.
+        # programa; 0018 y 0019 agregan view_system y view_audit y se los dan
+        # al superadmin.
         migration = load_migration("0014_roles_and_faculties.py")
         later = [load_migration("0015_scoped_programs.py"), load_migration("0016_scoped_students.py")]
-        metrics = load_migration("0018_service_metrics.py")
+        technical = [load_migration("0018_service_metrics.py"), load_migration("0019_audit_log.py")]
         seeded = {code: (name, description) for code, name, description in migration._PERMISSIONS}
-        code, name, description = metrics._PERMISSION
-        seeded[code] = (name, description)
+        for module in technical:
+            code, name, description = module._PERMISSION
+            seeded[code] = (name, description)
         self.assertEqual(
             seeded,
             {code.value: value for code, value in SYSTEM_PERMISSIONS.items()},
@@ -43,7 +45,7 @@ class CatalogTests(unittest.TestCase):
                     name, description, can_login,
                     set(granted)
                     | {m._PERMISSION for m in later if code in m._ROLES}
-                    | ({metrics._PERMISSION[0]} if code == "superadmin" else set()),
+                    | ({m._PERMISSION[0] for m in technical} if code == "superadmin" else set()),
                 )
                 for code, name, description, can_login, granted in migration._ROLES
             },
@@ -91,7 +93,8 @@ class RoleServiceTests(unittest.TestCase):
     def test_create_and_edit_a_role(self) -> None:
         view = self.permission(P.VIEW_RESULTS)
         created = self.service.create_role(
-            RoleCreateRequest(name="Coordinador de bienestar", permission_ids=[view.id])
+            RoleCreateRequest(name="Coordinador de bienestar", permission_ids=[view.id]),
+            self.superadmin,
         )
         self.assertEqual(created.code, "coordinador_de_bienestar")
         self.assertFalse(created.is_system)
@@ -99,26 +102,34 @@ class RoleServiceTests(unittest.TestCase):
 
         courses = self.permission(P.VIEW_COURSES)
         updated = self.service.update_role(
-            created.id, RoleUpdateRequest(name="Bienestar", permission_ids=[courses.id])
+            created.id,
+            RoleUpdateRequest(name="Bienestar", permission_ids=[courses.id]),
+            self.superadmin,
         )
         self.assertEqual(updated.name, "Bienestar")
         self.assertEqual(updated.code, "coordinador_de_bienestar")
         self.assertEqual(updated.permission_ids, [courses.id])
 
         with self.assertRaises(ConflictError):
-            self.service.create_role(RoleCreateRequest(name="Coordinador de bienestar"))
+            self.service.create_role(
+                RoleCreateRequest(name="Coordinador de bienestar"), self.superadmin
+            )
 
     def test_superadmin_role_is_protected(self) -> None:
         superadmin = self.role(R.SUPERADMIN)
         with self.assertRaises(ConflictError):
             self.service.deactivate_role(superadmin.id, self.superadmin)
         with self.assertRaises(InvalidDataError):
-            self.service.update_role(superadmin.id, RoleUpdateRequest(permission_ids=[]))
-        renamed = self.service.update_role(superadmin.id, RoleUpdateRequest(name="Administrador"))
+            self.service.update_role(
+                superadmin.id, RoleUpdateRequest(permission_ids=[]), self.superadmin
+            )
+        renamed = self.service.update_role(
+            superadmin.id, RoleUpdateRequest(name="Administrador"), self.superadmin
+        )
         self.assertEqual(renamed.name, "Administrador")
 
     def test_role_delete_is_two_steps_and_blocked_while_in_use(self) -> None:
-        created = self.service.create_role(RoleCreateRequest(name="Auditor"))
+        created = self.service.create_role(RoleCreateRequest(name="Auditor"), self.superadmin)
         make_account(self.db, "auditor", "auditor")
 
         with self.assertRaises(ConflictError):
@@ -129,9 +140,9 @@ class RoleServiceTests(unittest.TestCase):
             self.service.delete_role_permanently(created.id, self.superadmin)  # Con cuentas.
 
     def test_reactivate_and_delete_permanently(self) -> None:
-        created = self.service.create_role(RoleCreateRequest(name="Auditor"))
+        created = self.service.create_role(RoleCreateRequest(name="Auditor"), self.superadmin)
         self.service.deactivate_role(created.id, self.superadmin)
-        self.assertTrue(self.service.reactivate_role(created.id).is_active)
+        self.assertTrue(self.service.reactivate_role(created.id, self.superadmin).is_active)
 
         self.service.deactivate_role(created.id, self.superadmin)
         self.service.delete_role_permanently(created.id, self.superadmin)
@@ -151,26 +162,30 @@ class RoleServiceTests(unittest.TestCase):
         with self.assertRaises(ConflictError):
             self.service.deactivate_permission(upload.id, self.superadmin)
         renamed = self.service.update_permission(
-            upload.id, PermissionUpdateRequest(name="Cargar archivos")
+            upload.id, PermissionUpdateRequest(name="Cargar archivos"), self.superadmin
         )
         self.assertEqual((renamed.name, renamed.code), ("Cargar archivos", "upload_excel"))
 
     def test_custom_permission_lifecycle(self) -> None:
-        created = self.service.create_permission(PermissionCreateRequest(name="Ver reportes"))
+        created = self.service.create_permission(
+            PermissionCreateRequest(name="Ver reportes"), self.superadmin
+        )
         self.assertEqual(created.code, "ver_reportes")
         role = self.service.create_role(
-            RoleCreateRequest(name="Auditor", permission_ids=[created.id])
+            RoleCreateRequest(name="Auditor", permission_ids=[created.id]), self.superadmin
         )
 
         self.service.deactivate_permission(created.id, self.superadmin)
         with self.assertRaises(InvalidDataError):
             # Un permiso desactivado no se asigna.
-            self.service.update_role(role.id, RoleUpdateRequest(permission_ids=[created.id]))
+            self.service.update_role(
+                role.id, RoleUpdateRequest(permission_ids=[created.id]), self.superadmin
+            )
         with self.assertRaises(ConflictError):
             # Sigue asignado al rol.
             self.service.delete_permission_permanently(created.id, self.superadmin)
 
-        self.service.update_role(role.id, RoleUpdateRequest(permission_ids=[]))
+        self.service.update_role(role.id, RoleUpdateRequest(permission_ids=[]), self.superadmin)
         self.service.delete_permission_permanently(created.id, self.superadmin)
         self.assertIsNone(self.permission("ver_reportes"))
 

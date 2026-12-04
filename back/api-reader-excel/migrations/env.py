@@ -6,7 +6,7 @@ from modules.security.entities.access_token import AccessToken
 from modules.security.entities.account import Account, AccountFaculty, AccountProgram
 from modules.security.entities.role import Permission, Role, RolePermission
 from modules.faculties.entities import Faculty, FacultyProgram
-from modules.audit.entities import DeletionRecord
+from modules.audit.entities import AuditEvent, DeletionRecord
 from modules.excel.entities.academic import (
     AcademicProgram,
     AcademicProgramAlias,
@@ -39,6 +39,7 @@ _IMPORTED_MODELS = (
     Faculty,
     FacultyProgram,
     DeletionRecord,
+    AuditEvent,
     AcademicProgram,
     AcademicProgramAlias,
     AcademicResult,

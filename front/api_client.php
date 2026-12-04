@@ -75,6 +75,25 @@ function tienePermiso($codigos): bool {
 }
 
 /**
+ * IP y navegador de quien usa el front, para la auditoría de la API. La API ve
+ * siempre la IP de este servidor; solo les cree a estas cabeceras si la
+ * petición llega desde una dirección de confianza (TRUSTED_PROXIES).
+ */
+function cabecerasDeOrigen(): array {
+    $limpiar = static fn ($valor) => substr(preg_replace('/[\x00-\x1F\x7F]/', '', (string) $valor), 0, 255);
+    $cabeceras = [];
+    $ip = $limpiar($_SERVER['REMOTE_ADDR'] ?? '');
+    if ($ip !== '' && filter_var($ip, FILTER_VALIDATE_IP)) {
+        $cabeceras[] = 'X-Client-IP: ' . $ip;
+    }
+    $navegador = $limpiar($_SERVER['HTTP_USER_AGENT'] ?? '');
+    if ($navegador !== '') {
+        $cabeceras[] = 'X-Client-Agent: ' . $navegador;
+    }
+    return $cabeceras;
+}
+
+/**
  * Realiza peticiones HTTP (GET, POST, PUT, DELETE) a tu API Backend
  */
 function llamarBackend(string $metodo, string $endpoint, array $datos = [], bool $requiereAuth = true): array {
@@ -84,10 +103,10 @@ function llamarBackend(string $metodo, string $endpoint, array $datos = [], bool
         $url .= '?' . http_build_query($datos);
     }
 
-    $headers = [
+    $headers = array_merge([
         'Accept: application/json',
         'Content-Type: application/json'
-    ];
+    ], cabecerasDeOrigen());
 
     if ($requiereAuth && !empty($_SESSION['token'])) {
         $headers[] = 'Authorization: Bearer ' . $_SESSION['token'];
@@ -111,7 +130,7 @@ function llamarBackend(string $metodo, string $endpoint, array $datos = [], bool
  */
 function llamarBackendMultipart(string $endpoint, array $campos, array $archivo, bool $requiereAuth = true): array {
     $url = rtrim(API_BASE_URL, '/') . '/' . ltrim($endpoint, '/');
-    $headers = ['Accept: application/json'];
+    $headers = array_merge(['Accept: application/json'], cabecerasDeOrigen());
 
     if ($requiereAuth && !empty($_SESSION['token'])) {
         $headers[] = 'Authorization: Bearer ' . $_SESSION['token'];

@@ -273,6 +273,12 @@ $vistas = [
         'style' => ['shared/style.css', 'system/style.css'],
         'script' => 'partials/system/js/status.js',
     ],
+    'system_audit' => [
+        'title' => 'Auditoría',
+        'screen' => 'system/audit.php',
+        'style' => ['shared/style.css', 'system/style.css'],
+        'script' => 'partials/system/js/audit.js',
+    ],
     'student_trace' => [
         'title' => 'Por estudiante',
         'screen' => 'student_trace/screen.php',
@@ -409,12 +415,13 @@ $menuCompleto = [
         ],
     ],
     [
-        // Módulos técnicos (roles, paso 5): solo con view_system (el superadmin).
+        // Módulos técnicos (roles, paso 5): view_system y view_audit (el superadmin).
         'group' => 'Sistema',
         'icon' => '◎',
         'items' => [
             ['view' => 'system_usage', 'label' => 'Consumo de servicios', 'icon' => '▦', 'permission' => ['view_system']],
             ['view' => 'system_status', 'label' => 'Estado del sistema', 'icon' => '◉', 'permission' => ['view_system']],
+            ['view' => 'system_audit', 'label' => 'Auditoría', 'icon' => '≣', 'permission' => ['view_audit']],
         ],
     ],
     ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],

@@ -19,7 +19,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from core.exceptions import ApplicationError
-from modules.excel.entities.academic import AcademicProgram
+from modules.audit.recorder import changes, detail, info, record_event
+from modules.excel.entities.academic import AcademicProgram, AcademicStudent
 from modules.excel.services.dashboard_compare_service import DashboardCompareService
 from modules.excel.services.student_levels_service import StudentLevelsService
 from modules.excel.services.program_resolution import (
@@ -144,11 +145,25 @@ class DashboardService:
         account: Account,
     ) -> CorhuilaResolveResponse:
         """Programa manual de un estudiante "por revisar"; se guarda y se aplica."""
+        student = db.get(AcademicStudent, student_id)
+        before = student.assigned_program_id if student is not None else None
         try:
             changed = assign_student_program(db, student_id, program_id, account.id)
         except ProgramAssignmentError as error:
             db.rollback()
             raise ApplicationError(HTTPStatus.NOT_FOUND, str(error)) from None
+        name = " ".join(part for part in (student.first_name, student.last_name) if part)
+        record_event(
+            db, "import.assign_program", account,
+            target_type="student", target_id=student_id,
+            target_label=name or f"Estudiante {student_id}",
+            detail=detail(
+                changes({"Programa asignado": (
+                    _program_name(db, before), _program_name(db, program_id)
+                )}),
+                info({"Filas de CORHUILA que cambiaron": changed}),
+            ),
+        )
         db.commit()
         # Las filas de CORHUILA cambiaron de programa: los datasets en caché no.
         self.loader.cache.clear()
@@ -157,9 +172,13 @@ class DashboardService:
             without_program=len(students_without_program(db)),
         )
 
-    def resolve_corhuila(self, db: Session) -> CorhuilaResolveResponse:
+    def resolve_corhuila(self, db: Session, account: Account) -> CorhuilaResolveResponse:
         """Vuelve a cruzar todas las filas de CORHUILA con el histórico de ESE."""
         changed = refresh_corhuila_programs(db)
+        record_event(
+            db, "import.resolve_corhuila", account,
+            detail=detail(facts=info({"Filas que cambiaron de programa": changed})),
+        )
         db.commit()
         self.loader.cache.clear()
         return CorhuilaResolveResponse(
@@ -258,3 +277,10 @@ class DashboardService:
         account: Account | None = None,
     ) -> DashboardStudentResponse:
         return self.queries.get_student(db, import_id, document, account)
+
+
+def _program_name(db: Session, program_id: int | None) -> str | None:
+    if program_id is None:
+        return None
+    program = db.get(AcademicProgram, program_id)
+    return program.canonical_name if program is not None else f"Programa {program_id}"

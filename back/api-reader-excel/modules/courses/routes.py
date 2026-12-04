@@ -118,8 +118,8 @@ async def enroll_level_students(
     dependencies=_MANAGE,
 )
 async def remove_course_student(
-    db: DbSession, course_id: int, student_id: int
+    db: DbSession, account: CurrentAccount, course_id: int, student_id: int
 ) -> Response:
     """Saca a un estudiante del curso."""
-    await run_in_threadpool(course_service.remove_student, db, course_id, student_id)
+    await run_in_threadpool(course_service.remove_student, db, course_id, student_id, account)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

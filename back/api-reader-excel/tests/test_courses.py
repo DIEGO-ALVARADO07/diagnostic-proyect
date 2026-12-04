@@ -178,10 +178,10 @@ class CourseTests(unittest.TestCase):
         student = self.service.course_students(self.db, course.id).students[0]
         self.assertEqual(student.name, "NUEVA PERSONA")
 
-        self.service.remove_student(self.db, course.id, student.student_id)
+        self.service.remove_student(self.db, course.id, student.student_id, self.admin)
         self.assertEqual(self.service.course_students(self.db, course.id).students, [])
         with self.assertRaises(ApplicationError) as missing:
-            self.service.remove_student(self.db, course.id, student.student_id)
+            self.service.remove_student(self.db, course.id, student.student_id, self.admin)
         self.assertEqual(missing.exception.status_code, 404)
 
     def test_soft_delete_keeps_audit_and_restore_brings_it_back(self) -> None:
@@ -206,7 +206,7 @@ class CourseTests(unittest.TestCase):
         self.assertEqual(len(self.service.course_students(self.db, course.id).students), 1)
         for change in (
             lambda: self.service.enroll_level(self.db, course.id, self.admin),
-            lambda: self.service.remove_student(self.db, course.id, 1),
+            lambda: self.service.remove_student(self.db, course.id, 1, self.admin),
         ):
             with self.assertRaises(ApplicationError) as blocked:
                 change()

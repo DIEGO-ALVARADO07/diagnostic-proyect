@@ -39,6 +39,8 @@ class PermissionCode(StrEnum):
     MANAGE_FACULTIES = "manage_faculties"
     VIEW_SYSTEM = "view_system"
     """Módulos técnicos: consumo de los servicios y estado del sistema."""
+    VIEW_AUDIT = "view_audit"
+    """Módulo técnico: auditoría (quién hizo qué)."""
     READ_OWN_PROFILE = "read_own_profile"
     UPDATE_OWN_PROFILE = "update_own_profile"
 

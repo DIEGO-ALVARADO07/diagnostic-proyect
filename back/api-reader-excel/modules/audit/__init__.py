@@ -1,1 +1,1 @@
-"""Auditoría compartida: registro de eliminaciones permanentes."""
+"""Auditoría: quién hizo qué (``audit_log``) y las eliminaciones permanentes (``deletion_log``)."""

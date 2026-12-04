@@ -10,6 +10,8 @@ Reglas:
 - Eliminar permanentemente solo se puede sobre algo ya desactivado y que no
   esté en uso (un rol sin cuentas, un permiso sin roles). Queda en el
   registro de eliminaciones.
+- Cada cambio queda en la auditoría; al editar un rol, con los permisos que se
+  agregaron y quitaron.
 """
 
 import re
@@ -19,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from core.exceptions import ConflictError, InvalidDataError, NotFoundError
+from modules.audit.recorder import Detail, changes, detail, info, record_event
 from modules.audit.repository import record_permanent_deletion
 from modules.security.dtos.requests.roles import (
     PermissionCreateRequest,
@@ -60,7 +63,7 @@ class RoleService:
     def list_roles(self, active: bool) -> list[RoleResponse]:
         return [self._role_response(role) for role in self.roles.list(active)]
 
-    def create_role(self, payload: RoleCreateRequest) -> RoleResponse:
+    def create_role(self, payload: RoleCreateRequest, actor: Account) -> RoleResponse:
         code = code_from_name(payload.name, 30)
         if self.roles.get_by_code(code) is not None:
             raise ConflictError(f"Ya existe un rol con el código «{code}».")
@@ -73,10 +76,17 @@ class RoleService:
             permissions=self._active_permissions(payload.permission_ids),
         )
         self.roles.add(role)
-        self._commit()
+        self._commit("role.create", actor, role, detail(facts=info({
+            "Código": role.code,
+            "Descripción": role.description,
+            "Inicia sesión": role.can_login,
+            "Permisos": [permission.name for permission in role.permissions],
+        })))
         return self._role_response(role)
 
-    def update_role(self, role_id: int, payload: RoleUpdateRequest) -> RoleResponse:
+    def update_role(
+        self, role_id: int, payload: RoleUpdateRequest, actor: Account
+    ) -> RoleResponse:
         role = self._role(role_id)
         if role.is_superadmin and (
             payload.permission_ids is not None or payload.can_login is not None
@@ -84,6 +94,7 @@ class RoleService:
             raise InvalidDataError(
                 "El superadmin tiene todos los permisos y siempre inicia sesión."
             )
+        before = (role.name, role.description, role.can_login, {p.name for p in role.permissions})
         if payload.name is not None:
             role.name = payload.name
         if payload.description is not None:
@@ -92,7 +103,18 @@ class RoleService:
             role.can_login = payload.can_login
         if payload.permission_ids is not None:
             role.permissions = self._active_permissions(payload.permission_ids)
-        self._commit()
+        granted = {p.name for p in role.permissions}
+        self._commit("role.update", actor, role, detail(
+            changes({
+                "Nombre": (before[0], role.name),
+                "Descripción": (before[1], role.description),
+                "Inicia sesión": (before[2], role.can_login),
+            }),
+            info({
+                "Permisos agregados": sorted(granted - before[3]) or None,
+                "Permisos quitados": sorted(before[3] - granted) or None,
+            }),
+        ))
         return self._role_response(role)
 
     def deactivate_role(self, role_id: int, actor: Account) -> None:
@@ -103,14 +125,14 @@ class RoleService:
             raise ConflictError("El rol ya está desactivado.")
         # Sus cuentas dejan de poder entrar desde la siguiente petición.
         role.deactivate(actor.id)
-        self._commit()
+        self._commit("role.deactivate", actor, role)
 
-    def reactivate_role(self, role_id: int) -> RoleResponse:
+    def reactivate_role(self, role_id: int, actor: Account) -> RoleResponse:
         role = self._role(role_id)
         if role.is_active:
             raise ConflictError("El rol ya está activo.")
         role.reactivate()
-        self._commit()
+        self._commit("role.reactivate", actor, role)
         return self._role_response(role)
 
     def delete_role_permanently(self, role_id: int, actor: Account) -> None:
@@ -135,7 +157,9 @@ class RoleService:
             PermissionResponse.model_validate(p) for p in self.permissions.list(active)
         ]
 
-    def create_permission(self, payload: PermissionCreateRequest) -> PermissionResponse:
+    def create_permission(
+        self, payload: PermissionCreateRequest, actor: Account
+    ) -> PermissionResponse:
         code = code_from_name(payload.name, 50)
         if self.permissions.get_by_code(code) is not None:
             raise ConflictError(f"Ya existe un permiso con el código «{code}».")
@@ -143,18 +167,24 @@ class RoleService:
             code=code, name=payload.name, description=payload.description, is_system=False
         )
         self.permissions.add(permission)
-        self._commit()
+        self._commit("permission.create", actor, permission, detail(facts=info({
+            "Código": permission.code, "Descripción": permission.description,
+        })))
         return PermissionResponse.model_validate(permission)
 
     def update_permission(
-        self, permission_id: int, payload: PermissionUpdateRequest
+        self, permission_id: int, payload: PermissionUpdateRequest, actor: Account
     ) -> PermissionResponse:
         permission = self._permission(permission_id)
+        before = (permission.name, permission.description)
         if payload.name is not None:
             permission.name = payload.name
         if payload.description is not None:
             permission.description = payload.description or None
-        self._commit()
+        self._commit("permission.update", actor, permission, detail(changes({
+            "Nombre": (before[0], permission.name),
+            "Descripción": (before[1], permission.description),
+        })))
         return PermissionResponse.model_validate(permission)
 
     def deactivate_permission(self, permission_id: int, actor: Account) -> None:
@@ -164,14 +194,14 @@ class RoleService:
         if not permission.is_active:
             raise ConflictError("El permiso ya está desactivado.")
         permission.deactivate(actor.id)
-        self._commit()
+        self._commit("permission.deactivate", actor, permission)
 
-    def reactivate_permission(self, permission_id: int) -> PermissionResponse:
+    def reactivate_permission(self, permission_id: int, actor: Account) -> PermissionResponse:
         permission = self._permission(permission_id)
         if permission.is_active:
             raise ConflictError("El permiso ya está activo.")
         permission.reactivate()
-        self._commit()
+        self._commit("permission.reactivate", actor, permission)
         return PermissionResponse.model_validate(permission)
 
     def delete_permission_permanently(self, permission_id: int, actor: Account) -> None:
@@ -226,8 +256,24 @@ class RoleService:
             account_count=self.roles.count_accounts(role.code),
         )
 
-    def _commit(self) -> None:
+    def _commit(
+        self,
+        audit_action: str | None = None,
+        actor: Account | None = None,
+        target: Role | Permission | None = None,
+        audit_detail: Detail | None = None,
+    ) -> None:
+        """Guarda; con ``audit_action``, también la acción en la auditoría."""
         try:
+            if audit_action is not None and target is not None:
+                self.db.flush()
+                record_event(
+                    self.db, audit_action, actor,
+                    target_type="role" if isinstance(target, Role) else "permission",
+                    target_id=target.id,
+                    target_label=f"{target.name} ({target.code})",
+                    detail=audit_detail,
+                )
             self.db.commit()
         except IntegrityError:
             self.db.rollback()

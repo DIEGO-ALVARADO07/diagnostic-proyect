@@ -155,8 +155,8 @@ def deactivate_user(
 
 
 @router.post("/{user_id}/reactivate", response_model=UserResponse, dependencies=_ADMIN)
-def reactivate_user(user_id: int, db: DbSession) -> UserResponse:
-    return UserService(db).reactivate_user(user_id)
+def reactivate_user(user_id: int, account: CurrentAccount, db: DbSession) -> UserResponse:
+    return UserService(db).reactivate_user(user_id, account)
 
 
 @router.delete(

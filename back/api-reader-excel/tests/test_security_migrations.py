@@ -125,6 +125,7 @@ class SecurityMigrationTests(unittest.TestCase):
         students_migration = load_migration("0016_scoped_students.py")
         codes_migration = load_migration("0017_password_codes.py")
         metrics_migration = load_migration("0018_service_metrics.py")
+        audit_log_migration = load_migration("0019_audit_log.py")
 
         engine = create_engine("sqlite://")
         try:
@@ -149,7 +150,21 @@ class SecurityMigrationTests(unittest.TestCase):
                     students_migration.upgrade()
                     codes_migration.upgrade()
                     metrics_migration.upgrade()
+                    # Una eliminación anterior a la auditoría: 0019 la copia.
+                    connection.execute(sa_text(
+                        "INSERT INTO deletion_log (entity_type, entity_id, label,"
+                        " deleted_by_name, deleted_at)"
+                        " VALUES ('role', '7', 'Auditor (auditor)', 'Admin', '2026-12-01 10:00:00')"
+                    ))
+                    audit_log_migration.upgrade()
 
+                copied = connection.execute(sa_text(
+                    "SELECT action, module, target_label, actor_name FROM audit_log"
+                )).all()
+                self.assertEqual(
+                    [tuple(row) for row in copied],
+                    [("role.delete", "roles", "Auditor (auditor)", "Admin")],
+                )
                 granted = set(connection.execute(sa_text(
                     "SELECT r.code FROM role_permissions rp"
                     " JOIN roles r ON r.id = rp.role_id"
@@ -162,9 +177,15 @@ class SecurityMigrationTests(unittest.TestCase):
                     "SELECT r.code FROM role_permissions rp"
                     " JOIN roles r ON r.id = rp.role_id"
                     " JOIN permissions p ON p.id = rp.permission_id"
-                    " WHERE p.code = 'view_system'"
+                    " WHERE p.code IN ('view_system', 'view_audit')"
+                    " GROUP BY r.code HAVING COUNT(*) = 2"
                 )).scalars())
                 self.assertEqual(system_roles, {"superadmin"})
+                self.assertEqual(connection.execute(sa_text(
+                    "SELECT COUNT(*) FROM role_permissions rp"
+                    " JOIN permissions p ON p.id = rp.permission_id"
+                    " WHERE p.code = 'view_audit'"
+                )).scalar(), 1)
 
                 self.assertEqual(
                     set(inspect(connection).get_table_names()),
@@ -175,6 +196,11 @@ class SecurityMigrationTests(unittest.TestCase):
                 )
 
                 with Operations.context(context):
+                    audit_log_migration.downgrade()
+                    self.assertEqual(connection.execute(sa_text(
+                        "SELECT COUNT(*) FROM permissions WHERE code = 'view_audit'"
+                    )).scalar(), 0)
+                    self.assertNotIn("audit_log", inspect(connection).get_table_names())
                     metrics_migration.downgrade()
                     self.assertEqual(connection.execute(sa_text(
                         "SELECT COUNT(*) FROM permissions WHERE code = 'view_system'"

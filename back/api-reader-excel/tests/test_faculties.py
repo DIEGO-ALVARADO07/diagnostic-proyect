@@ -108,11 +108,14 @@ class FacultyServiceTests(unittest.TestCase):
         updated = self.service.update_faculty(
             faculty.id,
             FacultyUpdateRequest(name="Ingeniería", program_ids=[self.sistemas, self.ambiental]),
+            self.superadmin,
         )
         self.assertEqual(updated.name, "Ingeniería")
         self.assertEqual(len(updated.programs), 2)
 
-        trimmed = self.service.update_faculty(faculty.id, FacultyUpdateRequest(program_ids=[self.ambiental]))
+        trimmed = self.service.update_faculty(
+            faculty.id, FacultyUpdateRequest(program_ids=[self.ambiental]), self.superadmin
+        )
         self.assertEqual([p.id for p in trimmed.programs], [self.ambiental])
 
     def test_delete_is_two_steps_and_blocked_with_deans(self) -> None:
@@ -144,7 +147,7 @@ class FacultyServiceTests(unittest.TestCase):
         with self.assertRaises(ConflictError):
             self.service.deactivate_faculty(faculty.id, self.superadmin)
 
-        self.assertTrue(self.service.reactivate_faculty(faculty.id).is_active)
+        self.assertTrue(self.service.reactivate_faculty(faculty.id, self.superadmin).is_active)
 
 
 if __name__ == "__main__":

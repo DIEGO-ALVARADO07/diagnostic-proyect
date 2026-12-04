@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from core.exceptions import ApplicationError
 from core.orm import utcnow
+from modules.audit.recorder import detail, info, record_event
 from modules.courses.dtos import (
     CompetencyOptionResponse,
     CourseEnrollResponse,
@@ -179,6 +180,15 @@ class CourseService:
         )
         db.add(course)
         try:
+            db.flush()
+            record_event(
+                db, "course.create", account, **_about(course),
+                detail=detail(facts=info({
+                    "Nivel": level,
+                    "Materia": COURSE_COMPETENCIES[competency].label,
+                    "Metodología": clean_methodology,
+                })),
+            )
             db.commit()
         except IntegrityError as error:
             db.rollback()
@@ -196,6 +206,7 @@ class CourseService:
         if course.deleted_at is None:
             course.deleted_at = utcnow()
             course.deleted_by_user_id = account.id
+            record_event(db, "course.delete", account, **_about(course))
             db.commit()
         return self._course(
             course, self._enrollment_counts(db), self._user_names(db, [course])
@@ -210,6 +221,7 @@ class CourseService:
         course.deleted_by_user_id = None
         course.restored_at = utcnow()
         course.restored_by_user_id = account.id
+        record_event(db, "course.restore", account, **_about(course))
         db.commit()
         return self._course(
             course, self._enrollment_counts(db), self._user_names(db, [course])
@@ -292,6 +304,14 @@ class CourseService:
             )
             for student_id in new_ids
         )
+        record_event(
+            db, "course.enroll", account, **_about(course),
+            detail=detail(facts=info({
+                "Periodo": "Histórico" if period == ALL_PERIODS else period,
+                "Inscritos ahora": len(new_ids),
+                "Ya estaban inscritos": len(candidates) - len(new_ids),
+            })),
+        )
         db.commit()
         return CourseEnrollResponse(
             course=self._course(
@@ -303,7 +323,9 @@ class CourseService:
             level_students=len(candidates),
         )
 
-    def remove_student(self, db: Session, course_id: int, student_id: int) -> None:
+    def remove_student(
+        self, db: Session, course_id: int, student_id: int, account: Account
+    ) -> None:
         course = self._get_active(db, course_id)
         enrollment = db.scalar(
             select(CourseEnrollment).where(
@@ -316,6 +338,14 @@ class CourseService:
                 HTTPStatus.NOT_FOUND, "El estudiante no está inscrito en este curso."
             )
         db.delete(enrollment)
+        student = db.get(AcademicStudent, student_id)
+        name = " ".join(
+            part for part in (student.first_name, student.last_name) if part
+        ) if student is not None else ""
+        record_event(
+            db, "course.remove_student", account, **_about(course),
+            detail=detail(facts=info({"Estudiante": name or f"Estudiante {student_id}"})),
+        )
         db.commit()
 
     # --- Ayudas ----------------------------------------------------------------
@@ -405,3 +435,11 @@ class CourseService:
             restored_at=course.restored_at,
             restored_by=name_of(course.restored_by_user_id),
         )
+
+
+def _about(course: Course) -> dict[str, object]:
+    return {
+        "target_type": "course",
+        "target_id": course.id,
+        "target_label": f"{course.name} (Nivel {course.level})",
+    }

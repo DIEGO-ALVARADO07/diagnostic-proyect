@@ -44,9 +44,9 @@ def create_faculty(
 
 @router.patch("/{faculty_id}", response_model=FacultyResponse, dependencies=_MANAGE)
 def update_faculty(
-    faculty_id: int, payload: FacultyUpdateRequest, db: DbSession
+    faculty_id: int, payload: FacultyUpdateRequest, account: CurrentAccount, db: DbSession
 ) -> FacultyResponse:
-    return FacultyService(db).update_faculty(faculty_id, payload)
+    return FacultyService(db).update_faculty(faculty_id, payload, account)
 
 
 @router.delete(
@@ -57,8 +57,8 @@ def deactivate_faculty(faculty_id: int, account: CurrentAccount, db: DbSession) 
 
 
 @router.post("/{faculty_id}/reactivate", response_model=FacultyResponse, dependencies=_ADMIN)
-def reactivate_faculty(faculty_id: int, db: DbSession) -> FacultyResponse:
-    return FacultyService(db).reactivate_faculty(faculty_id)
+def reactivate_faculty(faculty_id: int, account: CurrentAccount, db: DbSession) -> FacultyResponse:
+    return FacultyService(db).reactivate_faculty(faculty_id, account)
 
 
 @router.delete(

@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     SMTP_FROM: str = "Diagnóstico académico <no-responder@diagnostico.local>"
     SMTP_OUTBOX_DIR: str | None = None
 
+    # Auditoría: direcciones desde las que la API cree X-Client-IP y
+    # X-Client-Agent (el front en PHP). Separadas por comas.
+    TRUSTED_PROXIES: str = "127.0.0.1,::1"
+
     # Descifrado automático de las credenciales
     @field_validator("DB_USER", "DB_PASSWORD", mode="before")
     @classmethod

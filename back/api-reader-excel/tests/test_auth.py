@@ -282,7 +282,7 @@ class UserServiceTests(_SecurityCase):
         self.assertEqual(self.rector.deactivated_by_user_id, self.superadmin.id)
         self.assertIn("rector", [u.username for u in self.service.list_inactive_users(0, 50)])
 
-        reactivated = self.service.reactivate_user(self.rector.id)
+        reactivated = self.service.reactivate_user(self.rector.id, self.superadmin)
         self.assertTrue(reactivated.is_active)
         self.assertIsNone(reactivated.deactivated_at)
 
@@ -292,7 +292,7 @@ class UserServiceTests(_SecurityCase):
             self.service.deactivate_user(self.superadmin.id, self.superadmin)
         other_admin = make_account(self.db, "admin2", R.SUPERADMIN)
         self.service.deactivate_user(self.superadmin.id, other_admin)
-        self.service.reactivate_user(self.superadmin.id)
+        self.service.reactivate_user(self.superadmin.id, self.superadmin)
         self.service.deactivate_user(other_admin.id, self.superadmin)
         with self.assertRaises(ConflictError):
             self.service.delete_user_permanently(other_admin.id, other_admin)

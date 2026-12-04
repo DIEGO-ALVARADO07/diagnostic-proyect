@@ -60,9 +60,11 @@ KEPT_TABLES = (
     "faculties",
     "deletion_log",
     "service_metrics",
+    "audit_log",
 )
 """Nunca se vacían: estado del dashboard, versión de las migraciones, roles y
-permisos, facultades, el registro de eliminaciones y el consumo de la API."""
+permisos, facultades, el registro de eliminaciones, el consumo de la API y la
+auditoría."""
 
 
 def tables_to_empty(include_users: bool) -> tuple[str, ...]:

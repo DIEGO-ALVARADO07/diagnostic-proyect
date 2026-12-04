@@ -413,9 +413,9 @@ async def assign_student_program(
     response_model=CorhuilaResolveResponse,
     dependencies=[Depends(require_permission(PermissionCode.MANAGE_CORHUILA_PROGRAMS))],
 )
-async def resolve_corhuila(db: DbSession) -> CorhuilaResolveResponse:
+async def resolve_corhuila(db: DbSession, account: CurrentAccount) -> CorhuilaResolveResponse:
     """Vuelve a cruzar las filas de CORHUILA con el histórico de ESE."""
-    return await run_in_threadpool(dashboard_service.resolve_corhuila, db)
+    return await run_in_threadpool(dashboard_service.resolve_corhuila, db, account)
 
 
 @router.get(

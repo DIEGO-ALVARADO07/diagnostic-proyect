@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from core.exceptions import ApplicationError
 from core.orm import utcnow
+from modules.audit.recorder import detail, info, record_event
 from modules.excel.dtos.requests.read_workbook import ReadWorkbookRequest
 from modules.excel.dtos.responses.dashboard import (
     DashboardImportListResponse,
@@ -160,24 +161,31 @@ class DashboardImportService:
                 self._import_corhuila(db, import_row, request.content, period)
             else:
                 self._import_ese(db, import_row, request.content, period)
+            record_event(
+                db, "import.upload", account, **_about(import_row),
+                detail=detail(facts=info({
+                    "Fuente": import_row.source,
+                    "Periodo": import_row.period,
+                    "Filas guardadas": import_row.inserted_count,
+                    "Filas rechazadas": import_row.rejected_count,
+                })),
+            )
             db.commit()
             # La importación puede renombrar programas compartidos con otras
             # importaciones (nombre visible), así que se descartan los datasets
             # en caché para que no muestren el nombre anterior.
             self.loader.cache.clear()
         except DashboardWorkbookError as error:
-            self._mark_failed(db, import_row.id, error)
+            self._mark_failed(db, import_row.id, error, account, str(error))
             raise ApplicationError(
                 HTTPStatus.UNPROCESSABLE_ENTITY, str(error)
             ) from None
         except (fastexcel.FastExcelError, ValueError) as error:
-            self._mark_failed(db, import_row.id, error)
-            raise ApplicationError(
-                HTTPStatus.UNPROCESSABLE_ENTITY,
-                "No se pudo leer el libro Excel o su estructura no es válida.",
-            ) from None
+            message = "No se pudo leer el libro Excel o su estructura no es válida."
+            self._mark_failed(db, import_row.id, error, account, message)
+            raise ApplicationError(HTTPStatus.UNPROCESSABLE_ENTITY, message) from None
         except Exception as error:
-            self._mark_failed(db, import_row.id, error)
+            self._mark_failed(db, import_row.id, error, account, "Error inesperado del servidor")
             raise
 
         return self.queries.import_response(db, import_row)
@@ -297,6 +305,12 @@ class DashboardImportService:
         self.persistence.clear_active_import(db, import_id)
         import_row.deleted_at = utcnow()
         import_row.deleted_by_user_id = account.id if account is not None else None
+        record_event(
+            db, "import.delete", account, **_about(import_row),
+            detail=detail(facts=info({
+                "Fuente": import_row.source, "Periodo": import_row.period,
+            })),
+        )
         db.commit()
         # Libera memoria; la visibilidad ya la garantiza la consulta con deleted_at.
         self.loader.evict(import_id)
@@ -345,6 +359,16 @@ class DashboardImportService:
         if activated and import_row.source == Source.ESE.value:
             # Vuelve el histórico de ESE: CORHUILA recupera su cruce de programas.
             refresh_corhuila_programs(db)
+        record_event(
+            db, "import.restore", account, **_about(import_row),
+            detail=detail(facts=info({
+                "Fuente": import_row.source,
+                "Periodo": import_row.period,
+                "Quedó como": "activa" if activated else (
+                    "fallida" if import_row.status == ImportStatus.FAILED else "histórica"
+                ),
+            })),
+        )
         db.commit()
         self.loader.cache.clear()
 
@@ -419,7 +443,10 @@ class DashboardImportService:
         }
 
     @staticmethod
-    def _mark_failed(db: Session, import_id: str, error: Exception) -> None:
+    def _mark_failed(
+        db: Session, import_id: str, error: Exception, account: Account, reason: str
+    ) -> None:
+        """Deja la importación como fallida y el intento en la auditoría."""
         db.rollback()
         import_row = db.get(ExcelImport, import_id)
         if import_row is None:
@@ -431,4 +458,20 @@ class DashboardImportService:
             "status": "failed",
             "error_type": type(error).__name__,
         }
+        record_event(
+            db, "import.upload", account, **_about(import_row), success=False,
+            detail=detail(facts=info({
+                "Fuente": import_row.source,
+                "Periodo": import_row.period,
+                "Motivo": reason[:300],
+            })),
+        )
         db.commit()
+
+
+def _about(import_row: ExcelImport) -> dict[str, object]:
+    return {
+        "target_type": "import",
+        "target_id": import_row.id,
+        "target_label": import_row.filename,
+    }

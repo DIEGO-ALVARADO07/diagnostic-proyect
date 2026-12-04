@@ -42,13 +42,17 @@ def list_inactive_roles(db: DbSession) -> list[RoleResponse]:
 @roles_router.post(
     "", response_model=RoleResponse, status_code=status.HTTP_201_CREATED, dependencies=_MANAGE
 )
-def create_role(payload: RoleCreateRequest, db: DbSession) -> RoleResponse:
-    return RoleService(db).create_role(payload)
+def create_role(
+    payload: RoleCreateRequest, account: CurrentAccount, db: DbSession
+) -> RoleResponse:
+    return RoleService(db).create_role(payload, account)
 
 
 @roles_router.patch("/{role_id}", response_model=RoleResponse, dependencies=_MANAGE)
-def update_role(role_id: int, payload: RoleUpdateRequest, db: DbSession) -> RoleResponse:
-    return RoleService(db).update_role(role_id, payload)
+def update_role(
+    role_id: int, payload: RoleUpdateRequest, account: CurrentAccount, db: DbSession
+) -> RoleResponse:
+    return RoleService(db).update_role(role_id, payload, account)
 
 
 @roles_router.delete(
@@ -60,8 +64,8 @@ def deactivate_role(role_id: int, account: CurrentAccount, db: DbSession) -> Non
 
 
 @roles_router.post("/{role_id}/reactivate", response_model=RoleResponse, dependencies=_ADMIN)
-def reactivate_role(role_id: int, db: DbSession) -> RoleResponse:
-    return RoleService(db).reactivate_role(role_id)
+def reactivate_role(role_id: int, account: CurrentAccount, db: DbSession) -> RoleResponse:
+    return RoleService(db).reactivate_role(role_id, account)
 
 
 @roles_router.delete(
@@ -89,17 +93,19 @@ def list_inactive_permissions(db: DbSession) -> list[PermissionResponse]:
     status_code=status.HTTP_201_CREATED,
     dependencies=_MANAGE,
 )
-def create_permission(payload: PermissionCreateRequest, db: DbSession) -> PermissionResponse:
-    return RoleService(db).create_permission(payload)
+def create_permission(
+    payload: PermissionCreateRequest, account: CurrentAccount, db: DbSession
+) -> PermissionResponse:
+    return RoleService(db).create_permission(payload, account)
 
 
 @permissions_router.patch(
     "/{permission_id}", response_model=PermissionResponse, dependencies=_MANAGE
 )
 def update_permission(
-    permission_id: int, payload: PermissionUpdateRequest, db: DbSession
+    permission_id: int, payload: PermissionUpdateRequest, account: CurrentAccount, db: DbSession
 ) -> PermissionResponse:
-    return RoleService(db).update_permission(permission_id, payload)
+    return RoleService(db).update_permission(permission_id, payload, account)
 
 
 @permissions_router.delete(
@@ -112,8 +118,10 @@ def deactivate_permission(permission_id: int, account: CurrentAccount, db: DbSes
 @permissions_router.post(
     "/{permission_id}/reactivate", response_model=PermissionResponse, dependencies=_ADMIN
 )
-def reactivate_permission(permission_id: int, db: DbSession) -> PermissionResponse:
-    return RoleService(db).reactivate_permission(permission_id)
+def reactivate_permission(
+    permission_id: int, account: CurrentAccount, db: DbSession
+) -> PermissionResponse:
+    return RoleService(db).reactivate_permission(permission_id, account)
 
 
 @permissions_router.delete(

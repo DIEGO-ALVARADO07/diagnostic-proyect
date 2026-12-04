@@ -17,7 +17,9 @@ que le llegó):
    cambia la contraseña, gasta el código y cierra todas las sesiones de la
    cuenta.
 
-Solo se guarda el hash del código (SHA-256 con el id de la cuenta).
+Solo se guarda el hash del código (SHA-256 con el id de la cuenta). La
+auditoría anota cada código enviado, cada código errado o vencido, el correo
+no registrado y cada cambio de contraseña; nunca el código ni la contraseña.
 """
 
 import secrets
@@ -30,6 +32,7 @@ from sqlalchemy.orm import Session
 from core.exceptions import ForbiddenError, InvalidDataError, NotFoundError
 from core.mailer import mask_email, send_email
 from core.orm import utcnow
+from modules.audit.recorder import detail, info, record_event
 from modules.security.dependencies import can_log_in
 from modules.security.entities import Account, PasswordCode
 from modules.security.repositories.account_repository import AccountRepository
@@ -57,6 +60,14 @@ def _normalize(email: str) -> str:
     return email.strip().casefold()
 
 
+def _about(account: Account) -> dict[str, object]:
+    return {
+        "target_type": "account",
+        "target_id": account.id,
+        "target_label": f"{account.username} ({account.full_name})",
+    }
+
+
 class PasswordCodeService:
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -66,23 +77,34 @@ class PasswordCodeService:
     def request_code(self, email: str) -> str:
         account = self._account(email)
         if account is None:
+            record_event(
+                self.db,
+                "password.code_request",
+                success=False,
+                detail=detail(facts=info({
+                    "Correo escrito": _normalize(email)[:120],
+                    "Motivo": "No hay una cuenta activa con ese correo",
+                })),
+            )
+            self.db.commit()
             raise NotFoundError(UNKNOWN_EMAIL)
-        template = SENT_CODE if self._send(account) else RECENT_CODE
+        sent = self._send(account, account, "password.code_request")
+        template = SENT_CODE if sent else RECENT_CODE
         return template.format(email=mask_email(account.email))
 
     # --- El superadmin, para otra cuenta --------------------------------------
 
     def request_code_for(self, user_id: int, actor: Account) -> str:
         account = self._target(user_id, actor)
-        if not self._send(account):
+        if not self._send(account, actor, "password.code_request_for"):
             return f"Ya se envió un código a {mask_email(account.email)} hace menos de un minuto. Pídele a la persona que te lo dicte."
         return f"Enviamos un código a {mask_email(account.email)}. Pídele a la persona que te lo dicte."
 
     def verify_code_for(self, user_id: int, code: str, actor: Account) -> None:
-        self.verify_code(self._target(user_id, actor).email, code)
+        self.verify_code(self._target(user_id, actor).email, code, actor)
 
     def reset_password_for(self, user_id: int, code: str, password: str, actor: Account) -> None:
-        self.reset_password(self._target(user_id, actor).email, code, password)
+        self.reset_password(self._target(user_id, actor).email, code, password, actor)
 
     def _target(self, user_id: int, actor: Account) -> Account:
         if user_id == actor.id:
@@ -94,7 +116,7 @@ class PasswordCodeService:
 
     # --- Envío ------------------------------------------------------------------
 
-    def _send(self, account: Account) -> bool:
+    def _send(self, account: Account, actor: Account, audit_action: str) -> bool:
         """Envía un código nuevo; ``False`` si ya se envió uno hace menos de un minuto."""
         now = utcnow()
         latest = self._latest(account.id)
@@ -121,19 +143,29 @@ class PasswordCodeService:
             "Si no lo pediste, ignora este correo: tu contraseña no cambia.\n"
             "Si el administrador te lo pide para cambiar tu contraseña, díctaselo solo a él.\n",
         )
+        record_event(
+            self.db, audit_action, actor, **_about(account),
+            detail=detail(facts=info({"Enviado a": mask_email(account.email)})),
+        )
         self.db.commit()
         return True
 
-    def verify_code(self, email: str, code: str) -> None:
-        self._check(email, code)
+    def verify_code(self, email: str, code: str, actor: Account | None = None) -> None:
+        self._check(email, code, actor)
         self.db.commit()
 
-    def reset_password(self, email: str, code: str, password: str) -> None:
-        account, entry = self._check(email, code)
+    def reset_password(
+        self, email: str, code: str, password: str, actor: Account | None = None
+    ) -> None:
+        account, entry = self._check(email, code, actor)
         account.password_hash = hash_password(password)
         account.updated_at = utcnow()
         entry.used_at = utcnow()
         self.tokens.revoke_for_user(account.id)
+        if actor is None:
+            record_event(self.db, "password.change", account, **_about(account))
+        else:
+            record_event(self.db, "password.change_for", actor, **_about(account))
         self.db.commit()
 
     # --- Apoyo ------------------------------------------------------------
@@ -157,20 +189,39 @@ class PasswordCodeService:
             )
         ))
 
-    def _check(self, email: str, code: str) -> tuple[Account, PasswordCode]:
-        """La cuenta y su código vigente; si el código no coincide, suma un intento."""
+    def _check(
+        self, email: str, code: str, actor: Account | None = None
+    ) -> tuple[Account, PasswordCode]:
+        """La cuenta y su código vigente; si el código no coincide, suma un intento.
+
+        ``actor`` es el superadmin cuando cambia la contraseña de otra cuenta.
+        """
         account = self._account(email)
         entry = self._latest(account.id) if account is not None else None
         now = utcnow()
-        if (
-            entry is None
-            or entry.used_at is not None
-            or entry.expires_at <= now
-            or entry.attempts >= MAX_ATTEMPTS
-        ):
-            raise InvalidDataError(INVALID_CODE)
-        if not secrets.compare_digest(entry.code_hash, _hash(account.id, code.strip())):
+        if account is None:
+            reason = "No hay una cuenta activa con ese correo"
+        elif entry is None or entry.used_at is not None:
+            reason = "No hay un código pendiente"
+        elif entry.expires_at <= now:
+            reason = "El código venció"
+        elif entry.attempts >= MAX_ATTEMPTS:
+            reason = f"Se agotaron los {MAX_ATTEMPTS} intentos"
+        elif not secrets.compare_digest(entry.code_hash, _hash(account.id, code.strip())):
             entry.attempts += 1
-            self.db.commit()
-            raise InvalidDataError(INVALID_CODE)
-        return account, entry
+            reason = f"Código incorrecto (intento {entry.attempts} de {MAX_ATTEMPTS})"
+        else:
+            return account, entry
+        record_event(
+            self.db,
+            "password.code_check",
+            actor or account,
+            **(_about(account) if account is not None else {}),
+            success=False,
+            detail=detail(facts=info({
+                "Correo escrito": None if account is not None else _normalize(email)[:120],
+                "Motivo": reason,
+            })),
+        )
+        self.db.commit()
+        raise InvalidDataError(INVALID_CODE)

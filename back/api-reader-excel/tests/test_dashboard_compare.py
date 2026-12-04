@@ -347,7 +347,7 @@ class CompareDashboardTests(unittest.TestCase):
         self.assertEqual(
             [p.name.upper() for p in catalog.programs], ["PROGRAMA A", "PROGRAMA B"]
         )
-        result = self.service.resolve_corhuila(self.db)
+        result = self.service.resolve_corhuila(self.db, self.admin)
         self.assertEqual((result.changed_rows, result.without_program), (0, 2))
 
 

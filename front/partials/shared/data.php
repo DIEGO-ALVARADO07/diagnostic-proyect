@@ -116,6 +116,8 @@ const DASHBOARD_PERMISSIONS = [
     'student' => ['view_results'],
     'system_usage' => ['view_system'],
     'system_status' => ['view_system'],
+    'system_audit' => ['view_audit'],
+    'system_audit_summary' => ['view_audit'],
 ];
 $required = DASHBOARD_PERMISSIONS[$resource] ?? null;
 if ($required !== null && !($required === 'superadmin' ? esSuperadmin() : tienePermiso($required))) {
@@ -455,6 +457,39 @@ if ($resource === 'active') {
     // Sistema → Estado del sistema (en vivo).
     $endpoint = 'system/status';
     $params = [];
+} elseif ($resource === 'system_audit_summary') {
+    // Sistema → Auditoría: recuadros, intentos seguidos y opciones de filtros.
+    $endpoint = 'audit/summary';
+    $params = [];
+} elseif ($resource === 'system_audit') {
+    // Sistema → Auditoría: acciones con filtros, de 50 en 50.
+    $params = ['limit' => 50];
+    $checks = [
+        'since' => '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/',
+        'until' => '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/',
+        'actor' => '/^([1-9][0-9]{0,9}|none)$/',
+        'module' => '/^[a-z_]{1,20}$/',
+        'audit_action' => '/^[a-z_]{1,20}\.[a-z_]{1,30}$/',
+        'offset' => '/^[0-9]{1,7}$/',
+    ];
+    foreach ($checks as $name => $pattern) {
+        $value = $_GET[$name] ?? '';
+        if ($value === '') {
+            continue;
+        }
+        if (!is_string($value) || !preg_match($pattern, $value)) {
+            dashboardJson(422, ['detail' => 'Algún filtro de la auditoría no es válido.']);
+        }
+        $params[$name === 'audit_action' ? 'action' : $name] = $value;
+    }
+    if (($_GET['failed_only'] ?? '') === '1') {
+        $params['failed_only'] = 'true';
+    }
+    $text = trim((string) ($_GET['q'] ?? ''));
+    if ($text !== '') {
+        $params['q'] = function_exists('mb_substr') ? mb_substr($text, 0, 100, 'UTF-8') : substr($text, 0, 100);
+    }
+    $endpoint = 'audit';
 } elseif ($resource === 'catalog') {
     $endpoint = 'excel/dashboard/catalog/programs';
     $params = [];

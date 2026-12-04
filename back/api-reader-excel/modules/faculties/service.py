@@ -7,12 +7,15 @@ Reglas:
 - Eliminar permanentemente solo se puede sobre una facultad desactivada y sin
   decanos vinculados. Sus programas quedan sin facultad. Queda en el registro
   de eliminaciones.
+- Cada cambio queda en la auditoría; al editar, con los programas que se
+  agregaron y quitaron.
 """
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from core.exceptions import ConflictError, InvalidDataError, NotFoundError
+from modules.audit.recorder import Detail, changes, detail, info, record_event
 from modules.audit.repository import record_permanent_deletion
 from modules.faculties.dtos import (
     FacultyCreateRequest,
@@ -42,18 +45,35 @@ class FacultyService:
         faculty = Faculty(name=payload.name, created_by_user_id=actor.id)
         faculty.set_programs(payload.program_ids)
         self.faculties.add(faculty)
-        self._commit()
+        self._commit("faculty.create", actor, faculty, detail(facts=info({
+            "Programas": list(self.programs.names(faculty.program_ids).values()),
+        })))
         return self._response(faculty)
 
-    def update_faculty(self, faculty_id: int, payload: FacultyUpdateRequest) -> FacultyResponse:
+    def update_faculty(
+        self, faculty_id: int, payload: FacultyUpdateRequest, actor: Account
+    ) -> FacultyResponse:
         faculty = self._faculty(faculty_id)
+        before_name, before_programs = faculty.name, set(faculty.program_ids)
         if payload.name is not None:
             self._check_name(payload.name, faculty.id)
             faculty.name = payload.name
         if payload.program_ids is not None:
             self._check_programs(payload.program_ids, faculty.id)
             faculty.set_programs(payload.program_ids)
-        self._commit()
+        after_programs = set(faculty.program_ids)
+        names = self.programs.names(list(before_programs | after_programs))
+        self._commit("faculty.update", actor, faculty, detail(
+            changes({"Nombre": (before_name, faculty.name)}),
+            info({
+                "Programas agregados": sorted(
+                    names.get(i, str(i)) for i in after_programs - before_programs
+                ) or None,
+                "Programas quitados": sorted(
+                    names.get(i, str(i)) for i in before_programs - after_programs
+                ) or None,
+            }),
+        ))
         return self._response(faculty)
 
     def deactivate_faculty(self, faculty_id: int, actor: Account) -> None:
@@ -61,14 +81,14 @@ class FacultyService:
         if not faculty.is_active:
             raise ConflictError("La facultad ya está desactivada.")
         faculty.deactivate(actor.id)
-        self._commit()
+        self._commit("faculty.deactivate", actor, faculty)
 
-    def reactivate_faculty(self, faculty_id: int) -> FacultyResponse:
+    def reactivate_faculty(self, faculty_id: int, actor: Account) -> FacultyResponse:
         faculty = self._faculty(faculty_id)
         if faculty.is_active:
             raise ConflictError("La facultad ya está activa.")
         faculty.reactivate()
-        self._commit()
+        self._commit("faculty.reactivate", actor, faculty)
         return self._response(faculty)
 
     def delete_faculty_permanently(self, faculty_id: int, actor: Account) -> None:
@@ -122,8 +142,22 @@ class FacultyService:
             account_count=self.faculties.count_accounts(faculty.id),
         )
 
-    def _commit(self) -> None:
+    def _commit(
+        self,
+        audit_action: str | None = None,
+        actor: Account | None = None,
+        faculty: Faculty | None = None,
+        audit_detail: Detail | None = None,
+    ) -> None:
+        """Guarda; con ``audit_action``, también la acción en la auditoría."""
         try:
+            if audit_action is not None and faculty is not None:
+                self.db.flush()
+                record_event(
+                    self.db, audit_action, actor,
+                    target_type="faculty", target_id=faculty.id, target_label=faculty.name,
+                    detail=audit_detail,
+                )
             self.db.commit()
         except IntegrityError:
             self.db.rollback()

@@ -55,3 +55,33 @@
     .system-columns { grid-template-columns: 1fr; }
     .system-filter-controls { grid-template-columns: 1fr; }
 }
+
+/* Auditoría (roles, paso 5b). */
+.system-sr-only { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+.system-filter-actions { display: flex; gap: 6px; }
+.audit-filter-controls { align-items: end; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.audit-filter-controls input[type="date"] { min-height: 34px; }
+.audit-check { align-items: center; color: #526779; display: flex; font-size: 11px; font-weight: 700; gap: 6px; min-height: 34px; }
+.audit-table th { position: relative; }
+.audit-table td { font-size: 11px; }
+.audit-table .audit-when { color: #526779; white-space: nowrap; }
+.audit-table small { color: #81909c; display: block; font-size: 9.5px; margin-top: 3px; }
+.audit-table .audit-target { max-width: 260px; min-width: 140px; overflow-wrap: anywhere; }
+.audit-table .audit-from { white-space: nowrap; }
+.audit-row-failed { background: #fff7f4; }
+.audit-toggle { background: transparent; border: 1px solid #d6e1dc; border-radius: 8px; color: #2f7d5b; cursor: pointer; font-size: 10px; font-weight: 700; padding: 4px 8px; white-space: nowrap; }
+.audit-toggle:hover { background: #eef8f2; }
+.audit-detail td { background: #f8fbf9; padding: 10px 14px 14px; }
+.audit-detail-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.audit-detail-grid > div { min-width: 0; }
+.audit-detail h4 { color: #25404f; font-size: 11px; margin: 0 0 6px; }
+.audit-changes { border-collapse: collapse; min-width: 0; width: 100%; }
+.audit-changes th, .audit-changes td { border-bottom: 1px solid #e6eeea; font-size: 10.5px; padding: 5px 6px; text-align: left; vertical-align: top; }
+.audit-changes th { color: #6f808c; font-weight: 700; }
+.audit-before { color: #b4422b; }
+.audit-after { color: #2f7d5b; font-weight: 600; }
+.audit-agent { color: #81909c; font-size: 9.5px; margin-top: 6px; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+    .audit-filter-controls { grid-template-columns: 1fr; }
+}
