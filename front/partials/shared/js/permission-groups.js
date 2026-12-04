@@ -6,7 +6,7 @@ const GROUPS = [
     ['Cursos', ['manage_courses']],
     ['Archivos y datos', ['upload_excel', 'manage_corhuila_programs', 'manage_imports', 'manage_enrollment']],
     ['Usuarios', ['read_users', 'update_users', 'create_users', 'delete_users']],
-    ['Administración', ['manage_roles', 'manage_faculties']],
+    ['Administración', ['manage_roles', 'manage_faculties', 'view_system']],
     ['Perfil propio', ['read_own_profile', 'update_own_profile']]
 ];
 const OWN = 'Permisos propios';

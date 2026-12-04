@@ -26,6 +26,7 @@ from migrations.runner import DatabaseMigrationService
 from modules.courses.entities import Course, CourseEnrollment  # noqa: F401 (registra tablas)
 from modules.enrollment.entities import EnrollmentRecord, EnrollmentUpload  # noqa: F401 (registra tablas)
 from modules.security.entities import AccessToken, Account  # noqa: F401 (registra tablas)
+from modules.system.entities import ServiceMetric  # noqa: F401 (registra tablas)
 
 _ACADEMIC_MODELS = (
     AcademicProgram,
@@ -123,6 +124,7 @@ class SecurityMigrationTests(unittest.TestCase):
         scoped_migration = load_migration("0015_scoped_programs.py")
         students_migration = load_migration("0016_scoped_students.py")
         codes_migration = load_migration("0017_password_codes.py")
+        metrics_migration = load_migration("0018_service_metrics.py")
 
         engine = create_engine("sqlite://")
         try:
@@ -146,6 +148,7 @@ class SecurityMigrationTests(unittest.TestCase):
                     scoped_migration.upgrade()
                     students_migration.upgrade()
                     codes_migration.upgrade()
+                    metrics_migration.upgrade()
 
                 granted = set(connection.execute(sa_text(
                     "SELECT r.code FROM role_permissions rp"
@@ -155,6 +158,13 @@ class SecurityMigrationTests(unittest.TestCase):
                     " GROUP BY r.code HAVING COUNT(*) = 2"
                 )).scalars())
                 self.assertTrue({"decano", "director_programa"} <= granted)
+                system_roles = set(connection.execute(sa_text(
+                    "SELECT r.code FROM role_permissions rp"
+                    " JOIN roles r ON r.id = rp.role_id"
+                    " JOIN permissions p ON p.id = rp.permission_id"
+                    " WHERE p.code = 'view_system'"
+                )).scalars())
+                self.assertEqual(system_roles, {"superadmin"})
 
                 self.assertEqual(
                     set(inspect(connection).get_table_names()),
@@ -165,6 +175,10 @@ class SecurityMigrationTests(unittest.TestCase):
                 )
 
                 with Operations.context(context):
+                    metrics_migration.downgrade()
+                    self.assertEqual(connection.execute(sa_text(
+                        "SELECT COUNT(*) FROM permissions WHERE code = 'view_system'"
+                    )).scalar(), 0)
                     codes_migration.downgrade()
                     students_migration.downgrade()
                     scoped_migration.downgrade()

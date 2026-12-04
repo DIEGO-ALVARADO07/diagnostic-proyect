@@ -261,6 +261,18 @@ $vistas = [
         'style' => ['shared/style.css', 'programs/style.css'],
         'script' => 'partials/programs/js/main.js',
     ],
+    'system_usage' => [
+        'title' => 'Consumo de servicios',
+        'screen' => 'system/usage.php',
+        'style' => ['shared/style.css', 'system/style.css'],
+        'script' => 'partials/system/js/usage.js',
+    ],
+    'system_status' => [
+        'title' => 'Estado del sistema',
+        'screen' => 'system/status.php',
+        'style' => ['shared/style.css', 'system/style.css'],
+        'script' => 'partials/system/js/status.js',
+    ],
     'student_trace' => [
         'title' => 'Por estudiante',
         'screen' => 'student_trace/screen.php',
@@ -394,6 +406,15 @@ $menuCompleto = [
             ['view' => 'roles', 'label' => 'Roles', 'icon' => '◇', 'superadmin' => true],
             ['view' => 'permissions', 'label' => 'Permisos', 'icon' => '✓', 'superadmin' => true],
             ['view' => 'faculties', 'label' => 'Facultades', 'icon' => '▣', 'superadmin' => true],
+        ],
+    ],
+    [
+        // Módulos técnicos (roles, paso 5): solo con view_system (el superadmin).
+        'group' => 'Sistema',
+        'icon' => '◎',
+        'items' => [
+            ['view' => 'system_usage', 'label' => 'Consumo de servicios', 'icon' => '▦', 'permission' => ['view_system']],
+            ['view' => 'system_status', 'label' => 'Estado del sistema', 'icon' => '◉', 'permission' => ['view_system']],
         ],
     ],
     ['view' => 'profile', 'label' => 'Mi perfil', 'icon' => '○'],

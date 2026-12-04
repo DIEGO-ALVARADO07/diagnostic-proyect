@@ -25,18 +25,25 @@ class CatalogTests(unittest.TestCase):
     def test_migration_seeds_the_same_catalog(self) -> None:
         # La migración tiene su propia copia: si el catálogo cambia, hace
         # falta una migración nueva que lo lleve a las bases existentes.
-        # 0015 y 0016 le dan Programas y Estudiantes al decano y al director de programa.
+        # 0015 y 0016 le dan Programas y Estudiantes al decano y al director de
+        # programa; 0018 agrega view_system y se lo da al superadmin.
         migration = load_migration("0014_roles_and_faculties.py")
         later = [load_migration("0015_scoped_programs.py"), load_migration("0016_scoped_students.py")]
+        metrics = load_migration("0018_service_metrics.py")
+        seeded = {code: (name, description) for code, name, description in migration._PERMISSIONS}
+        code, name, description = metrics._PERMISSION
+        seeded[code] = (name, description)
         self.assertEqual(
-            {code: (name, description) for code, name, description in migration._PERMISSIONS},
+            seeded,
             {code.value: value for code, value in SYSTEM_PERMISSIONS.items()},
         )
         self.assertEqual(
             {
                 code: (
                     name, description, can_login,
-                    set(granted) | {m._PERMISSION for m in later if code in m._ROLES},
+                    set(granted)
+                    | {m._PERMISSION for m in later if code in m._ROLES}
+                    | ({metrics._PERMISSION[0]} if code == "superadmin" else set()),
                 )
                 for code, name, description, can_login, granted in migration._ROLES
             },

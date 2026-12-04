@@ -14,6 +14,7 @@ from core.exceptions import (
     NotFoundError,
 )
 from core.logging_config import configure_logging
+from modules.system.middleware import MetricsMiddleware
 
 # Código HTTP de cada error del dominio. Los servicios no conocen HTTP: esta
 # tabla es el único lugar donde se decide.
@@ -42,6 +43,8 @@ def create_app() -> FastAPI:
         version="1.0.0",
     )
     application.include_router(router)
+    # Mide cada petición para el módulo Sistema → Consumo de servicios.
+    application.add_middleware(MetricsMiddleware)
 
     @application.exception_handler(DomainError)
     async def handle_domain_error(

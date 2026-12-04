@@ -114,6 +114,8 @@ const DASHBOARD_PERMISSIONS = [
     'overview' => ['view_results'],
     'program' => ['view_results'],
     'student' => ['view_results'],
+    'system_usage' => ['view_system'],
+    'system_status' => ['view_system'],
 ];
 $required = DASHBOARD_PERMISSIONS[$resource] ?? null;
 if ($required !== null && !($required === 'superadmin' ? esSuperadmin() : tienePermiso($required))) {
@@ -440,6 +442,18 @@ if ($resource === 'active') {
         dashboardJson(422, ['detail' => 'El curso seleccionado no es válido.']);
     }
     $endpoint = 'courses/' . $courseId . '/students';
+    $params = [];
+} elseif ($resource === 'system_usage') {
+    // Sistema → Consumo de servicios: 24 horas, 7, 30 o 90 días.
+    $range = $_GET['range'] ?? '24h';
+    if (!in_array($range, ['24h', '7d', '30d', '90d'], true)) {
+        dashboardJson(422, ['detail' => 'El rango de tiempo no es válido.']);
+    }
+    $endpoint = 'system/usage';
+    $params = ['range' => $range];
+} elseif ($resource === 'system_status') {
+    // Sistema → Estado del sistema (en vivo).
+    $endpoint = 'system/status';
     $params = [];
 } elseif ($resource === 'catalog') {
     $endpoint = 'excel/dashboard/catalog/programs';

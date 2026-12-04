@@ -11,6 +11,7 @@ varios procesos de Uvicorn con cachés independientes, una importación
 desactivada deja de servirse en todos ellos.
 """
 
+import weakref
 from collections import OrderedDict
 from threading import Lock
 
@@ -18,6 +19,8 @@ from modules.excel.entities.dashboard import DashboardDataset
 
 # Importación activa + un par de históricas consultadas por el superadmin.
 DEFAULT_MAX_ENTRIES = 3
+
+_LIVE_CACHES: "weakref.WeakSet[DashboardDatasetCache]" = weakref.WeakSet()
 
 
 class DashboardDatasetCache:
@@ -29,6 +32,9 @@ class DashboardDatasetCache:
         self._max_entries = max_entries
         self._entries: OrderedDict[str, DashboardDataset] = OrderedDict()
         self._lock = Lock()
+        self.hits = 0
+        self.misses = 0
+        _LIVE_CACHES.add(self)
 
     @property
     def max_entries(self) -> int:
@@ -39,6 +45,9 @@ class DashboardDatasetCache:
             dataset = self._entries.get(import_id)
             if dataset is not None:
                 self._entries.move_to_end(import_id)
+                self.hits += 1
+            else:
+                self.misses += 1
             return dataset
 
     def put(self, dataset: DashboardDataset) -> None:
@@ -65,3 +74,15 @@ class DashboardDatasetCache:
     def __len__(self) -> int:
         with self._lock:
             return len(self._entries)
+
+
+def cache_stats() -> dict[str, int]:
+    """Entradas, capacidad, aciertos y fallos de las cachés de este proceso
+    (Sistema → Estado del sistema)."""
+    caches = list(_LIVE_CACHES)
+    return {
+        "entries": sum(len(cache) for cache in caches),
+        "max_entries": sum(cache.max_entries for cache in caches),
+        "hits": sum(cache.hits for cache in caches),
+        "misses": sum(cache.misses for cache in caches),
+    }

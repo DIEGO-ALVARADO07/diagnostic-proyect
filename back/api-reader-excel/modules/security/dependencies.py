@@ -8,7 +8,7 @@ cuentas) usa ``require_superadmin``: no se puede delegar desde la interfaz.
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from core.db_session import DbSession
@@ -53,10 +53,12 @@ def can_log_in(account: Account) -> bool:
     return account.is_active and role is not None and role.is_active and role.can_login
 
 
-def get_current_account(token: CurrentToken, db: DbSession) -> Account:
+def get_current_account(token: CurrentToken, db: DbSession, request: Request) -> Account:
     account = AccountRepository(db).get_active_by_id(token.user_id)
     if account is None or not can_log_in(account):
         raise AuthenticationError(INVALID_SESSION)
+    # El middleware de consumo (modules/system) anota la petición con este rol.
+    request.state.account_role = account.role
     return account
 
 

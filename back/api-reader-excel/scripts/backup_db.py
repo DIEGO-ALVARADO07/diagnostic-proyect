@@ -36,8 +36,8 @@ from pathlib import Path
 
 LARAGON_MYSQL = Path("C:/laragon/bin/mysql")
 STATE_FILE = ".ultimo-respaldo.json"
-IGNORED_TABLES = frozenset({"api_access_tokens"})
-"""Tablas que cambian sin que cambien los datos (sesiones)."""
+IGNORED_TABLES = frozenset({"api_access_tokens", "service_metrics"})
+"""Tablas que cambian sin que cambien los datos (sesiones y consumo de la API)."""
 
 
 def find_mysqldump(explicit: str | None = None) -> Path:

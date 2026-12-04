@@ -21,8 +21,10 @@ from modules.excel.entities.academic import (
 )
 from modules.courses.entities import Course, CourseEnrollment
 from modules.enrollment.entities import EnrollmentRecord, EnrollmentUpload
+from modules.system.entities import ServiceMetric
 
 _IMPORTED_MODELS = (
+    ServiceMetric,
     EnrollmentRecord,
     EnrollmentUpload,
     Course,

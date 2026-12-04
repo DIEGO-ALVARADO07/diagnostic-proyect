@@ -37,6 +37,8 @@ class PermissionCode(StrEnum):
     DELETE_USERS = "delete_users"
     MANAGE_ROLES = "manage_roles"
     MANAGE_FACULTIES = "manage_faculties"
+    VIEW_SYSTEM = "view_system"
+    """Módulos técnicos: consumo de los servicios y estado del sistema."""
     READ_OWN_PROFILE = "read_own_profile"
     UPDATE_OWN_PROFILE = "update_own_profile"
 

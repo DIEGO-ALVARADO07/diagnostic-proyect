@@ -3,7 +3,8 @@
 La migración ``0014_roles_and_faculties`` crea estos mismos datos (con su
 propia copia, porque una migración no debe cambiar si este archivo cambia);
 ``0015_scoped_programs`` y ``0016_scoped_students`` les dan Programas y
-Estudiantes al decano y al director de programa. Las pruebas usan
+Estudiantes al decano y al director de programa; ``0018_service_metrics``
+agrega ``view_system`` (solo superadmin). Las pruebas usan
 ``seed_security_catalog`` para tener la misma base.
 
 Decano y director de programa ven Trazabilidad y Estudiantes, limitados en la
@@ -36,6 +37,10 @@ SYSTEM_PERMISSIONS: dict[P, tuple[str, str]] = {
     P.DELETE_USERS: ("Eliminar usuarios", "Desactivar cuentas."),
     P.MANAGE_ROLES: ("Gestionar roles y permisos", "Crear, editar y desactivar roles y permisos."),
     P.MANAGE_FACULTIES: ("Gestionar facultades", "Crear facultades y asignarles programas."),
+    P.VIEW_SYSTEM: (
+        "Ver el sistema",
+        "Consumo de los servicios y estado del servidor (módulos técnicos).",
+    ),
     P.READ_OWN_PROFILE: ("Ver mi perfil", "Consultar los datos propios."),
     P.UPDATE_OWN_PROFILE: ("Editar mi perfil", "Cambiar nombre, correo y contraseña propios."),
 }
