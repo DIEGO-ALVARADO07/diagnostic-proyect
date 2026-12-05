@@ -97,7 +97,8 @@ Dentro de las pantallas, los botones que cambian datos se muestran solo con su p
    - Si la API responde `401`, se cierra la sesión y se vuelve al login.
 4. Los cambios hechos desde JS (asignar programa, recalcular, crear, eliminar o habilitar un curso, inscribir, quitar estudiante) son POST al proxy con el encabezado `X-CSRF-Token`.
 5. Los formularios PHP (perfil, subir Excel, subir matriculados, desactivar o restaurar importaciones) llevan `csrf_token` y los procesa `index.php`. Crear, editar y desactivar cuentas ya no pasan por `index.php`: van por `admin.php`.
-6. Los filtros se reflejan en la URL (`history.replaceState`), así que recargar la página o compartir el enlace conserva el periodo, el nivel y el programa. En CORHUILA, entrar o salir de un programa usa `history.pushState`, así que **Atrás** del navegador vuelve a la vista anterior.
+6. **Versión de los archivos:** `index.php` pide los estilos y el JavaScript con la fecha del archivo (`conVersion()`: `main.js?v=…`) y escribe un `<script type="importmap">` (`mapaDeModulos()`) con todos los `.js` de `partials/` versionados, para que los `import` entre módulos también la lleven. Así, después de cada actualización el navegador descarga lo que cambió y nadie tiene que recargar con Ctrl + F5.
+7. Los filtros se reflejan en la URL (`history.replaceState`), así que recargar la página o compartir el enlace conserva el periodo, el nivel y el programa. En CORHUILA, entrar o salir de un programa usa `history.pushState`, así que **Atrás** del navegador vuelve a la vista anterior.
 
 ## Confirmaciones
 

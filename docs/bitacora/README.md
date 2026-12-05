@@ -78,4 +78,5 @@ Cada entrada explica **qué** se cambió, **dónde** y **por qué**, para poder 
 | 049 | Pedido del director | [Participación por programa](049-participacion-por-programa.md) |
 | 050 | Pedido del usuario | [Participación para el decano y el director de programa](050-participacion-con-alcance.md) |
 | 051 | Pedido del usuario | [Quiénes no presentaron, y filtros por prueba y estado](051-quienes-no-presentaron-y-filtros.md) |
+| 052 | Arreglo | [El navegador siempre toma los archivos nuevos](052-version-de-archivos.md) |
 
