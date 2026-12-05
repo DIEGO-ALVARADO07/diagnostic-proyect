@@ -6,6 +6,35 @@ function h($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+/**
+ * Ruta con la fecha del archivo (`main.js?v=1764891970`): el navegador vuelve a
+ * descargarlo apenas cambia, sin que nadie tenga que recargar con Ctrl + F5.
+ */
+function conVersion(string $ruta): string {
+    $archivo = __DIR__ . '/' . $ruta;
+    return is_file($archivo) ? $ruta . '?v=' . filemtime($archivo) : $ruta;
+}
+
+/**
+ * Mapa de importación para los módulos JS de partials/: cada `import` de otro
+ * módulo (por ejemplo `../../shared/js/api.js`) también pide la versión con la
+ * fecha del archivo, así ningún módulo queda viejo en la caché.
+ */
+function mapaDeModulos(): string {
+    $base = __DIR__ . '/partials';
+    $imports = [];
+    $archivos = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS));
+    foreach ($archivos as $archivo) {
+        if ($archivo->getExtension() !== 'js') {
+            continue;
+        }
+        $relativa = 'partials/' . str_replace(DIRECTORY_SEPARATOR, '/', substr($archivo->getPathname(), strlen($base) + 1));
+        $imports['./' . $relativa] = './' . $relativa . '?v=' . $archivo->getMTime();
+    }
+    ksort($imports);
+    return json_encode(['imports' => $imports], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+}
+
 function inicialDe(string $texto): string {
     $inicial = function_exists('mb_substr')
         ? mb_substr($texto, 0, 1, 'UTF-8')
@@ -530,13 +559,15 @@ if ($vistaSolicitada === 'imports') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= h($vistaActual['title']) ?> | Diagnóstico académico</title>
-    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="<?= h(conVersion('dashboard.css')) ?>">
     <?php foreach ((array) $vistaActual['style'] as $estilo): ?>
-        <link rel="stylesheet" href="partials/<?= h($estilo) ?>">
+        <link rel="stylesheet" href="<?= h(conVersion('partials/' . $estilo)) ?>">
     <?php endforeach; ?>
-    <script src="dashboard.js" defer></script>
+    <script src="<?= h(conVersion('dashboard.js')) ?>" defer></script>
     <?php if (!empty($vistaActual['script'])): ?>
-        <script type="module" src="<?= h($vistaActual['script']) ?>"></script>
+        <!-- Antes de cualquier módulo: las versiones de los que se importan. -->
+        <script type="importmap"><?= mapaDeModulos() ?></script>
+        <script type="module" src="<?= h(conVersion($vistaActual['script'])) ?>"></script>
     <?php endif; ?>
 </head>
 <body data-permissions="<?= h(implode(' ', esSuperadmin() ? ['superadmin'] : permisosDeSesion())) ?>">
